@@ -1,0 +1,55 @@
+# 2:15 AM: shared guide for every agent
+
+First person web 3D horror game. Hero: Muskin, 27. A stranded traveller sleeps in a mansion; the clock never leaves 2:15. The user wants: **realistic, high detail, no glitches, runs cool on a fanless M4 MacBook Air and on a phone (landscape)**. Story is locked. Dialogue is Hinglish (roman). Code comments, commit text and docs in simple English.
+
+## Sources (read what your job needs)
+- Design PDFs as text: `/tmp/claude-0/s/544605272764/scratchpad/pdf/01.txt` (architecture) `02` (monsters, ghosts) `03` (full script, 52 scenes with light and sound) `04` (optimisation) `05` (fights, controls, UI, numbers) `06` (jumpscares, audio, light colours) `07` (asset list, budgets). Page pictures: the PDFs are in the repo root (Read tool, `pages`).
+- User's reference images: `/root/.claude/uploads/d813a46e-db4c-541d-aebb-ed6294745243/`. `62003a4a*` mansion at night, `414e189e*` elevations, `31c2d6f6*` doors, `39a1fcad*` furniture, `30b7da20*` **Frame-head**, `df08b230*` Furnace-head, `f3ca8252*` Carousel, `be689c21*` Owner, `b03685b2*` library, `0dc7e090*` `b499ff90*` living room, `13a06032*` bedroom, `12dfa161*` floor plan. They are **look references only**: never put a photo, or anything traced from one, in the game (rights).
+- Hall render that sets the quality bar: `/tmp/claude-0/s/544605272764/scratchpad/hb1.jpg`. Match that look.
+
+## House rules
+1. **One agent, one set of files.** Edit only files your job owns. Need a change elsewhere? Say so in your report. Never run git. Never delete what you did not create.
+2. The machine has 4 cores shared by many agents. Run every heavy command (Blender, Chromium, encoders, anything over ~5 s) through `tools/slot CMD…`. Keep test renders small (960x540, 24 to 32 spp). Bakes: `--quick` while working, one `--mid` at the end. The lead runs final bakes. No command longer than ~4 minutes; no `sleep` polling loops.
+3. Python: `. /tmp/claude-0/s/544605272764/scratchpad/venv/bin/activate` (bpy 5.3, numpy, scipy, skimage, pillow). Node 22. Put scratch files in `/tmp/claude-0/s/544605272764/scratchpad/work/<your-job>/`.
+4. All art, sound and code is made by us, procedurally. The only outside data allowed: MakeHuman core body (CC0), Piper voices (prototype only). No downloads without asking the lead.
+5. **Look at your own work.** Render it, open the picture with Read, fix what looks wrong, repeat until it would pass the 10 questions below. First render is never final. Look from the front, from 30 cm, and by torch light.
+6. Report in under 250 words: files, triangle/size numbers you measured, what you checked, what is still weak. Be exact: say what was not tested.
+
+## Frames and units
+Metres. **House frame** (Blender: x east, y north, z up): x=0 hall centre line, y=0 inner face of the hall's south wall, z=0 ground floor. three.js = `(x, z, -y)`; export does it, and JSON metadata stays in Blender coordinates.
+- Hall: x -1.9..1.9, y 0..14.4 (arrival) or 17.4 (loop 2+), ceiling 5.2. Bedroom: x -7.33..-3.17, y 0..4.4, ceiling 3.4; its door passage meets the hall at y 2.25..3.25. Centre block outer south face y=-0.6, wings' south face y=-1.6, house x -18..18.
+- Porch: y -3.0..-0.6, x -5.4..5.4, z=0; curved steps down to **garden level z=-1.2**. Drive circle centre (0,-11.6) outer radius 7, island radius 2.6; drive 6 m wide to the gate at y=-24.7 (opening x -5..5). Highway y -35.6..-26.6, Muskin's car at (-27,-28). Arrival swing set (4 swings) at (-12.5,-17), slide beside it (moved to the front lawn so it is seen from the road and passed on the walk, as the script says).
+- Corridor B: x -2.91..-2.17 behind the hall's west wall, y 3.9..11.2, height 2.4. Panel from hall at y 4.05..4.85 (0.8 x 2.0). Peep hole y=7.6, z=1.55. Empty frame opening y 9.80..11.04, z .34..2.64. Corridor A leaves it to the west: x -10.9..-2.91, y 10.1..11.2, door to the yard at the west end. (Longer inside than outside: intended.)
+- Player eye 1.65 m, collision circle radius 0.30. Real sizes only: door 2.1+ m, seat 45 cm, table 75 cm.
+
+## Art pipeline (`tools/art/`)
+- `kit.py` numpy geometry: `Geo`, `merge`, `sweep(profile,path)`, `lathe`, `tube`, `rbox`, `quad`, `raised_panel`, `relief(w,h,heightmap,…)`, `catmull`, profiles `SKIRT DADO CORNICE CASING RAIL`, `TILE` (metres per texture tile). `props.py`: finished props (picture_frame, door_leaf, casing, sconce, candle, console_table, umbrella…), wall-local frame X along, Y up, Z out. `ornament.py`: carved acanthus height maps. `texlib.py`, `textures.py`, `textures2.py`: texture library.
+- `room.py`: `R = Room(name, lm_px)`; `R.lmap(geo.chart(id, lambda V: metres2d), node)` = big flat surfaces, light in a map; `R.vert(geo, node, origin)` = everything detailed, light per vertex; `R.light(kind,pos,power,group,…)` kind point|area|sun|world, group 0..5; `R.meta[...]` JSON for the game. `house.py` is the worked example; its `main(make)` gives you the command line. Run: `tools/slot python tools/art/<you>.py ROOM /tmp/claude-0/s/544605272764/scratchpad/raw --quick`.
+- `outside.py`: shared outdoor numbers (window list, lamps, moon and lightning direction, `lights(R)`, `blockers(R)`). Read it before building anything outdoors; do not edit it.
+- `preview.py raw.glb out.jpg --cam=x,y,z --to=x,y,z [--lights auto|studio|night|torch] [--groups 1,0,..] [--ev 1.5]` renders with real textures. (Write `--cam=-1,2,1.6` with `=`.)
+- New texture sets: write `<name>_a.png` (sRGB colour) `_n.png` (GL normal) `_r.png` (R=AO, G=roughness, B=metal) into `/tmp/claude-0/s/544605272764/scratchpad/tex` with `texlib.save` / `textures2.saverect`, then `tools/slot tools/textures.sh /tmp/claude-0/s/544605272764/scratchpad/tex public/tex name:colourpx:ormpx:normalpx`. Reuse first: oak_dark oak_floor wood_raw marble_floor marble marble_black limestone cobble ashlar slate plaster lath damask_teal damask_red damask_cream wall_nursery runner brass iron velvet leather linen coat suit trim_gold trim_oak cart_gold cart_oak panel_oak asphalt ground leaves bark metal_car metal_red metal_white floor_tile metro skin.
+- Untextured materials: `src/data/mat/<family>.json`, e.g. `{"rubber":{"color":"#0b0b0b","rough":0.75,"metal":0}}`. Already known: wax wick silver porcelain umbrella glass paper canvas bulb black.
+- Pack: `node tools/pack.mjs raw.glb public/m/name.glb` (add `--skin` for skinned meshes). It also writes `public/m/name.json` with the metadata.
+- **Colliders** go in `R.meta["col"]`: list of `{"b":[x0,y0,x1,y1],"z":[z0,z1],"id":"bed"}` boxes, `{"c":[x,y,r],"z":[..]}` circles, `{"s":[x0,y0,x1,y1],"t":0.1,"z":[..]}` thick segments. **Floors** in `R.meta["floor"]`: `{"b":[x0,y0,x1,y1],"z":0,"m":"marble"}` or ramps `{"b":…,"z0":..,"z1":..,"ax":"x|y","m":"stone"}`; m = marble carpet wood stone gravel grass asphalt dirt. **Named points**: `R.meta["pt"] = {"name":[x,y,z,yawdeg]}`.
+- Light groups. hall: 0..3 candle zones south to north, 4 moon/lightning at the back door, 5 light down the stairs. bedroom: 0 lamp, 1 window, 2 hall light through the door. corridor: 0 swinging bulb, 1 slits from the hall, 2 hand prints. front/yard: 0 porch or door lamp, 1 house windows, 2 moon and sky, 3 lightning. Bake with neutral power; the game sets colour and level.
+
+## The 10 questions (07 PDF); a mesh passes only if all are yes
+High poly source (or carved height map)? Round edges? Dust AND scratches AND stains? Sizes from the architecture PDF? Sharp at 30 cm? Back and underside built? Different from its neighbour? Works clean, decayed and Gothic? Phone version (or cheap enough)? Within budget: hall 1.4 lakh tris, bedroom 85k, corridors 50k, car+highway 1.2 lakh, exterior 1.6 lakh, playground 2.1 lakh, Frame-head 65k, ghost 15 to 25k, small prop 0.5 to 3k; one 2K sheet shared by 8 small props.
+
+## Runtime: read `docs/CONTRACT.md` before writing any `src/` file (three 0.188, WebGLRenderer/WebGL2, Vite, plain ES modules, no other runtime libraries)
+`ctx` is handed to everything: `{THREE, scene, camera, renderer, q, assets, mats, input, audio, ui, player, hands, combat, fx, places, flags, on(ev,fn), emit(ev,data), settings, time}`. `q` = quality `{phone, tier, shadow, tex, rain}`.
+- **Place** `src/world/<name>.js`: `export default async function(ctx){ return {name, group, meta, nodes, setLight(group, level, color), surface(x,z), update(dt,t), dispose()} }`. Use `ctx.places.fromGLB(name)` which gives all of that from the GLB and its JSON.
+- **Actor** `src/actors/<name>.js`: `export class X { static async load(ctx) ; object ; update(dt) ; dispose() }`.
+- **Scene** `src/scenes/sNN_name.js`: `export default {id, title, places:[…], async run(ctx, s){…}}` where `s` is the script helper: `await s.say('MUSKIN','text',{id:'s01_03'})`, `s.wait(sec)`, `s.until(()=>bool)`, `s.goal('Yard se axe lao')`, `s.near([x,z],r)`, `s.use(node,'Khat padho')`, `s.cam(path,sec)`, `s.play()`/`s.cut()` (control on/off), `s.scare(id)`, `s.checkpoint('name')`.
+- **FX** `src/fx/<name>.js`: `export function createX(ctx,opts)` returning `{object, update(dt), set…, dispose()}`.
+- Rules: no allocation per frame, no dynamic lights except the torch and one flicker, no transparent material unless needed, preload every jumpscare (mesh, texture, shader, sound) before its trigger, nothing pops in, never lower mesh or animation when hot (resolution drops first).
+
+## Sound
+MP3 `public/a/<id>.mp3` (`ffmpeg`, libmp3lame; M4A is not allowed where the page is hosted) mono 44.1 kHz (music and rain beds stereo), 64 to 96 kbps, trimmed, peak at or below -1 dBFS. Loops: the engine crossfades the last 0.4 s into the start, so make the end and start similar. Manifest per family `public/a/<family>.json`: `{"id":{"f":"id.mp3","n":3,"loop":true,"v":0.8,"near":1,"far":18,"cat":"sfx|amb|scare|voice|music"}}` (`n` = numbered variants id_1..n). Levels (06 PDF): dialogue -18 LUFS, house bed -32, "empty space" -45, scares -10, heartbeat -28 to -16. Everything synthesised must sound physical: layered noise, resonant modes, room; never a bare beep.
+
+## Shared details
+- Furniture frame: x = width, y = depth, **front faces -y**, back at +y, origin on the floor under the centre. Wall things (clock, intercom, frames, windows): X along the wall, Y up, Z out of the wall, wall plane at Z=0.
+- A material named `top+under` (for example `damask_teal+plaster`) is wallpaper coming off: the game and `preview.py --peel=0.45` show `under` where `peel_a.png` (grey = order of peeling, tile 2.4 m) is below the peel value. Use `TILE` of the first name.
+- Things that move in the game (doors, drawers, plate, bulb, wipers) must be their own node with the origin at the hinge or pivot (`R.vert(geo, "node", origin)`).
+- `python tools/art/x.py` files that make a standalone prop: `R = Room("axe"); R.vert(...)`, bake with one soft `world` light in group 0, export. Props that the player holds or that move get their light from the game, so their baked light is ignored.
+- Machine load: when you start, other agents are working too. Expect to wait for a slot; write the next piece of code meanwhile.

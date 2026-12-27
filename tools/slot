@@ -1,0 +1,4 @@
+#!/bin/bash
+# tools/slot CMD...   runs a heavy job (Blender, Chromium, encoders) in one of 3 shared slots, so many agents never overload the 4 cores
+D=/tmp/claude-0/s/544605272764/scratchpad/slots; mkdir -p "$D"
+while :; do for i in 1 2 3; do exec 9>"$D/$i"; if flock -n 9; then nice -n 5 "$@"; exit $?; fi; exec 9>&-; done; sleep 0.$((RANDOM % 9 + 1)); done
