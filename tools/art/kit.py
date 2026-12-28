@@ -2,7 +2,7 @@
 Units are metres, Z up (converted to three.js Y up on export). UVs are in metres / tile size of the material."""
 import numpy as np
 
-TILE = dict(oak_dark=1.2, oak_floor=2.0, damask_teal=1.95, damask_red=1.95, damask_cream=1.95, marble_floor=1.8, marble=1.5, marble_black=1.5, plaster=2.2, lath=1.5,
+TILE = dict(paint_old=1.0, flag=2.0, hedge=1.1, oak_dark=1.2, oak_floor=2.0, damask_teal=1.95, damask_red=1.95, damask_cream=1.95, marble_floor=1.8, marble=1.5, marble_black=1.5, plaster=2.2, lath=1.5,
             wood_raw=1.0, wall_nursery=1.8, limestone=1.8, slate=2.4, cobble=2.6, ground=3.0, asphalt=3.0, leaves=.9, bark=1.0, brass=.5, iron=.6, linen=1.0, velvet=.8,
             leather=.7, runner=1.6, metal_car=1.6, metal_red=1.2, metal_white=1.2, coat=.8, suit=.8)
 

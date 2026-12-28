@@ -17,7 +17,7 @@ export function createPlaces(ctx) {
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene);
-    const P = { name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+    const P = { name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     P.node = (n) => g.nodes.get(n) ?? null;
     P.u = { uLp: { value: arr4(NF) }, uLd: { value: arr4(NF) }, uLg: { value: arr4(NF) }, uLh: { value: arr4(NF) }, uLc: { value: arr3(NF) }, uGc: { value: arr3(6) }, tLm0: { value: mats.black }, tLm1: { value: mats.black },

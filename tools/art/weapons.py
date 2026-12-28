@@ -20,9 +20,9 @@ def axe():
     E = [S[-1], sec(.121, .0024, -.086, .054, .013), sec(.1285, .00035, -.089, .056, .013)]; g = loft(E, "steel", .22, 20); gs.append(g); gs.append(Geo(np.r_[E[-1], [E[-1].mean(0)]], [[j, (j + 1) % 28, 28] for j in range(28)], np.zeros((29, 2)), "steel", 30))
     # wire round the old crack, the wedge, and the letter M cut with a knife
     k = np.linspace(0, 9 * 2 * np.pi, 9 * 14); zz = .235 + k / (2 * np.pi) * .0026; aa = np.interp(zz, z, a) + .0008; bx = np.interp(zz, z, bend); gs.append(tube(np.stack([bx + aa * np.cos(k), aa * .70 * np.sin(k), zz], 1), .0011, 5, "iron")); gs.append(rbox(.004, .018, .006, .001, "iron").mv(.002, 0, .546))
-    pts = [(-.008, 0), (-.008, .034), (0, .014), (.008, .034), (.008, 0)]; zc = .085
+    pts = [(-.0104, 0), (-.0104, .040), (0, .015), (.0104, .040), (.0104, 0)]; zc = .080
     for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-        p = np.array([[x0 + (x1 - x0) * q, 0, zc + z0 + (z1 - z0) * q] for q in np.linspace(0, 1, 6)]); A = np.interp(p[:, 2], z, a); B = np.interp(p[:, 2], z, bend); p[:, 1] = -A * .70 * np.sqrt(np.maximum(1 - (p[:, 0] / A) ** 2, .02)) - .0003; p[:, 0] += B; d = p[-1] - p[0]; d /= np.linalg.norm(d); w = np.cross(d, [0, -1, 0]) * .0011; V = np.concatenate([p - w, p + w]); g = Geo(V, [[i, i + 1, 6 + i] for i in range(5)] + [[i + 1, 7 + i, 6 + i] for i in range(5)], V[:, [0, 2]], "black", 60); gs += [g, g.copy().flip()]
+        p = np.array([[x0 + (x1 - x0) * q, 0, zc + z0 + (z1 - z0) * q] for q in np.linspace(0, 1, 6)]); A = np.interp(p[:, 2], z, a); B = np.interp(p[:, 2], z, bend); p[:, 1] = -A * .70 * np.sqrt(np.maximum(1 - (p[:, 0] / A) ** 2, .02)) - .0003; p[:, 0] += B; d = p[-1] - p[0]; d /= np.linalg.norm(d); w = np.cross(d, [0, -1, 0]) * .0017; V = np.concatenate([p - w, p + w]); g = Geo(V, [[i, i + 1, 6 + i] for i in range(5)] + [[i + 1, 7 + i, 6 + i] for i in range(5)], V[:, [0, 2]], "paper", 60); gs += [g, g.copy().flip()]
     return merge(gs)
 
 
