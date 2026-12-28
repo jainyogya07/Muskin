@@ -53,7 +53,7 @@ export async function createHands(ctx) {
   const cur = P(), base = P(), from = P(), out = P(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), ax = new THREE.Vector3(), ay = new THREE.Vector3(); let kind = 'none', stance = 'idle', act = null, back = 1, lag = { x: 0, y: 0 }, kick = V(0, 0, 0), kv = V(0, 0, 0), ph = 0, fear = 0, t = 0; mix(NO.idle, NO.idle, 0, cur); mix(NO.idle, NO.idle, 0, base);
   const pose = (n) => (typeof n === 'string' ? SET[kind][n] ?? NO[n] ?? SET[kind].idle : n);
   const api = {
-    object, rig, things, set, get kind() { return kind; }, get busy() { return !!act; }, get stance() { return stance; }, fear: 0, lampAt,
+    object, rig, things, set, get kind() { return kind; }, get busy() { return !!act; }, get stance() { return stance; }, fear: 0, /** fix(cur, camera) sets the hands to exact places, e.g. on a steering wheel */ fix: null, lampAt,
     /** 'none' | 'fist' | 'axe' | 'hook' */
     hold(k) { if (k === kind) return; kind = k; act = null; back = 0; mix(cur, cur, 0, from); for (const n in things) things[n].visible = n === k; if (k !== 'none') { from.ap.set(0.2, -0.8, -0.3); } },
     /** 'idle' | 'block' | 'mouth' | 'caught' | 'palm' … stays until the next call */
@@ -73,10 +73,12 @@ export async function createHands(ctx) {
       mix(base, pose(want ? 'palm' : stance), 1 - Math.exp(-dt * (stance === 'block' ? 22 : 9)), base);
       if (act) { act.t += dt; const K = act.keys; let i = 0; while (i < K.length - 1 && act.t >= K[i][0]) i++; const a = i ? K[i - 1] : [0, from], b = K[i], k = clamp((act.t - a[0]) / Math.max(b[0] - a[0], 1e-3)); mix(pose(a[1]), pose(b[1]), EZ[b[2] ?? 'inOut'](k), cur); while (act?.on.length && act.t >= act.on[0][0]) act.on.shift()[1]?.(); if (act && act.t >= K[K.length - 1][0]) { const d = act.done; act = null; back = 0; mix(cur, cur, 0, from); d?.(); } }
       else { back = Math.min(1, back + dt / 0.24); mix(from, base, ease(back), out); mix(out, out, 0, cur); }
+      if (api.fix) { camera.updateMatrixWorld(); api.fix(cur, camera); }
       const shown = object.visible && (kind !== 'none' || act || back < 1 || cur.r.p.y > -0.6 || cur.l.p.y > -0.6 || stance !== 'idle' || up > 0); sway.visible = set.on = shown; if (!shown) return;
       // life: the arms are late behind the head, swing with the steps, breathe, tremble
       if (I) { lag.x = damp(lag.x, clamp((I.look?.x ?? 0) / Math.max(dt, 1e-3) * 0.013, -0.075, 0.075), 9, dt); lag.y = damp(lag.y, clamp((I.look?.y ?? 0) / Math.max(dt, 1e-3) * 0.011, -0.05, 0.05), 9, dt); } ph += dt * p.moving * 4.36; const mv = clamp(p.moving / 1.7, 0, 1.8), br = Math.sin(t * 1.55); fear = damp(fear, api.fear, 2, dt);
       kv.addScaledVector(kick, -190 * dt).multiplyScalar(Math.exp(-15 * dt)); kick.addScaledVector(kv, dt); const tr = fear * 0.0035; sway.position.set(-lag.x + Math.cos(ph) * 0.012 * mv + kick.x + noise(t * 13) * tr, -lag.y * 0.6 - Math.abs(Math.sin(ph)) * 0.015 * mv + br * 0.004 + kick.y + noise(t * 15 + 7) * tr, kick.z); sway.rotation.set(lag.y * 0.7 + kick.y * 1.2, lag.x * 0.8 - kick.x, lag.x * 0.5 + noise(t * 11 + 3) * tr * 3);
+      if (api.fix) { sway.position.set(noise(t * 13) * tr, noise(t * 15 + 7) * tr, 0); sway.rotation.set(0, 0, 0); }
       // hands
       rig.tick(dt); ay.set(0, 1, 0).applyQuaternion(cur.aq); ax.set(1, 0, 0).applyQuaternion(cur.aq); for (const n in things) if (things[n].visible) { things[n].position.copy(cur.ap); things[n].quaternion.copy(cur.aq); }
       for (const [side, c, w, o, s] of [['R', cur.r, cur.wr, cur.ro, 1], ['L', cur.l, cur.wl, cur.lo, -1]]) { const f = t1.copy(c.f), n = t2.copy(c.n), q = t3.copy(c.p); if (w > 0) { const e = V(0, 0, 0).copy(ax), pn = V(0, 0, 0).crossVectors(ay, e).multiplyScalar(s); f.lerp(e, w).normalize(); n.lerp(pn, w).normalize(); q.lerp(V(0, 0, 0).copy(cur.ap).addScaledVector(ay, o).addScaledVector(pn, -0.013), w); } q.add(eye); rig.hand(side, { p: q, f, n, on: 'palm' }); rig.grip('hand' + side, w > 0 ? c.g + (0.86 - c.g) * w : c.g); }

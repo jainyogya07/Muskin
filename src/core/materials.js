@@ -60,7 +60,12 @@ uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uBoxPos; uniform vec3 u
 #endif
 float mAO = 1.0;
 #ifdef WET
-  uniform float uWet; uniform float uRain; float mPud = 0.0; float mUp = 0.0;
+  uniform float uWet; uniform float uRain; uniform float uRoll; float mPud = 0.0; float mUp = 0.0;
+#ifdef PEEL
+  #define PUDK 0.0
+#else
+  #define PUDK 1.0
+#endif
   float mH2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
   float mN2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mH2( i ), mH2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( mH2( i + vec2( 0.0, 1.0 ) ), mH2( i + vec2( 1.0 ) ), f.x ), f.y ); }
   vec2 mRipple( vec2 p, float t ) { // rings where drops fall: slope of the water
@@ -146,7 +151,7 @@ const FROUGH = /* glsl */`
 #ifdef WET
   mUp = mW( normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 ) ).y; { float w = uWet * ( 0.45 + 0.55 * max( mUp, 0.0 ) );
   #ifndef CARD
-    float flatK = smoothstep( 0.965, 0.992, mUp ), hgt = dot( diffuseColor.rgb, vec3( 0.6 ) ) + mAO * 0.10; mPud = flatK * uWet * smoothstep( 0.50, 0.60, mN2( vWp.xz * 0.42 + 3.1 ) * 0.66 + mN2( vWp.xz * 1.9 ) * 0.34 - hgt * 0.22 - 0.03 );
+    float flatK = smoothstep( 0.965, 0.992, mUp ) * PUDK, hgt = dot( diffuseColor.rgb, vec3( 0.6 ) ) + mAO * 0.10; mPud = flatK * uWet * smoothstep( 0.50, 0.60, mN2( ( vWp.xz + vec2( uRoll, 0.0 ) ) * 0.42 + 3.1 ) * 0.66 + mN2( ( vWp.xz + vec2( uRoll, 0.0 ) ) * 1.9 ) * 0.34 - hgt * 0.22 - 0.03 );
   #endif
   diffuseColor.rgb *= mix( 1.0, 0.52, w ) * mix( 1.0, 0.42, mPud ); 
   #ifdef CARD
@@ -164,7 +169,7 @@ const FNORMAL = /* glsl */`
 #ifdef WET
   { vec3 nn = normalize( nonPerturbedNormal ); normal = normalize( mix( normal, nn, mPud * 0.96 ) ); float nr = smoothstep( 13.0, 5.0, vViewPosition.z ) * uRain;
   #ifndef CARD
-    if ( mUp > 0.9 && nr > 0.01 ) { vec2 g = mRipple( vWp.xz, uTime ) * nr * mix( 0.05, 0.22, mPud ); normal = normalize( normal + ( viewMatrix * vec4( g.x, 0.0, g.y, 0.0 ) ).xyz ); }
+    if ( mUp > 0.9 && nr > 0.01 ) { vec2 g = mRipple( vWp.xz + vec2( uRoll, 0.0 ), uTime ) * nr * mix( 0.05, 0.22, mPud ); normal = normalize( normal + ( viewMatrix * vec4( g.x, 0.0, g.y, 0.0 ) ).xyz ); }
     else if ( nr > 0.01 && abs( mUp ) < 0.3 ) { float r = mN2( vec2( ( vWp.x + vWp.z ) * 34.0, vWp.y * 3.0 + uTime * 2.6 ) ) - mN2( vec2( ( vWp.x + vWp.z ) * 34.0 + 0.7, vWp.y * 3.0 + uTime * 2.6 ) ); normal = normalize( normal + vec3( r * 0.16 * nr, 0.0, 0.0 ) ); }
   #endif
   }
@@ -175,7 +180,7 @@ const FNORMAL = /* glsl */`
 #endif
 `;
 // the torch never burns a hole into the picture: strong direct light is pressed together like an eye does it
-const FNEAR = '{ reflectedLight.directDiffuse = min( reflectedLight.directDiffuse, vec3( 400.0 ) ); reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 400.0 ) ); float lt = dot( reflectedLight.directDiffuse + reflectedLight.directSpecular * 0.5, vec3( 0.333 ) ); float kc = 1.0 / ( 1.0 + lt * 5.0 ); reflectedLight.directDiffuse *= kc; reflectedLight.directSpecular *= kc; }';
+const FNEAR = '\n#ifdef CARD\n reflectedLight.directSpecular *= 0.16;\n#endif\n{ reflectedLight.directDiffuse = min( reflectedLight.directDiffuse, vec3( 400.0 ) ); reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 400.0 ) ); float lt = dot( reflectedLight.directDiffuse + reflectedLight.directSpecular * 0.5, vec3( 0.333 ) ); float kc = 1.0 / ( 1.0 + lt * 5.0 ); reflectedLight.directDiffuse *= kc; reflectedLight.directSpecular *= kc; }';
 const FENV = /* glsl */`
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 { vec3 Vw = normalize( cameraPosition - vWp ), Rw = reflect( - Vw, mW( geometryNormal ) );
@@ -271,8 +276,9 @@ export function createMaterials(ctx) {
       if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
       if (d.ink) P.fcolor = `diffuseColor = vec4( ${d.ink.map((x) => x.toFixed(3))}, smoothstep( 0.05, 0.85, diffuseColor.r ) );`; // card with only the cover in it
       if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' || d.glowTex ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
-      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; U.uWet = place.wet; U.uRain = place.rain; }
+      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
       if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
+      if (d.wind === 1) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
       if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }
       patch(m, mode, U, { defs, patch: P.femissive || P.fcolor || P.vbegin ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
     }

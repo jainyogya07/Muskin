@@ -15,7 +15,7 @@ export function createPlayer(ctx) {
   p.light = torch; let torchOn = false, tYaw = 0, tPitch = 0, torchK = 0; p.torchPower = 34;
   function cookie() { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1, r = Math.hypot(u, v), an = Math.atan2(v, u); let k = Math.exp(-r * r * 15) * 0.55 + 0.5 * Math.exp(-r * r * 1.25) + 0.06 * Math.exp(-((r - 0.62) ** 2) * 260) - 0.03 * Math.exp(-((r - 0.5) ** 2) * 300); k *= 1 + 0.03 * Math.sin(an * 3 + 1) + 0.02 * Math.sin(an * 7 + r * 9); k *= clamp((1 - r) * 5); const o = (y * n + x) * 4, w = 255 * clamp(k); im.data[o] = w; im.data[o + 1] = w * 0.99; im.data[o + 2] = Math.min(255, w * (0.97 + 0.08 * r)); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; }
 
-  Object.assign(p, {
+  Object.defineProperties(p, Object.getOwnPropertyDescriptors({
     get locked() { return locked; }, get torchOn() { return torchOn; },
     lock(m = 'none') { locked = m; if (m !== 'none') p.vel.set(0, 0, 0); },
     torch(on) { if (on === torchOn) return; torchOn = on; if (on) { tYaw = p.yaw; tPitch = p.pitch; torch.visible = true; } ctx.emit?.('torch', on); },
@@ -43,7 +43,7 @@ export function createPlayer(ctx) {
       dist += sp * dt; const stride = STRIDE * (run ? 1.45 : crouchT ? 0.8 : 1); if (sp > 0.25 && dist - foot > stride) { foot = dist; ctx.audio?.step?.(f?.ok ? f.m : 'marble', { at: p.pos, run, who: 'muskin', soft: crouchT }); ctx.emit?.('step', p); }
       p.height = damp(p.height, crouchT ? LOW : EYE, 7, dt); place(dt);
     },
-  });
+  }));
   function place(dt) {
     const S = ctx.settings, bob = S?.get?.('bob') !== false, sh = S?.get?.('shake') ?? 1; bobK = damp(bobK, clamp(p.moving / WALK, 0, 1.7), 8, dt); const ph = dist / STRIDE * Math.PI, k = bob ? bobK : 0; // two steps = one full side sway
     const by = -Math.abs(Math.sin(ph)) * 0.021 * k + 0.0105 * k, bx = Math.cos(ph) * 0.012 * k, br = Math.sin(t * 1.55) * 0.0028 * (1 + wind * 2);
@@ -51,7 +51,8 @@ export function createPlayer(ctx) {
     p.eye.set(p.pos.x, yS + p.height - (p.sink || 0), p.pos.z); if (p.hidden?.eye) p.eye.copy(p.hidden.eye);
     camera.position.set(p.eye.x + Math.cos(p.yaw) * bx, p.eye.y + by + br, p.eye.z + Math.sin(p.yaw) * bx); camera.rotation.set(p.pitch + kp + noise(t * 17) * q2 * 0.05 + Math.sin(ph * 2) * 0.0016 * k, -(p.yaw + ky + noise(t * 15 + 50) * q2 * 0.05), p.roll - Math.cos(ph) * 0.0032 * k + noise(t * 19 + 90) * q2 * 0.045);
     p.fwd.set(Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)); const want = p.fov + p.fovAdd + (p.state === 'run' ? 3.5 : 0); if (Math.abs(camera.fov - want) > 0.02) { camera.fov = damp(camera.fov, want, 5, dt); camera.updateProjectionMatrix(); }
-    if (torch.visible) {
+    if (p.beam) { const b = p.beam; torch.position.copy(b.pos); torch.target.position.copy(b.to); torch.target.updateMatrixWorld(); torch.visible = b.power > 0; torch.intensity = b.power; if (torch.castShadow) torch.shadow.needsUpdate = true; }
+    else if (torch.visible) {
       torchK = damp(torchK, torchOn ? 1 : 0, 26, dt); if (!torchOn && torchK < 0.02) { torch.visible = false; torch.intensity = 0; torchK = 0; } tYaw += wrap(p.yaw - tYaw) * (1 - Math.exp(-dt * 11)); tPitch = damp(tPitch, p.pitch, 11, dt);
       const jx = noise(t * 1.3 + 9) * 0.012 + bx * 0.9, jy = noise(t * 1.1 + 31) * 0.010 + by * 0.8, cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); off.set(-0.17 * cy + 0.10 * sy, -0.20 + by, -0.17 * sy - 0.10 * cy); torch.position.copy(p.eye).add(off); const y = tYaw + jx + 0.045, x = tPitch + jy + 0.035; tgt.set(Math.sin(y) * Math.cos(x), Math.sin(x), -Math.cos(y) * Math.cos(x)); torch.target.position.copy(torch.position).addScaledVector(tgt, 4); torch.target.updateMatrixWorld(); torch.intensity = p.torchPower * torchK * (0.98 + 0.02 * noise(t * 9)); if (torch.castShadow) torch.shadow.needsUpdate = true;
     }

@@ -58,7 +58,7 @@ def make(name):
     R = Room(name, 1024); rn = np.random.default_rng(21); v = lambda g, n="static", o=None: R.vert(g, n, o) if o is not None else R.vert(g, n)
     gz = lambda x, y: float(ground(np.array([x]), np.array([y]))[0])
     # ---- lawn with a hole where the drive is; the drive itself of cobbles, both on fine grids
-    v(N.terrain(X0 - 3, X1 + 3, GY - .35, Y1, .66, ground, "leaves+ground", hole=lambda x, y: drive(x, y) < -.42), "ground"); v(N.terrain(-8.5, 8.5, GY - 3.0, -3.2, .42, cob, "cobble", hole=lambda x, y: drive(x, y) > .34), "drive")
+    v(N.terrain(X0 - 3, X1 + 3, GY + .02, Y1, .66, ground, "leaves+ground", hole=lambda x, y: drive(x, y) < -.42), "ground"); v(N.terrain(-8.5, 8.5, GY - 3.0, -3.2, .42, cob, "cobble", hole=lambda x, y: drive(x, y) > .34), "drive")
     yy = lambda a, b, n=40: np.linspace(a, b, n); t0 = np.arccos(3.0 / 7.0)
     for s in (-1, 1):
         a = np.linspace(-np.pi / 2 + (np.pi / 2 - t0), np.arccos(5.0 / 7.0), 40); ar = np.stack([s * 7.12 * np.cos(a), C[1] + 7.12 * np.sin(a)], 1); v(kerb(np.stack([np.full(40, s * 3.12), yy(GY - .2, C[1] - 7 * np.sin(t0))], 1), rn=rn), "kerb"); v(kerb(ar, rn=rn), "kerb")
@@ -116,7 +116,7 @@ def make(name):
         x, y = (np.interp(q, s_, WALK[:, k]) for k in (0, 1)); x += rn.normal(0, .08); y += rn.normal(0, .08); a = np.sort(rn.uniform(0, 1.4, 7) + np.arange(7) / 7 * 5.6); rr = rn.uniform(.29, .40, 7); o = np.stack([rr * np.cos(a), rr * np.sin(a)], 1); z = gz(x, y) + .035; lv = [(1.0, -.09), (1.0, -.006), (.955, 0)]; V = np.array([[(p[0] * k, p[1] * k, h) for p in np.r_[o, o[:1]]] for k, h in lv]); g = Geo(V, grid_faces(3, 8), np.stack([V[..., 0], V[..., 1] + V[..., 2]], -1) / 2, "flag", 40); t_ = Geo(np.r_[V[-1, :-1], [[0, 0, .003]]], [[i, (i + 1) % 7, 7] for i in range(7)], np.r_[V[-1, :-1, :2], [[0, 0]]] / 2 + rn.random(2), "flag", 40); f = g.V[g.F]; cn = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]); g = g if (cn * (f.mean(1) * [1, 1, 0])).sum() > 0 else g.flip(); fl.append(merge([g, t_]).rot("x", rn.normal(0, 3)).mv(x, y, z))
     v(merge(fl), "flags")
     # ---- trees: they frame the house from the car and from the gate
-    lf = []; TR = ((3, -21.5, -20.6, 13, .42, 1), (8, -9.4, -22.3, 10, .30, 0), (14, 17.0, -19.0, 13, .40, 1), (21, 25.5, -6.0, 12, .36, 1), (26, -27.0, -5.2, 12, .38, 1), (33, 10.8, -23.0, 11, .32, 0))
+    lf = []; TR = ((3, -21.5, -20.6, 13, .42, 1), (8, -17.9, -21.3, 10, .30, 0), (14, 17.0, -19.0, 13, .40, 1), (21, 25.5, -6.0, 12, .36, 1), (26, -27.0, -5.2, 12, .38, 1), (33, 10.8, -23.0, 11, .32, 0))
     for sd, x, y, h, r, leafy in TR:
         g, tp, d = N.tree(sd, h, r, 4, broken=.10 if leafy else .32, seg=11); v(g.mv(x, y, G - .02), "trees")
         if leafy and len(tp): k = np.random.default_rng(sd).permutation(len(tp))[:170]; lf.append(N.leaves_at(tp[k] + [x, y, G], d[k], sd, (.8, 1.4), 2))
