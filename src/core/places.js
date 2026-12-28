@@ -62,7 +62,10 @@ export function createPlaces(ctx) {
       P.meshes = meshes; g.scene.updateMatrixWorld(true); all.set(name, P); scene.add(P.group);
       P.solids = (P.meta.col ?? []).map((c) => ({ ...c, on: c.on !== false, place: P })); P.floors = P.meta.floor ?? [];
       const tx = new Set([P.u.tLm0.value, P.u.tLm1.value]); for (const m of P.mats.values()) for (const t of [m.map, m.normalMap, m.roughnessMap, ...Object.values(m.userData.u ?? {}).map((u) => u.value)]) if (t?.isTexture) tx.add(t);
-      for (const t of tx) { if (!t.isRenderTargetTexture && t !== mats.blackEnv.texture) renderer.initTexture(t); }
+      // in the background, while the player walks: a few textures per picture, shaders compiled by the driver on the side. So nothing jerks
+      const calm = !!ctx.script?.began, breath = () => new Promise((ok) => { const k = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(k); ok(); }); }); P.group.visible = false; let n = 0;
+      for (const t of tx) { if (!t.isRenderTargetTexture && t !== mats.blackEnv.texture) { renderer.initTexture(t); if (calm && ++n % 3 === 0) await breath(); } }
+      if (renderer.compileAsync) { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(ctx.post?.target ?? null); const ready = renderer.compileAsync(P.group, ctx.camera, scene); renderer.setRenderTarget(rt); await ready.catch(() => {}); if (calm) await breath(); }
       capture(P); return P;
     })();
     loading.set(name, job); job.catch(() => loading.delete(name)); return job;
