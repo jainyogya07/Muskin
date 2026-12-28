@@ -228,6 +228,13 @@ def limestone():
     save(OUT, "limestone", c, h, .78 + f * .12, 4.5, aoamt=.35)
 
 
+def stonecut():
+    """plain cut stone without joints: columns, mouldings, balusters, steps; 1.6 m"""
+    f = n01(1872, 4, 1024, .95); g = n01(1876, 2, 260, 1.4); pit = smooth(n01(1873, 14, 800, .9), .76, .88); vein = 1 - smooth(np.abs(n01(1877, 3, 400, 1.3) - .5), 0, .012)
+    c = ramp(np.clip(f * .55 + g * .45, 0, 1), (0, "#8a8372"), (.55, "#a69e8b"), (1, "#bdb6a3")); drip = smooth(n01(1875, 1, 300, 1.35, 1, 10), .56, .90); c = mix(c, col("#3f3e36"), drip * .45); c = mix(c, col("#4c4a38"), smooth(g * .6 + f * .4, .62, .82) * .30); c = mix(c, col("#544f42"), pit * .55 + vein * .18)
+    save(OUT, "stonecut", c, f * .30 - pit * .45 - vein * .15 + g * .1, .74 + f * .14, 3.2, aoamt=.3, size=1024)
+
+
 def iron():
     f = n01(881, 6, 1024, .9); m0 = n01(882, 1, 700, 1.3); ru = smooth(m0, .56, .70); pit = smooth(n01(883, 30, 900, .6), .68, .80)
     c = mix(ramp(f, (0, "#101012"), (1, "#26262a")), ramp(f, (0, "#2a1409"), (.6, "#5c2e14"), (1, "#7e4a22")), ru)
@@ -245,7 +252,7 @@ def skin_noise():
 
 
 JOBS = dict(oak_dark=wood_dark, oak_floor=wood_floor, damask_teal=lambda: damask("teal"), damask_red=lambda: damask("red"), damask_cream=lambda: damask("cream"),
-            trim_gold=trim_gold, cart=cartouche, panel=panel_oak, marble_floor=marble_floor, runner=runner, cobble=cobble, limestone=limestone, iron=iron, skin=skin_noise)
+            trim_gold=trim_gold, cart=cartouche, panel=panel_oak, marble_floor=marble_floor, runner=runner, cobble=cobble, limestone=limestone, stonecut=stonecut, iron=iron, skin=skin_noise)
 
 
 def run(n):

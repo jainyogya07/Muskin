@@ -177,5 +177,9 @@
    0.28
   ],
   "normalK": 1.6
+ },
+ "hedge": {
+  "tex": "hedge",
+  "matte": 1
  }
 }
