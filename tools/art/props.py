@@ -182,6 +182,31 @@ def vase(h=.30):
     return lathe([[0, 0], [.055, 0], [.058, .008], [.048, .02], [.060, .07], [.076, .13], [.074, .18], [.050, .225], [.034, .25], [.036, .27], [.050, .295], [.054, h], [.049, h - .002], [.040, .272], [.030, .25], [.030, .20], [0, .19]], 32, "porcelain")
 
 
+def rose(r=.034, seed=0, mat="petal", open_=1.0):
+    """one flower looking up +z: spiral of cupped petals round a tight bud"""
+    rn = rnd(seed); gs = []; nu, nv = 5, 5; n = 21
+    for i in range(n):
+        f = i / (n - 1); th = i * 2.39996 + rn.uniform(-.12, .12); w = r * (.42 + .75 * f) * rn.uniform(.92, 1.08); ln = r * (.95 + .35 * f) * rn.uniform(.94, 1.06); lean = np.radians(4 + 62 * open_ * f ** 1.5); r0 = r * (.04 + .16 * f)
+        u = np.linspace(-1, 1, nu)[:, None]; v = np.linspace(0, 1, nv)[None]; wd = w * np.sin(np.pi * (.12 + .70 * v)) ** .75; bend = lean * (.35 + .9 * v) - .55 * (1 - f) * v; h = np.cumsum(np.cos(bend) * ln / (nv - 1), 1) - ln / (nv - 1); o = np.cumsum(np.sin(bend) * ln / (nv - 1), 1)
+        x = np.broadcast_to(u * wd, (nu, nv)); cup = (r * (.30 + .5 * f)) * (1 - np.sqrt(np.clip(1 - (u * .82) ** 2, 0, 1))); y = r0 + o - cup * (1 - .55 * f * v) + .10 * r * f * v ** 4 * (1 - .5 * u ** 2); z = h - .10 * r * f * np.abs(u) ** 3 * v - .18 * r * f * v ** 5 + .012 * r * np.sin(u * 5 + i) * v
+        gs.append(Geo(np.stack(np.broadcast_arrays(x, y, z), -1), grid_faces(nu, nv), np.stack(np.broadcast_arrays(u * .5 + .5, v), -1), mat, 180).rot("z", np.degrees(th)))
+    a = np.linspace(0, 2 * np.pi, 9); gs.append(lathe([[.0018, -.012], [.0068, -.008], [.0078, -.001], [.006, .004]], 8, "stem")); return merge(gs)
+
+
+def bouquet(seed=4, dead=False, n=9):
+    """cut flowers in the vase; z = 0 is the rim of the vase. dead: brown, hanging heads, some petals on the table"""
+    rn = rnd(seed); gs = []; c = np.array([0, 0, -.12])
+    for i in range(n):
+        a = i * 2.39996 + rn.uniform(-.2, .2); q = np.sqrt((i + .4) / n); R_ = (.15 if dead else .125) * q; top = np.array([np.cos(a) * R_, np.sin(a) * R_, (.10 + .13 * (1 - q) if dead else .11 + .10 * (1 - q)) + rn.uniform(-.015, .015)]); rim = np.array([np.cos(a) * .028 * q, np.sin(a) * .028 * q, .0])
+        p = catmull([c, rim, rim * .45 + top * .55 + [0, 0, .035], top] if not dead else [c, rim, rim * .5 + top * .5 + [0, 0, .075], top + [0, 0, .02], top + [np.cos(a) * .022, np.sin(a) * .022, -.018]], 5); gs.append(tube(p, .0021, 5, "stem_dead" if dead else "stem"))
+        d = p[-1] - p[-2]; d = d / np.linalg.norm(d) + (0 if dead else 1) * np.array([0, 0, .55]); d /= np.linalg.norm(d); tilt = np.degrees(np.arccos(np.clip(d[2], -1, 1))); yaw = np.degrees(np.arctan2(d[1], d[0])); m = ("petal_dead" if dead else ("petal", "petal", "petal_w")[i % 3])
+        gs.append(rose(rn.uniform(.029, .036) * (.72 if dead else 1), seed + i, m, .35 if dead else rn.uniform(.75, 1.1)).rot("z", rn.uniform(0, 360)).rot("y", tilt).rot("z", yaw).mv(*p[-1]))
+        for k in range(1 if dead else 3):                                                                       # leaves along the stem
+            t = p[int(len(p) * (.50 + .13 * k))]; la = a + 2.1 * k + rn.uniform(-.5, .5); u = np.linspace(-1, 1, 3)[:, None]; v = np.linspace(0, 1, 7)[None]; L = rn.uniform(.055, .08); wd = .017 * np.sin(np.pi * np.clip(v * .96 + .03, 0, 1)) ** .8; x = u * wd; y = v * L; z = (.028 - .055 * v * (2.0 if dead else 1)) * v + .006 * np.abs(u) * np.sin(np.pi * v)
+            gs.append(Geo(np.stack(np.broadcast_arrays(x, y, z), -1), grid_faces(3, 7), np.stack(np.broadcast_arrays(u * .5 + .5, v), -1), "stem_dead" if dead else "leaf_cut", 180).rot("x", rn.uniform(5, 35)).rot("z", np.degrees(la) - 90).mv(*t))
+    return merge(gs)
+
+
 def umbrella(seed=0):
     rn = rnd(seed); n = 48; zs = np.linspace(.10, .72, 9); a = np.linspace(0, 2 * np.pi, n + 1); prof = np.array([.010, .021, .027, .031, .033, .034, .033, .028, .014])
     R = prof[None] * (1 + .22 * np.sin(a * 8 + rn.random() * 6)[:, None] * np.linspace(.6, 1, 9)[None]); tw = zs * 2.2

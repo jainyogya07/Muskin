@@ -107,5 +107,5 @@ export async function createFrameHeadFight(ctx, s, { fh, pics, P, targets = [11,
   // ------------------------------------------------ beginning and clock
   s.loop((dt) => { for (const k in F.cd) F.cd[k] -= dt; F.open = Math.max(0, F.open - dt); F.since += dt; ctx.combat.state.safe = !!F.inPic || dist() > 7; if (F.since > C.diff.hint && !F.hinted) { F.hinted = true; ctx.emit('hint'); ctx.ui?.notice?.('Uske vaar ke aakhri pal mein block karo. Phir maaro.', 4); } });
   ctx.pickPics = () => F.real ? [F.real] : [];
-  return { F, foe, T, get tellK() { return C.tell; }, think, stagger, burst, enter, dim, chain, picThing, start() { C.foe(foe); think(0.5); }, stop() { F.over = true; F.tok++; } };
+  return { F, foe, T, get phase() { return F.phase; }, get tellK() { return C.tell; }, think, stagger, burst, enter, dim, chain, picThing, start() { C.foe(foe); think(0.5); }, stop() { F.over = true; F.tok++; } };
 }

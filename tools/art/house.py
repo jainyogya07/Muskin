@@ -145,7 +145,7 @@ def hall(state, L):
     for i, (Wl, x, z) in enumerate(sc):
         R.vert(Wl(P.sconce(i).mv(x, 1.86, .0))); f = Wl(Geo([[x, 1.86 + .076 + .135 + .022, .150]], [[0, 0, 0]], [[0, 0]])).V[0]; fl.append([float(q) for q in f] + [z]); R.light("point", f + [0, 0, .01], 9.0, z, r=.016)
     # table with the silver plate, umbrella stand
-    ty = 1.05; tb = P.console_table().rot("z", -90).mv(1.9 - .245, ty, 0); R.vert(tb); R.vert(P.plate().mv(1.66, ty + .10, .82), "plate", [1.66, ty + .10, .82]); vs = P.vase(); R.vert(vs.mv(1.70, ty - .34, .82))
+    ty = 1.05; tb = P.console_table().rot("z", -90).mv(1.9 - .245, ty, 0); R.vert(tb); R.vert(P.plate().mv(1.66, ty + .10, .82), "plate", [1.66, ty + .10, .82]); vs = P.vase(); R.vert(vs.mv(1.70, ty - .34, .82)); R.vert(P.bouquet(dead=B).mv(1.70, ty - .34, 1.118))
     st = P.umbrella_stand().mv(1.68, .27, 0); R.vert(st)
     for i, (ax, ay, t) in enumerate(((.03, .02, 9), (-.04, -.03, -8), (.0, .05, 12))[: 2 if B else 1]): R.vert(P.umbrella(i).rot("x", t).rot("z", 70 * i + 20).mv(1.68 + ax, .27 + ay, .02))
     for y in ((L / 2 - 2.4, L / 2 + 3.2) if B else (L / 2,)): R.vert(P.chandelier(seed=int(y * 10)).mv(0, y, HH - .25))

@@ -1,15 +1,15 @@
 // Loop 2, Tasveer ban jao: the only hiding place is an empty frame. Stand like a picture, hold your breath.
-import { dressHall, HALL_SOUNDS, at, caught as grab } from './hallkit.js';
+import { dressHall, HALL_SOUNDS, at, caught as grab, stalk } from './hallkit.js';
 import { dressCorridor, halves, CORR_SOUNDS } from './corrkit.js';
 import { createFloorHands } from '../fx/floorhands.js';
 import { rad, clamp, v3 } from '../core/space.js';
 export default {
-  id: 's12', title: 'Tasveer ban jao', places: ['hall_b', 'corridor'], exposure: 17, fog: { d: 0.018, c: 0x000000 }, sounds: [...HALL_SOUNDS, 's11_*', ...CORR_SOUNDS],
+  id: 's12', title: 'Tasveer ban jao', places: ['hall_b', 'corridor'], exposure: 17, fog: { d: 0.018, c: 0x000000 }, sounds: [...HALL_SOUNDS, 'score_low', 'score_near', 's11_*', ...CORR_SOUNDS],
   async run(ctx, s) {
     const pl = ctx.player, C = ctx.combat, { P, pics, fh } = await dressHall(ctx, s); pics.all({ empty: 1 }, true); for (let i = 0; i < 4; i++) P.setLight(i, 1); P.peel.value = 0.35; const cont = pl.pos.x < -2.1 && -pl.pos.z > 5 && !s.from; if (!cont) s.put([-2.55, 8.7, 0, 20]); dressCorridor(ctx, s, { prints: 0.3 }); halves(ctx).corridor(); s.checkpoint('s12'); s.fade(0, 0.8); const last = pics.get(13); if (last.frame) { last.frame.visible = false; s.keep(() => { last.frame.visible = true; }); }
     const arm = await createFloorHands(ctx, at(-1.70, 11.30, 1.42), { n: 1, r: 0 }); arm.object.quaternion.setFromUnitVectors(v3(0, 0, 1), at(0.20, -1, -0.04).normalize()); arm.object.visible = false; s.keep(() => { arm.dispose(); arm.object.removeFromParent(); if (ctx.hands) ctx.hands.object.visible = true; });
     fh.place(at(1.0, 15.6), rad(200)); fh.show(); fh.jerky(true, 0.5); fh.face = null; C.deathText = 'Tasveer hilti nahi.'; s.keep(() => { C.deathText = null; }); s.goal('Tasveer ban jao.'); const big = pics.big; big.hide = true;
-    let caught = false, hid = false; const spot = P.at?.('big') ?? [-1.35, 10.42, 0, 270]; 
+    stalk(ctx, s, () => (fh.on ? Math.hypot(pl.pos.x - fh.pos.x, pl.pos.z - fh.pos.z) : null)); let caught = false, hid = false; const spot = P.at?.('big') ?? [-1.35, 10.42, 0, 270]; 
     const seen = s.loop(() => { if (hid || caught) return; const d = Math.hypot(pl.pos.x - fh.pos.x, pl.pos.z - fh.pos.z); if (d < 1.5 || (d < 2.6 && -pl.pos.z > 9.75)) { caught = true; kill(); } });
     // he goes from picture to picture and looks into every one
     const stops = [11, 10, 12].map((i) => pics.get(i)).sort((a, b) => a.pos.z - b.pos.z); (async () => { await s.wait(1.2); for (const p of stops) { fh.face = null; fh.walkTo(at(p.pos.x + p.n.x * 1.15, -p.pos.z), 0.85); await s.until(() => !fh.goal || caught); if (caught) return; fh.face = p.pos; await s.wait(1.9); ctx.audio?.play?.('fh_nail_one', { at: fh.root }); } walked = true; })(); let walked = false;

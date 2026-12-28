@@ -1,10 +1,10 @@
 // Loop 2, the first scuffle: a polite old guest who only wants Muskin to sit down.
 import { dressCorridor, halves, CORR_SOUNDS } from './corrkit.js';
 import { createGuest } from '../actors/guest.js';
-import { at } from './hallkit.js';
+import { at, stalk } from './hallkit.js';
 import { rad, clamp, v3, wrap } from '../core/space.js';
 export default {
-  id: 's13', title: 'Pehli haathapai', places: ['corridor'], exposure: 17, fog: { d: 0.02, c: 0x000000 }, sounds: [...CORR_SOUNDS, 's13_*', 'gu_*', 'punch_*', 'hurt_body', 'body_wall', 'shove', 'block', 'parry', 'cloth', 'mu_*', 'br_*', 'heart', 'st_*', 'door_creak', 'chair_drag', 'squeeze', 'wood_creak', 'rain_out', 'wind'],
+  id: 's13', title: 'Pehli haathapai', places: ['corridor'], exposure: 17, fog: { d: 0.02, c: 0x000000 }, sounds: [...CORR_SOUNDS, 'score_low', 'score_near', 's13_*', 'gu_*', 'punch_*', 'hurt_body', 'body_wall', 'shove', 'block', 'parry', 'cloth', 'mu_*', 'br_*', 'heart', 'st_*', 'door_creak', 'chair_drag', 'squeeze', 'wood_creak', 'rain_out', 'wind'],
   async run(ctx, s) {
     const pl = ctx.player, K = ctx.combat, D = K.data.guest, A = ctx.audio, B = dressCorridor(ctx, s, { bulb: 1, cracks: 0.15, prints: 0.25, yard: 0.35, swing: 0.40 }), g = await createGuest(ctx); ctx.guest = g; s.keep(() => g.dispose()); halves(ctx).corridor(); g.onStep = () => A?.play?.('gu_step', { at: g.pos }); s.loop((dt) => { g.update(dt, ctx.camera.position); });
     const chair = s.at('chair'), seat = at(chair[0] + 0.02, chair[1] - 0.02), dist = () => Math.hypot(pl.pos.x - g.pos.x, pl.pos.z - g.pos.z); ctx.world.solid('chair', true); const snd = (id, o) => A?.play?.(id, { at: g.pos, ...o });
@@ -20,7 +20,7 @@ export default {
       pos: g.pos, radius: 0.30, get yaw() { return g.yaw; }, get alive() { return !sat; },
       hit({ dmg, heavy, dir }) { hits++; hp -= dmg * (open > 0 ? 1.3 : 1); g.hit(dir, heavy ? 1.7 : 1.0, Math.random() < 0.6 ? 'head' : 'chest'); if (busy !== 'grab' || heavy) { knock(dir, heavy ? 0.45 : 0.16); } if (heavy) stagger(1.4); else if (hits % 3 === 0) stagger(0.9); if (hp <= 0 && !weak) { weak = true; stagger(9); s.goal('Dhakka do', { quiet: true }); ctx.ui?.notice?.(ctx.input?.mode === 'touch' ? 'Block daba ke tap: dhakka.' : 'V: dhakka', 4, { key: 'push' }); } return 'flesh'; },
       shove({ dir }) { snd('shove'); g.hit(dir, 1.6); if (weak || (hp < D.hp * 0.4 && Math.abs(g.pos.x - seat.x) < 1.3)) return sitDown(); knock(dir, 0.75); stagger(0.9); },
-    }; K.foe(foe);
+    }; K.foe(foe); stalk(ctx, s, () => (sat ? null : dist()), { far: 6, close: 1 });
     function knock(dir, m) { const x0 = g.pos.x, z0 = g.pos.z; s.tween(0.24, (k) => { g.pos.x = x0 + dir.x * m * k; g.pos.z = z0 + dir.z * m * k; }, 'out'); }
     function stagger(sec) { tok++; busy = 'open'; open = Math.max(open, sec); g.goal = null; g.hold = null; g.to(weak ? 'gReel' : 'gHurt', 0.14); }
     function talk(sec) { let t = 0; s.loop((dt) => { t += dt; g.jaw = t < sec ? 0.16 + 0.32 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 5.3)) : 0; return t < sec ? undefined : false; }); }

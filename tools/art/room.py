@@ -3,7 +3,7 @@ Lights carry a group 0..5. Groups 0-2 are baked as R,G,B of map 0, groups 3-5 as
 import numpy as np, json, struct, time, os, sys
 from kit import *
 
-ALB = dict(wax=.55, wick=.05, silver=.35, porcelain=.5, umbrella=.04, trim_gold=.22, cart_gold=.22, trim_oak=.05, panel_oak=.05, canvas=.12, glass=.05, black=.02, paper=.5, bulb=.6)
+ALB = dict(petal=.05, petal_w=.5, petal_dead=.03, stem=.06, stem_dead=.04, leaf_cut=.05, wax=.55, wick=.05, silver=.35, porcelain=.5, umbrella=.04, trim_gold=.22, cart_gold=.22, trim_oak=.05, panel_oak=.05, canvas=.12, glass=.05, black=.02, paper=.5, bulb=.6)
 
 
 def albedo(m):

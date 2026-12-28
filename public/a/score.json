@@ -1,0 +1,8 @@
+{
+ "score_fight_a": {"f": "score_fight_a.mp3", "loop": true, "v": 0.938, "near": 1, "far": 99, "cat": "music"},
+ "score_fight_b": {"f": "score_fight_b.mp3", "loop": true, "v": 0.745, "near": 1, "far": 99, "cat": "music"},
+ "score_fight_c": {"f": "score_fight_c.mp3", "loop": true, "v": 1.181, "near": 1, "far": 99, "cat": "music"},
+ "score_low": {"f": "score_low.mp3", "loop": true, "v": 0.132, "near": 1, "far": 99, "cat": "music"},
+ "score_near": {"f": "score_near.mp3", "loop": true, "v": 0.419, "near": 1, "far": 99, "cat": "music"},
+ "score_title": {"f": "score_title.mp3", "loop": true, "v": 0.528, "near": 1, "far": 99, "cat": "music"}
+}

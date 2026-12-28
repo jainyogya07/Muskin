@@ -265,5 +265,33 @@
  "sitter": {
   "color": "#020203",
   "rough": 1
+ },
+ "petal": {
+  "color": "#7d0c16",
+  "rough": 0.52,
+  "side": 2
+ },
+ "petal_w": {
+  "color": "#cdbfae",
+  "rough": 0.55,
+  "side": 2
+ },
+ "petal_dead": {
+  "color": "#3a2214",
+  "rough": 0.85,
+  "side": 2
+ },
+ "stem": {
+  "color": "#33491f",
+  "rough": 0.55
+ },
+ "stem_dead": {
+  "color": "#3b3018",
+  "rough": 0.8
+ },
+ "leaf_cut": {
+  "color": "#25401b",
+  "rough": 0.45,
+  "side": 2
  }
 }

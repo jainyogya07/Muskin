@@ -351,7 +351,7 @@ export function createUI(ctx = {}, { root } = {}) {
   }
   function sync() {
     const free = !stack.length && !st.bars && st.fade < 0.6 && !st.load && !st.clock;
-    dot.classList.toggle('on', free && !st.grab); root.classList.toggle('no-hud', !free && !st.grab); root.toggleAttribute('data-bars', st.bars);
+    dot.classList.toggle('on', free && !st.grab && ctx.player?.locked !== 'all'); root.classList.toggle('no-hud', !free && !st.grab); root.toggleAttribute('data-bars', st.bars);
     root.dataset.modal = stack.length ? (stack.every((x) => x.name === 'read') ? 'read' : 'menu') : '';
     timers.hold(document.hidden || stack.some((x) => x.name === 'pause' || x.name === 'notes'));
   }

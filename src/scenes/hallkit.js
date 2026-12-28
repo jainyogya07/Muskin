@@ -17,3 +17,9 @@ export async function caught(ctx, s, fh, text) {
   const pl = ctx.player; pl.lock('all'); s.unuse(); ctx.ui?.prompt?.(null); fh.jerky(false); fh.k = 1.4; fh.goal = null; fh.face = pl.pos; fh.solid = false; const to = fh.eye(v3(0, 0, 0)); pl.turnTo(to, 0.2); fh.faces.watch = 13; ctx.audio?.play?.('fh_inhale'); fh.to('fhRaise', 0.3); await s.wait(0.55);
   ctx.audio?.scare?.('fh_scream'); fh.faces.scream = 1; fh.to('fhGrab', 0.15); const e = pl.eye, d = Math.hypot(fh.pos.x - e.x, fh.pos.z - e.z) || 1, g = v3(0, 0, 0).set(e.x + ((fh.pos.x - e.x) / d) * 0.78, fh.pos.y, e.z + ((fh.pos.z - e.z) / d) * 0.78); await s.tween(0.18, (k) => { fh.pos.lerp(g, k * 0.5); }); pl.shake(1); await s.wait(0.5); s.fade(1, 0.05); ctx.emit('death', text); await s.wait(999);
 }
+
+/** the hum of the house, and thin strings that come nearer with him. near() -> metres, or null when he cannot be near. Returns {k: 0..1 volume of the strings} */
+export function stalk(ctx, s, near, { far = 10, close = 2.2 } = {}) {
+  const A = ctx.audio, o = { k: 1 }; A?.music?.(['score_low', 'score_near'], { sec: 3, v: [1, 0] }); s.keep(() => A?.music?.(null, { sec: 2.2 })); let t = 0, was = 0;
+  s.loop((dt) => { if ((t -= dt) > 0) return; t = 0.5; const d = near(), v = d == null ? 0 : Math.min(1, Math.max(0, (far - d) / (far - close))) ** 1.4 * o.k; if (Math.abs(v - was) > 0.03 || (v === 0 && was > 0)) { A?.layer?.(1, v, v > was ? 0.9 : 2.2); was = v; } }); return o;
+}
