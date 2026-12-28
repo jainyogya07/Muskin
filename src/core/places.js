@@ -5,7 +5,7 @@ import { clamp } from './space.js';
 
 const PI = Math.PI, CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
 const COLORS = {
-  hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, CANDLE, CYAN, TUNGSTEN, TUNGSTEN, MOON],
+  hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, TUNGSTEN, TUNGSTEN, CANDLE, CYAN, MOON],
   out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
 };
 const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground)/.test(n) ? 'out' : 'other');
@@ -17,7 +17,7 @@ export function createPlaces(ctx) {
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene);
-    const P = { name, meta, group, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+    const P = { name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     P.node = (n) => g.nodes.get(n) ?? null;
     P.u = { uLp: { value: arr4(NF) }, uLd: { value: arr4(NF) }, uLg: { value: arr4(NF) }, uLh: { value: arr4(NF) }, uLc: { value: arr3(NF) }, uGc: { value: arr3(6) }, tLm0: { value: mats.black }, tLm1: { value: mats.black },
@@ -164,11 +164,12 @@ export function createPlaces(ctx) {
 
   const places = {
     all, load, capture, placeAt, get: (n) => all.get(n) ?? null,
-    show(name, on = true) { const P = all.get(name); if (!P) return null; P.group.visible = on; P.fresh = true; rebuild(); return P; },
-    only(...names) { for (const P of all.values()) { P.group.visible = names.includes(P.name); P.fresh = true; } rebuild(); },
+    /** on = true, false, or a list of nodes: only these parts of it */
+    show(name, on = true) { const P = all.get(name); if (!P) return null; const L = Array.isArray(on) ? on : null; for (const c of P.root.children) if (L || P.part) { if (c.userData.was == null) c.userData.was = c.visible; c.visible = L ? L.includes(c.name.replace(/_m$/, '')) : c.userData.was; if (!L) c.userData.was = null; } for (const c of P.group.children) if (c !== P.root) c.visible = !L; P.part = !!L; P.group.visible = !!on; P.fresh = true; rebuild(); return P; },
+    only(...names) { for (const P of all.values()) { if (P.part) places.show(P.name, true); P.group.visible = names.includes(P.name); P.fresh = true; } rebuild(); },
     point(n) { for (const P of all.values()) if (P.group.visible && P.meta.pt?.[n]) return P.meta.pt[n]; for (const P of all.values()) if (P.meta.pt?.[n]) return P.meta.pt[n]; return null; },
     node(n) { for (const P of all.values()) if (P.group.visible && P.nodes.has(n)) return P.nodes.get(n); for (const P of all.values()) if (P.nodes.has(n)) return P.nodes.get(n); return null; },
-    drop(name) { const P = all.get(name); if (!P) return; scene.remove(P.group); all.delete(name); loading.delete(name); for (const m of P.meshes) m.geometry.dispose(); for (const m of P.mats.values()) m.dispose(); P.envRT?.dispose(); for (const k of ['tLm0', 'tLm1']) if (P.u[k].value !== mats.black) P.u[k].value.dispose(); for (const k of ['g:' + name, `l:${name}_lm0`, `l:${name}_lm1`]) assets.cache.delete(k); rebuild(); },
+    drop(name) { const P = all.get(name); if (!P) return; P.pics?.dispose?.(); P.pics = null; scene.remove(P.group); all.delete(name); loading.delete(name); for (const m of P.meshes) m.geometry.dispose(); for (const m of P.mats.values()) m.dispose(); P.envRT?.dispose(); for (const k of ['tLm0', 'tLm1']) if (P.u[k].value !== mats.black) P.u[k].value.dispose(); for (const k of ['g:' + name, `l:${name}_lm0`, `l:${name}_lm1`]) assets.cache.delete(k); rebuild(); },
     update(dt, t) {
       for (const P of all.values()) { for (let j = P.tweens.length - 1; j >= 0; j--) { const w = P.tweens[j]; w.t += dt; const k = clamp(w.t / w.sec); P.level[w.i] = w.a + (w.b - w.a) * k * k * (3 - 2 * k); if (k >= 1) P.tweens.splice(j, 1); } if (P.group.visible) push(P, dt, ctx.camera.position, false); }
       for (const s of mats.sets) if (s.on && s.object.visible !== false) lightSet(s, dt);

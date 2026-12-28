@@ -31,7 +31,9 @@ export async function createPortraits(ctx, P, who = [0, 1, 2, 3, 4, 5, 6, 7, 8, 
   mats.patch(m, 'vl', { ...P.u }, { defs: P.box ? { BOXENV: 1 } : {}, patch, key: 'portraits' }); m.envMap = P.env ?? mats.blackEnv.texture; m.name = 'portraits'; P.mats.set('portraits', m);
   const mesh = new THREE.Mesh(geo, m); mesh.name = 'portraits'; mesh.frustumCulled = false; mesh.receiveShadow = true; P.group.add(mesh);
   for (const p of L) { p.A = uA.value[p.i]; p.B = uB.value[p.i]; p.C = uC.value[p.i]; p.A.set(p.cell, 0, 0, 0); p.empty = 0; p.scream = 0; p.lid = 0; p.fh = 0; p.cut = 0; p.follow = 1; p.push = 0; p.t = { empty: 0, scream: 0, lid: 0, fh: 0, push: 0 }; p.speed = { empty: 0.45, scream: 7, lid: 9, fh: 3, push: 5 }; p.right = new THREE.Vector3(p.n.z, 0, -p.n.x); p.eye = p.pos.clone().addScaledVector(p.n, 0.05); p.eye.y += p.h * 0.14; p.blink = 2 + Math.random() * 5; p.C.set(0.5, 0.55, 0, 0); }
+  for (const p of L) p.cell0 = p.cell;
   const api = {
+    /** everybody back in his frame */ reset() { for (const p of L) { for (const k in p.t) p[k] = p.t[k] = 0; p.cut = 0; p.cutV = 0; p.follow = 1; p.gone = false; p.cell = p.cell0; p.A.x = p.cell0; } },
     list: L, mesh, mat: m, get: (id) => L.find((p) => p.id === id) ?? null, big: L.find((p) => p.id === 'big') ?? null, small: L.filter((p) => p.id !== 'big'), eyes: true,
     /** set({ cell, empty, scream, lid (1 shut), fh, push }) goes there smoothly; now = at once */
     set(p, o, now = false) { if (typeof p === 'number' || typeof p === 'string') p = api.get(p); if (!p) return; for (const k in o) if (k in p.t) { p.t[k] = o[k]; if (now) p[k] = o[k]; } else p[k] = o[k]; if (o.cell != null) p.A.x = o.cell; return p; },

@@ -1,0 +1,15 @@
+// Ten hands out of the floor. One arm, drawn many times in two draw calls.
+import * as THREE from 'three';
+import { clamp, noise } from '../core/space.js';
+export async function createFloorHands(ctx, at, { n = 12, r = 0.62 } = {}) {
+  const { assets, mats, scene } = ctx, keep = assets.cache.get('g:arms'); assets.cache.delete('g:arms'); const g = await assets.glb('arms'); if (keep) assets.cache.set('g:arms', keep); g.scene.updateMatrixWorld(true);
+  const p = (k) => g.nodes.get(k).getWorldPosition(new THREE.Vector3()), el = p('foreL'), ha = p('handL'), dir = ha.clone().sub(el).normalize(), q = new THREE.Quaternion().setFromUnitVectors(dir, new THREE.Vector3(0, 1, 0)), len = ha.distanceTo(el), group = new THREE.Group(), set = mats.lightSet(group, { h: 0.4, wrap: 0.2 }), I = [], v = new THREE.Vector3(); group.position.set(at.x, at.y, at.z); scene.add(group);
+  const parts = []; g.scene.traverse((o) => { if (o.isSkinnedMesh) parts.push(o); });
+  for (const o of parts) {
+    o.skeleton.update(); const P = o.geometry.attributes.position, N = P.count, out = new Float32Array(N * 3); let mx = 0; for (let i = 0; i < N; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); mx += v.x; v.sub(el).applyQuaternion(q); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; } if (Math.sign(mx) !== Math.sign(el.x)) continue;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(out, 3)); geo.setAttribute('uv', o.geometry.attributes.uv); geo.setIndex(o.geometry.index); geo.computeVertexNormals(); const skin = /hand/.test(o.material.name), m = mats.actor(skin ? 'muskin_hand' : 'suit', set, { key: skin ? 'fl_hand' : 'fl_sleeve', side: THREE.DoubleSide }); if (skin) m.color.setRGB(0.42, 0.44, 0.46); await m.userData.ready; const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = false; group.add(im); I.push(im);
+  }
+  const H = Array.from({ length: n }, (_, i) => ({ a: (i / n) * 6.283 + noise(i * 3.1) * 0.3, r: r * (0.75 + 0.5 * Math.abs(noise(i * 7.7))), s: 0.95 + 0.25 * noise(i * 5), d: Math.abs(noise(i * 2.3)) * 0.4, tw: noise(i * 9.1) * 1.4 })), M = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S = new THREE.Vector3(); let t = 0;
+  const F = { object: group, k: 0, pull: 0, update(dt) { t += dt; H.forEach((h, i) => { const k = clamp(F.k * 1.4 - h.d), up = -len - 0.24 + (len + 0.12) * k - F.pull * 0.45, rr = h.r * (1 - 0.35 * F.pull), sway = 0.16 * noise(t * 3 + i * 9) * k, lean = 0.35 * k + 0.35 * F.pull; e.set(0, 0, 0); Q.setFromAxisAngle(P0.set(-Math.cos(h.a), 0, Math.sin(h.a)), -(lean + sway)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, h.tw + h.a, 0))); P0.set(Math.sin(h.a) * rr, up, Math.cos(h.a) * rr); S.set(i & 1 ? -h.s : h.s, h.s, h.s); M.compose(P0, Q, S); for (const im of I) im.setMatrixAt(i, M); }); for (const im of I) im.instanceMatrix.needsUpdate = true; }, dispose() { for (const im of I) { im.geometry.dispose(); im.material.dispose(); im.dispose(); } set.dispose(); } };
+  F.update(0); return F;
+}

@@ -212,7 +212,7 @@ export function drawGoal(canvas, text, { hand = 'muskin', shake = 0, wash = 0, i
   const st = handOf({ hand, shake, ink }), words = tidy(text).split(/\s+/), LH = 27; let best = null;
   for (let w = penWidth(words.reduce((a, b) => (penWidth(b, 1, st) > penWidth(a, 1, st) ? b : a)), 1, st); ; w *= 1.12) {          // try line widths, keep the one with the largest letters
     const lines = penWrap(text, w + 0.01, 1, st), wide = Math.max(...lines.map((l) => penWidth(l, 1, st))), k = Math.min((W * 0.84) / wide, (H * 0.84) / (lines.length * LH), W / 95);
-    if (!best || k > best.k) best = { k, lines }; if (lines.length === 1) break;
+    if (!best || k > best.k) best = { k, lines }; if (lines.length <= String(text).split('\n').length) break;
   }
   const { k, lines } = best, rnd = dice(text), top = H / 2 - (lines.length * LH * k) / 2 + 20.5 * k;
   g.save(); g.translate(W / 2, H / 2); g.rotate((tilt * Math.PI) / 180); g.translate(-W / 2, -H / 2); g.fillStyle = st.ink;

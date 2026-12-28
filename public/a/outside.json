@@ -1,0 +1,20 @@
+{
+ "beep": {"f": "beep.mp3", "v": 0.084, "near": 3, "far": 60, "cat": "sfx"},
+ "beep_long": {"f": "beep_long.mp3", "v": 0.105, "near": 3, "far": 60, "cat": "sfx"},
+ "call_end": {"f": "call_end.mp3", "v": 0.132, "near": 0.6, "far": 8, "cat": "sfx"},
+ "car_door": {"f": "car_door.mp3", "n": 2, "v": 0.939, "near": 2, "far": 40, "cat": "sfx"},
+ "crank": {"f": "crank.mp3", "n": 2, "v": 0.225, "near": 1, "far": 20, "cat": "sfx"},
+ "drip": {"f": "drip.mp3", "n": 3, "v": 0.319, "near": 1, "far": 14, "cat": "sfx"},
+ "engine": {"f": "engine.mp3", "loop": true, "v": 0.474, "near": 1, "far": 20, "cat": "amb"},
+ "engine_die": {"f": "engine_die.mp3", "v": 0.21, "near": 1, "far": 20, "cat": "sfx"},
+ "phone_buzz": {"f": "phone_buzz.mp3", "v": 0.21, "near": 0.6, "far": 8, "cat": "sfx"},
+ "rain_far": {"f": "rain_far.mp3", "loop": true, "v": 0.105, "near": 1, "far": 60, "cat": "amb"},
+ "rain_out": {"f": "rain_out.mp3", "loop": true, "v": 0.417, "near": 1, "far": 80, "cat": "amb"},
+ "rain_roof": {"f": "rain_roof.mp3", "loop": true, "v": 0.663, "near": 1, "far": 20, "cat": "amb"},
+ "seatbelt": {"f": "seatbelt.mp3", "v": 1.246, "near": 1, "far": 14, "cat": "scare"},
+ "static": {"f": "static.mp3", "loop": true, "v": 0.373, "near": 1, "far": 10, "cat": "sfx"},
+ "swing": {"f": "swing.mp3", "n": 3, "v": 0.153, "near": 2, "far": 40, "cat": "sfx"},
+ "thunder": {"f": "thunder.mp3", "n": 3, "v": 0.473, "near": 60, "far": 900, "cat": "sfx"},
+ "wind": {"f": "wind.mp3", "loop": true, "v": 0.155, "near": 1, "far": 80, "cat": "amb"},
+ "wiper": {"f": "wiper.mp3", "n": 2, "v": 0.151, "near": 1, "far": 10, "cat": "sfx"}
+}

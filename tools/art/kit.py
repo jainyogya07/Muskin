@@ -61,6 +61,17 @@ def merge(gs):
     return o
 
 
+def fine(g, m=.24):
+    """cut long triangles (longest edge first) so that light per vertex has somewhere to live"""
+    V, F, UV, M, C = g.V.astype(np.float64), np.asarray(g.F), g.UV.astype(np.float64), np.array(g.M), np.array(np.broadcast_to(g.crease, (len(g.F),)))
+    for _ in range(14):
+        P = V[F]; e = np.stack([np.linalg.norm(P[:, (k + 1) % 3] - P[:, k], axis=1) for k in range(3)], 1); k = e.argmax(1); do = e[np.arange(len(F)), k] > m
+        if not do.any(): break
+        i = np.where(do)[0]; a, b, c = F[i, k[i]], F[i, (k[i] + 1) % 3], F[i, (k[i] + 2) % 3]; key = np.sort(np.stack([a, b], 1), 1); u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); n = len(V) + inv
+        V = np.r_[V, V[u].mean(1)]; UV = np.r_[UV, UV[u].mean(1)]; F = np.r_[F[~do], np.stack([a, n, c], 1), np.stack([n, b, c], 1)]; M = np.r_[M[~do], M[i], M[i]]; C = np.r_[C[~do], C[i], C[i]]
+    o = Geo(V, F, UV); o.M = M; o.crease = C; return o
+
+
 def grid_faces(nu, nv, closeu=False, closev=False):
     u = np.arange(nu if closeu else nu - 1); v = np.arange(nv if closev else nv - 1)
     U, Vv = np.meshgrid(u, v, indexing="ij"); a = U * nv + Vv; b = ((U + 1) % nu) * nv + Vv; c = ((U + 1) % nu) * nv + (Vv + 1) % nv; d = U * nv + (Vv + 1) % nv
@@ -118,7 +129,7 @@ def tube(path, r, seg=10, mat="iron", closed=False, uvs=None, caps=True):
     if caps and not closed:
         for e, s in ((0, 1), (n - 1, -1)):
             f = np.stack([np.zeros(seg - 2, int), np.arange(1, seg - 1), np.arange(2, seg)], -1); g.append(Geo(V[e][:seg], f[:, ::s], np.stack([np.cos(a), np.sin(a)], -1)[:seg] * r[e] / T, mat))
-    return merge(g)
+    return merge(g).flip()
 
 
 def rbox(sx, sy, sz, b=.004, mat="oak_dark", grain="z", uvs=None, open_=""):

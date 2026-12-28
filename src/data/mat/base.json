@@ -76,15 +76,16 @@
   "glowK": 2
  },
  "shade": {
-  "color": "#b8a27a",
-  "rough": 0.9,
+  "tex": "shade",
+  "rough": 0.95,
   "side": 2,
   "glow": [
    1.0,
-   0.62,
-   0.3
+   0.6,
+   0.28
   ],
-  "glowK": 0.9
+  "glowK": 0.55,
+  "glowTex": 1
  },
  "torchlens": {
   "color": "#dfe6ea",
@@ -140,15 +141,26 @@
   "rough": 0.9
  },
  "chalkcard": {
-  "kind": "decal"
+  "kind": "decal",
+  "ink": [
+   0.62,
+   0.6,
+   0.54
+  ]
  },
  "handprint": {
   "kind": "decal",
+  "ink": [
+   0.45,
+   0.8,
+   0.84
+  ],
   "glow": [
    0.35,
    0.85,
    0.95
   ],
-  "glowK": 0.8
+  "glowK": 0.35,
+  "group": 4
  }
 }

@@ -232,9 +232,10 @@ export function createMaterials(ctx) {
       if (d.glowNear) defs.WAXGLOW = 1;
       if (d.kind === 'glass') { defs.GLASS = 1; m.transparent = true; m.premultipliedAlpha = true; m.depthWrite = false; m.roughness = 0.06; m.color.set('#0a0d10'); m.side = THREE.DoubleSide; m.forceSinglePass = true; }
       if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
-      if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
+      if (d.ink) P.fcolor = `diffuseColor = vec4( ${d.ink.map((x) => x.toFixed(3))}, smoothstep( 0.05, 0.85, diffuseColor.r ) );`; // card with only the cover in it
+      if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' || d.glowTex ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
       if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }
-      patch(m, mode, U, { defs, patch: P.femissive ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
+      patch(m, mode, U, { defs, patch: P.femissive || P.fcolor ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
     }
     m.envMap = place.env ?? blackEnv.texture; place.mats.set(key, m); return m;
   }

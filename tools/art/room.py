@@ -25,7 +25,7 @@ class Wall:
 
 class Room:
     def __init__(s, name, lm=2048):
-        s.name, s.lm = name, lm; s.L = {}; s.V = {}; s.lights = []; s.origin = {}; s.block = []; s.meta = {}
+        s.name, s.lm = name, lm; s.L = {}; s.V = {}; s.lights = []; s.origin = {}; s.block = []; s.meta = {}; s.alt = {}   # alt {node: n}: only variant 0 is there while everything else is baked, variant n is baked as if it stood there alone
 
     def lmap(s, g, node="static"): s.L.setdefault(node, []).append(g)
     def vert(s, g, node="static", origin=None):
@@ -105,7 +105,9 @@ def bake(room, spp=192, quick=False, mid=False):
         me.polygons.foreach_set("use_smooth", np.ones(len(w["F"]), bool)); li = w["F"].ravel()
         u = me.uv_layers.new(name="lm"); u.data.foreach_set("uv", w["L"][li].astype(np.float32).ravel())
         if not lm: me.color_attributes.new("bake", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["bake"]
-        me.update(); me.normals_split_custom_set_from_vertices(w["N"]); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); objs.append((ob, lm, w, g, names)); return ob
+        me.update(); me.normals_split_custom_set_from_vertices(w["N"]); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+        if names[0] in ("glass", "chalkcard", "handprint", "shaft") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
+        objs.append((ob, lm, w, g, names)); return ob
     for n, l in room.L.items(): add("L:" + n, merge(l), True)
     for n, l in room.V.items(): add("V:" + n, merge(l), False)
     pg = probes(room)
@@ -141,11 +143,15 @@ def bake(room, spp=192, quick=False, mid=False):
             else: spp = 24 if quick else 64 if mid else spp; cy.samples = spp
             for o in sc.objects: o.select_set(False)
             t1 = time.time()
+            def show(v):
+                for q in objs: a_ = room.alt.get(q[0].name[2:]); q[0].hide_render = a_ is not None and a_ != v
+            show(0)
             if lm:
                 for k, o in enumerate(sel): o[0].select_set(True)
                 bpy.context.view_layer.objects.active = sel[0][0]; bpy.ops.object.bake(type="DIFFUSE", target="IMAGE_TEXTURES", use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); out[f"lm{half}"] = a.reshape(size, size, 4)[..., :3].copy()
             else:
                 for o in sel:
+                    show(room.alt.get(o[0].name[2:], 0))
                     for q in sc.objects: q.select_set(False)
                     o[0].select_set(True); bpy.context.view_layer.objects.active = o[0]; bpy.ops.object.bake(type="DIFFUSE", target="VERTEX_COLORS", use_clear=True); ca = o[0].data.color_attributes["bake"]; a = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get("color", a); o[2][f"vc{half}"] = a.reshape(-1, 4)[:, :3].copy()
             print(f"  bake half {half} {'map' if lm else 'verts'} {time.time()-t1:.1f}s", flush=True)
@@ -176,7 +182,7 @@ def denoise(a, it=2):
 
 def export(room, outdir):
     from PIL import Image
-    room.meta["lights"] = [dict(kind=l["kind"], pos=[float(q) for q in (l["pos"] if l.get("pos") is not None else [0, 0, 0])], power=float(l["power"]), group=l["group"], **({"dir": [float(q) for q in l["dir"]]} if "dir" in l else {}), **({"size": [float(q) for q in l["size"]]} if "size" in l else {}), **({"r": float(l["r"])} if "r" in l else {})) for l in room.lights]
+    room.meta["lights"] = [dict(kind=l["kind"], pos=[float(q) for q in (l["pos"] if l.get("pos") is not None else [0, 0, 0])], power=float(l["power"]), group=l["group"], **({"dir": [float(q) for q in l["dir"]]} if "dir" in l else {}), **({"size": [float(q) for q in l["size"]]} if "size" in l else {}), **({"r": float(l["r"])} if "r" in l else {})) for l in room.lights if not l.get('extra')]
     os.makedirs(outdir, exist_ok=True); prims = []
     for name, lm, w, g, names in room.baked:
         if name.startswith("P:"):                                                    # ambient probes -> metadata: value[probe][axis +x -x +y -y +z -z][group 0..5], 8 bit
