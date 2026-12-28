@@ -99,11 +99,11 @@ def make(name):
         for s in (-1, 1): fr.append(tube([[sx + x, sy + s * .98, G - .1], [sx + x, sy + s * .05, G + hh]], .032, 10, "iron"))
         fr.append(tube([[sx + x, sy - .60, G + .92], [sx + x, sy + .60, G + .92]], .018, 8, "iron"))
     fr.append(tube([[sx - 3.7, sy, G + hh], [sx + 3.7, sy, G + hh]], .040, 12, "iron")); v(fine(merge(fr), .7), "swingframe"); ln = lambda k: np.linspace(0, 6.283, k)
-    def swing():
+    def swing(red=False):
         ss = []
-        for q in (-.23, .23): ss.append(lathe([[0, 0], [.03, .005], [.03, .03], [0, .035]], 8, "iron").mv(q, 0, -.04)); ss += [tube([[q + (0 if k % 2 else .011) * np.cos(a), (.011 if k % 2 else 0) * np.cos(a), -.07 - .036 * k + .023 * np.sin(a)] for a in ln(7)], .0036, 4, "iron", caps=False) for k in range(54)]
-        ss.append(rbox(.56, .22, .034, .010, "wood_raw", "x").mv(0, 0, -2.03)); ss += [tube([[q, -.09, -2.03], [q, 0, -1.99], [q, .09, -2.03]], .006, 5, "iron") for q in (-.23, .23)]; return merge(ss)
-    for i, x in enumerate((-2.62, -.88, .88, 2.62)): o = [sx + x, sy, G + hh - .03]; v(swing().mv(*o), f"swing_{i}", o)
+        for q in (-.23, .23): ss.append(lathe([[0, 0], [.03, .005], [.03, .03], [0, .035]], 8, "iron").mv(q, 0, -.04)); ss += [tube([[q + (0 if k % 2 else .013) * np.cos(a), (.013 if k % 2 else 0) * np.cos(a), -.07 - .036 * k + .024 * np.sin(a)] for a in ln(7)], .0050, 4, "iron", caps=False) for k in range(54)]
+        ss.append(rbox(.60, .25, .042, .010, "metal_red" if red else "wood_raw", "x").mv(0, 0, -2.03)); ss += [tube([[q, -.09, -2.03], [q, 0, -1.99], [q, .09, -2.03]], .006, 5, "iron") for q in (-.23, .23)]; return merge(ss)
+    for i, x in enumerate((-2.62, -.88, .88, 2.62)): o = [sx + x, sy, G + hh - .03]; v(swing(i == 3).mv(*o), f"swing_{i}", o)                                                        # the fourth has a red seat
     sl = []; X, Y = -18.9 + 1.2, -16.2                                       # rusty slide west of the swings
     X, Y = sx - 5.6, sy - .4; t = np.linspace(0, 1, 15); zz = 1.75 * (1 - t) ** 1.15 + .18 + .10 * np.sin(t * np.pi) * 0; yy_ = Y + 1.2 - t * 3.1; pr = np.array([(-.27, .16), (-.25, .16), (-.24, .02), (-.18, 0), (.18, 0), (.24, .02), (.25, .16), (.27, .16)]); V = np.array([[[X + a, yy_[i], G + zz[i] + b] for a, b in pr] for i in range(15)]); g = Geo(V, grid_faces(15, 8), np.stack([np.repeat(_pt(pr)[None], 15, 0), np.repeat((t * 3.4)[:, None], 8, 1)], -1) / 1.2, "metal_red", 40); q = g.V[g.F]; g = g if np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2].sum() > 0 else g.flip(); b = g.copy().flip(); b.V[:, 2] -= .012; sl += [g, b]
     for s in (-1, 1): sl.append(tube([[X + s * .24, Y + 1.25, G + 2.55], [X + s * .27, Y + 2.05, G - .05]], .021, 8, "iron")); sl.append(tube([[X + s * .24, Y + 1.25, G + 2.55], [X + s * .25, Y + .8, G + 1.75]], .016, 8, "iron")); sl.append(tube([[X + s * .22, Y - .6, G + .85], [X + s * .26, Y - .7, G - .05]], .018, 8, "iron"))

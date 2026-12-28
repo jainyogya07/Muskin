@@ -20,7 +20,7 @@ export default {
     if (!hall) {
       A?.room?.('out'); A?.bed?.('rain_out', 1.4); const wind = s.sound('wind', { loop: true, v: 0.55 }); void wind;
       // the fourth swing
-      const sw = Y.node('swing_3'), SW = { t: 0, a: 0.38, h: 0, on: true }, seat = v3(-9.88, -17, -0.72); s.loop((dt) => { if (!SW.on) return; SW.t += dt; if (sw) sw.rotation.x = Math.sin(SW.t * 2.02) * SW.a; const h = Math.floor(SW.t * 2.02 / Math.PI); if (h !== SW.h) { SW.h = h; A?.play?.('swing', { at: sw, v: 1.5, rate: h % 2 ? 1 : 0.94 }); } }); const steam = s.fx(createSteam(ctx, seat)); steam.sky = sky;
+      const sw = Y.node('swing_3'), SW = { t: 0, a: 0.50, h: 0, on: true }, seat = v3(-9.88, -17, -0.72); s.loop((dt) => { if (!SW.on) return; SW.t += dt; if (sw) sw.rotation.x = Math.sin(SW.t * 2.02) * SW.a; const h = Math.floor(SW.t * 2.02 / Math.PI); if (h !== SW.h) { SW.h = h; A?.play?.('swing', { at: sw, v: 1.5, rate: h % 2 ? 1 : 0.94 }); } }); const steam = s.fx(createSteam(ctx, seat)); steam.sky = sky;
       const stopSwing = async () => { if (!SW.on) return; SW.on = false; const a = sw.rotation.x; A?.play?.('chain_drag', { at: sw, v: 0.35, rate: 1.4 }); await s.tween(0.16, (k) => { sw.rotation.x = a * (1 - k); }, 'out'); A?.hush?.(3.2, 0.45); ctx.director?.level?.(0.35); steam.on(1); };
 
       if (!door) {
