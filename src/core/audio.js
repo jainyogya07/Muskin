@@ -34,7 +34,7 @@ export function createAudio(ctx) {
   function get(f) { if (!buf.has(f)) { const e = { b: null, t: performance.now() }; e.p = fetch(url(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((a) => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).then((b) => { e.b = trim(b); return e.b; }).catch((x) => { console.warn('sound', String(x)); return null; }); buf.set(f, e); } const e = buf.get(f); e.t = performance.now(); return e; }
   const trim = (b) => b;
   /** ids or whole families, decoded and ready */
-  async function load(ids) { await man; if (!on) { S.want = [...(S.want ?? []), ...[].concat(ids)]; return; } const L = []; for (const i of [].concat(ids)) { const all = FAM.includes(i) ? Object.keys(M).filter((k) => M[k].fam === i) : [i]; for (const id of all) for (const f of files(id)) L.push(get(f).p); } await Promise.all(L); }
+  async function load(ids) { await man; if (!on) { S.want = [...(S.want ?? []), ...[].concat(ids)]; return; } const L = []; for (const i of [].concat(ids)) { const all = FAM.includes(i) ? Object.keys(M).filter((k) => M[k].fam === i) : i.endsWith('*') ? Object.keys(M).filter((k) => k.startsWith(i.slice(0, -1))) : [i]; for (const id of all) for (const f of files(id)) L.push(get(f).p); } await Promise.all(L); }
 
   const pick = (id) => { const L = files(id); if (L.length < 2) return L[0]; let i = Math.floor(Math.random() * L.length); if (i === last[id]) i = (i + 1) % L.length; last[id] = i; return L[i]; };
   const PV = new Vector3();

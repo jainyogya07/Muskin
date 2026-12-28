@@ -16,13 +16,13 @@ export async function createFrameHead(ctx) {
       vbegin: `{ int f = int( _fid.x * 16.0 + 0.5 ); vec4 s = uFace[ f ]; vec3 l = uLook[ f ]; vIn = f < 13 ? clamp( ( - 0.045 - transformed.z ) * 9.0, 0.0, 1.0 ) : 1.0;
         if ( _fid.y < 0.5 ) transformed += ( _jaw * s.x + _blk * s.y + _sml * s.z ) * 0.05;
         else { vec3 c = _jaw * 0.05, p = c; float a = cos( l.x ), b = sin( l.x ); p = vec3( a * p.x + b * p.z, p.y, a * p.z - b * p.x ); a = cos( l.y ); b = sin( l.y ); p = vec3( p.x, a * p.y - b * p.z, b * p.y + a * p.z ); transformed += p - c; }
-        if ( f < 13 ) transformed.z -= s.w * 0.05; }`,
+        if ( f < 13 ) { transformed.z -= s.w * 0.05 + min( l.z, 1.0 ) * 0.10; transformed.y -= l.z; } }`,
       fpars: 'varying float vIn;', fcolor: 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.45 ) ) * 1.35; diffuseColor.rgb *= mix( vec3( 0.06, 0.025, 0.02 ), vec3( 1.0 ), vIn * vIn );' },
     fh_paint: { uniforms: { uCoat, uEyes: { value: EYES }, tPaint2: { value: null } }, fpars: PARS + 'uniform vec4 uCoat;',
       fcolor: `{ vec2 g = vUv0 * vec2( 4.0, 5.0 ); vec2 id = floor( g ); float c = id.y * 4.0 + id.x; vec3 e = pEyes( g - id, c, uCoat.xy ); vec2 u = pCell( c, e.xy ); vec3 a = texture2D( map, u ).rgb; a = mix( a, texture2D( tPaint2, pCell( c, g - id ) ).rgb, uCoat.z ); diffuseColor.rgb = a * 1.25; }`, frough: 'metalnessFactor = 0.0;' },
   };
   const meshes = []; holder.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  for (const m of meshes) { const n = m.material.name, old = m.material; m.material = mats.actor(n, set, { patch: patches[n] ?? null, key: n }); jobs.push(m.material.userData.ready); old.dispose(); m.castShadow = n !== 'linen'; m.receiveShadow = true; m.name = n; if (n === 'coat') { m.material.color.setRGB(4.2, 3.7, 3.3); jobs.push(m.material.userData.ready.then(() => { m.material.roughness = 0.72; })); } if (n === 'suit') m.material.color.setRGB(1.8, 1.8, 1.8); if (n === 'fh_flesh') m.material.normalScale.set(1.35, 1.35); }
+  for (const m of meshes) { const n = m.material.name, old = m.material; m.material = mats.actor(n, set, { patch: patches[n] ?? null, key: n }); jobs.push(m.material.userData.ready); old.dispose(); m.castShadow = n !== 'linen'; m.receiveShadow = true; m.name = n; if (n === 'coat') { m.material.color.setRGB(2.9, 2.55, 2.3); jobs.push(m.material.userData.ready.then(() => { m.material.roughness = 0.72; })); } if (n === 'suit') m.material.color.setRGB(1.8, 1.8, 1.8); if (n === 'fh_flesh') m.material.normalScale.set(1.35, 1.35); }
   await Promise.all(jobs); const p2 = await paint2; for (const m of meshes) if (m.name === 'fh_paint') { m.material.userData.u.tPaint2.value = p2 ?? m.material.map; }
   const rig = new Rig(holder), steps = [], gait = new Gait(rig, { floor: world.floor, width: 0.10, lift: 0.055, onStep: (j, f, sp) => fh.onStep?.(j, f, sp) }), skirt = new Skirt(rig); rig.home(POSES.fhStand);
 
@@ -34,7 +34,7 @@ export async function createFrameHead(ctx) {
     for (const f of F) {
       const u = uFace.value[f.i], l = uLook.value[f.i]; f.ph += dt * f.rate * (1 + 2.5 * faces.scream); const br = 0.5 + 0.5 * Math.sin(f.ph * 6.283), all = faces.watch >= NFACE, me = all || f.i === faces.watch;
       f.st -= dt; if (f.st <= 0) { f.st = 0.7 + rand() * 3.2; if (rand() < 0.4) { f.tx = lx; f.ty = ly; } else { f.tx = (rand() - 0.5) * 0.9; f.ty = (rand() - 0.5) * 0.4; } }
-      const tx = me ? lx : f.tx, ty = me ? ly : f.ty, kk = 1 - Math.exp(-dt * 26); f.x += (tx - f.x) * kk; f.y += (ty - f.y) * kk; l.set(f.x, f.y, 0);
+      const tx = me ? lx : f.tx, ty = me ? ly : f.ty, kk = 1 - Math.exp(-dt * 26); f.x += (tx - f.x) * kk; f.y += (ty - f.y) * kk; l.set(f.x, f.y, f.fall ?? 0);
       f.bt -= dt; if (f.bt <= 0) { f.bt = 1.6 + rand() * 5; f.bk = 0.16; } f.bk = Math.max(0, f.bk - dt); let bl = f.bk > 0 ? Math.sin((f.bk / 0.16) * Math.PI) : 0; if (me && !all && faces.scream < 0.1) bl *= 0.0; if (f.i === WINKER && faces.wink > 0) { faces.wink -= dt; bl = Math.max(bl, smooth(0, 0.12, faces.wink) * smooth(0.9, 0.7, faces.wink)); }
       const sp = faces.speak === f.i || faces.speak === 99 ? 0.12 + 0.55 * Math.abs(Math.sin(f.ph * 31) * Math.sin(ctx.clock.t * 7.3 + f.i)) : 0; const jaw = lerp(0.03 + 0.10 * br, 1.05 + 0.08 * Math.sin(ctx.clock.t * (17 + f.i) + f.i), faces.scream) * (1 - 0.8 * faces.hush) + sp + (f.i === 6 ? 0.12 : 0);
       f.jaw = damp(f.jaw, jaw * (1 - f.dead), 16, dt); f.smile = damp(f.smile, faces.smile * (1 - faces.scream), 3, dt); f.out = damp(f.out, faces.out * (0.6 + 0.4 * br) + 0.05 * br, 7, dt); u.set(f.jaw, clamp(bl * (1 - 0.9 * faces.scream) - 0.5 * faces.scream + f.dead * 0.9, -0.6, 1), f.smile, f.out);
@@ -44,7 +44,7 @@ export async function createFrameHead(ctx) {
   // ---- movement: `tempo` runs his own clock. Creeping he stands like a picture and then skips three frames
   const M = { mode: 'smooth', hold: 0, burst: 0, bank: 0 };
   const fh = {
-    root, rig, gait, skirt, faces, set, meshes, uCoat, pos: new THREE.Vector3(), yaw: 0, speed: 0, goal: null, path: [], turn: 2.4, face: null, look: true, on: false, visible: false, pose: 'fhStand', walkPose: 'fhWalk', eyeH: 2.32,
+    root, rig, F, gait, skirt, faces, set, meshes, uCoat, pos: new THREE.Vector3(), yaw: 0, speed: 0, goal: null, path: [], turn: 2.4, face: null, look: true, on: false, visible: false, pose: 'fhStand', walkPose: 'fhWalk', eyeH: 2.32,
     clip: null, onStep: null, onArrive: null, radius: 0.42, hidden: 0, k: 1,
     place(p, yaw = fh.yaw) { fh.pos.copy(p); fh.pos.y = world.floor(p.x, p.z, p.y).y; fh.yaw = yaw; gait.place(fh.pos, yaw); skirt.fresh = true; fh.goal = null; fh.path.length = 0; return fh; },
     show(on = true) { fh.on = fh.visible = root.visible = on; set.on = on; if (!on) for (let i = 0; i < 3; i++) mats.noCapsule(i); return fh; },
@@ -70,9 +70,10 @@ export async function createFrameHead(ctx) {
     fh.speed = damp(fh.speed, sp, sp > fh.speed ? 5 : 9, dt); if (fh.speed > 0.01) { fh.pos.x += Math.sin(fh.yaw) * fh.speed * dt; fh.pos.z -= Math.cos(fh.yaw) * fh.speed * dt; } if (fh.solid !== false) world.move(fh.pos, 0, 0, fh.radius, 2.6); fh.pos.y = world.floor(fh.pos.x, fh.pos.z, fh.pos.y).y;
     // pose first (it is what the frame starts from), then the feet on top
     if (fh.clip) { const c = fh.clip; c.t += dt; if (rig.play(c.c, c.t)) { fh.pose = c.c[c.c.length - 1][1]; fh.clip = null; fh.bt = fh.bT = 1; c.done?.(); } }
-    else { fh.bt = Math.min(fh.bt + dt, fh.bT); const k = EASE.inOut(fh.bT ? fh.bt / fh.bT : 1), wk = smooth(0.05, 0.5, fh.speed), base = fh.speed > 2.0 ? 'fhHunt' : fh.walkPose; if (k < 1) rig.blend(fh.from, fh.pose, k); else rig.pose(fh.pose); if (wk > 0 && fh.pose === 'fhStand') rig.pose(base, wk); }
+    else { fh.bt = Math.min(fh.bt + dt, fh.bT); const k = EASE.inOut(fh.bT ? fh.bt / fh.bT : 1), wk = smooth(0.05, 0.5, fh.speed), base = fh.speed > 2.0 ? 'fhHunt' : fh.walkPose; if (k < 1) rig.blend(fh.from, fh.pose, k); else rig.pose(fh.pose); if (wk > 0 && fh.pose === 'fhStand') rig.pose(base, wk); else if (wk > 0 && fh.pose === 'fhHunt') rig.add(SWAY, wk * Math.sin(ctx.clock.t * 5)); }
     gait.update(dt, fh.pos, fh.yaw); rig.breathe(1, 9, 1.3); if (fh.look && player) rig.look(player, LOOK, fh.lookK ?? 1); else rig.look(null); skirt.update(dt); rig.commit();
   }
+  const SWAY = { chest: { turn: 5 }, armL: { fwd: 8 }, armR: { fwd: -8 } };
   const LOOK = { head: 0.62, neck: 0.22, chest: 0.12, eyes: 0, max: 82 };
   return fh;
 }

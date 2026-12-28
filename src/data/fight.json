@@ -1,0 +1,11 @@
+{
+ "diff": { "kahani": { "hits": 7, "tell": 1.4, "parry": 0.35, "hint": 45 }, "darr": { "hits": 4, "tell": 1.0, "parry": 0.25, "hint": 90 }, "215": { "hits": 2, "tell": 0.8, "parry": 0.16, "hint": 1e9 } },
+ "moves": {
+  "fist": { "light": { "dmg": 4, "breath": 0.05, "sec": 0.35, "at": 0.15, "reach": 1.15 }, "heavy": { "dmg": 10, "breath": 0.14, "sec": 0.7, "at": 0.36, "reach": 1.25 } },
+  "axe": { "light": { "dmg": 12, "breath": 0.09, "sec": 0.55, "at": 0.24, "reach": 1.75 }, "heavy": { "dmg": 28, "breath": 0.22, "sec": 1.1, "at": 0.58, "reach": 1.9 } },
+  "hook": { "light": { "dmg": 6, "breath": 0.12, "sec": 0.8, "at": 0.3, "reach": 6.0 }, "heavy": { "dmg": 6, "breath": 0.12, "sec": 0.8, "at": 0.3, "reach": 6.0 } }
+ },
+ "breath": { "back": 0.24, "rest": 0.42, "run": 0.085, "hold": 0.11, "block": 0.17, "shove": 0.12, "dodge": 0.14, "winded": 2.0 },
+ "framehead": { "tell": 0.8, "open": 2.0, "stagger": 20, "hp": 60, "hide": 9, "speed": [0.95, 1.25, 1.45], "rest": [1.5, 1.1, 0.8] },
+ "guest": { "tell": 1.0, "open": 2.5, "hp": 30, "speed": 0.62 }
+}

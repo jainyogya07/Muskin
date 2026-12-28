@@ -17,8 +17,8 @@ export async function boot({ mount, bar }) {
     const me = ++run; script?.kill(); script = null; ctx.actors.clear(); let first = true;
     while (id && me === run) {
       const sc = await sceneOf(id); if (!sc) { console.error('no scene', id); break; } if (me !== run) return; const slow = setTimeout(() => { if (me === run) load(0, null); }, 350); playing = false; await need(sc); clearTimeout(slow); if (me !== run) return;
-      now = id; ctx.sceneId = id; if (sc.show !== false) ctx.places.only(...(sc.show ?? sc.places ?? [])); ctx.fxs.clear(); ctx.player.lock('none'); ctx.player.limit(null); ctx.player.hidden = null; ctx.camera.fov = ctx.player.fov; ctx.post.set({ hurt: 0, blur: 0, crack: 0, swap: 0, warp: 0, desat: 0, vignette: 0.5, exposure: sc.exposure ?? 14, tint: [1, 1, 1] }); if (ctx.scene.fog) { ctx.scene.fog.density = sc.fog?.d ?? 0; ctx.scene.fog.color.set(sc.fog?.c ?? 0x000000); ctx.scene.background.set(sc.fog?.c ?? 0x000000); }
-      script = createScript(ctx, sc); script.from = first ? from : null; playing = true; load(1, null); ui?.loading?.(null); if (!first || from == null) dir?.save?.(id); ctx.governor?.mark?.('scene ' + id);
+      now = id; ctx.sceneId = id; if (sc.show !== false) ctx.places.only(...(sc.show ?? sc.places ?? [])); ctx.fxs.clear(); ctx.player.lock('none'); ctx.player.limit(null); ctx.player.hidden = null; ctx.combat?.end?.(); ctx.small?.clear(); ctx.camera.fov = ctx.player.fov; ctx.post.set({ hurt: 0, blur: 0, crack: 0, swap: 0, warp: 0, desat: 0, vignette: 0.5, exposure: sc.exposure ?? 14, tint: [1, 1, 1] }); if (ctx.scene.fog) { ctx.scene.fog.density = sc.fog?.d ?? 0; ctx.scene.fog.color.set(sc.fog?.c ?? 0x000000); ctx.scene.background.set(sc.fog?.c ?? 0x000000); }
+      script = createScript(ctx, sc); script.from = first ? from : null; playing = true; ctx.input?.enable?.(true); ctx.hands && (ctx.hands.object.visible = true); load(1, null); ui?.loading?.(null); if (!first || from == null) dir?.save?.(id); ctx.governor?.mark?.('scene ' + id);
       const next = SCENES[SCENES.indexOf(id) + 1]; if (next && !U.has('nopre')) setTimeout(() => { if (me === run) sceneOf(next).then((n) => { for (const p of n?.places ?? []) ctx.places.load(p).catch(() => {}); if (n?.sounds) ctx.audio?.load?.(n.sounds); }, () => {}); }, 4000);
       let to; try { to = await sc.run(ctx, script); } catch (e) { console.error('scene', id, e); ctx.ui?.notice?.('Scene mein galti: ' + e.message, 6); } if (me !== run) return; script.kill(); script = null; first = false; from = null; for (const n of [...ctx.places.all.keys()]) { const nx = to === null ? [] : [...(sc.places ?? []), ...((await sceneOf(typeof to === 'string' ? to : next).catch(() => null))?.places ?? [])]; if (ctx.places.all.size > (ctx.q.phone ? 3 : 6) && !nx.includes(n)) ctx.places.drop(n); }
       id = to === null ? null : typeof to === 'string' ? to : next;
@@ -27,20 +27,22 @@ export async function boot({ mount, bar }) {
   }
 
   async function title() {
-    const me = ++run; playing = false; script?.kill(); script = null; now = null; const T = await sceneOf('title').catch(() => null); if (T) { await need(T); if (me !== run) return; ctx.places.only(...(T.places ?? [])); script = createScript(ctx, T); script.from = null; ctx.post.set({ exposure: T.exposure ?? 14 }); ctx.scene.fog.density = T.fog?.d ?? 0; ctx.scene.fog.color.set(T.fog?.c ?? 0); ctx.scene.background.set(T.fog?.c ?? 0); T.run(ctx, script); }
+    const me = ++run; playing = false; ctx.input?.enable?.(false); script?.kill(); script = null; now = null; const T = await sceneOf('title').catch(() => null); if (T) { await need(T); if (me !== run) return; ctx.places.only(...(T.places ?? [])); script = createScript(ctx, T); script.from = null; ctx.post.set({ exposure: T.exposure ?? 14 }); ctx.scene.fog.density = T.fog?.d ?? 0; ctx.scene.fog.color.set(T.fog?.c ?? 0); ctx.scene.background.set(T.fog?.c ?? 0); T.run(ctx, script); }
     load(1, null); ui?.loading?.(null); if (!ui?.title) return play(U.get('scene') ?? SCENES[0]); const chapters = await Promise.all(SCENES.map(async (id) => ({ id, title: (await sceneOf(id).catch(() => null))?.title ?? id })));
     const c = await ui.title({ hasSave: !!dir?.load?.(), chapters }); if (me !== run) return; await ctx.audio?.init?.(); if (c.diff) ctx.settings?.set?.('diff', c.diff); ctx.input?.lock?.();
     if (c.do === 'continue') { const s = dir?.load?.(); if (s) { Object.assign(ctx.flags, s.flags ?? {}); return play(s.scene, s.at ?? null); } } if (c.do === 'chapter') return play(c.id); dir?.clear?.(); for (const k in ctx.flags) delete ctx.flags[k]; return play(SCENES[0]);
   }
 
-  const setPause = (on) => { if (on === paused || (on && !playing)) return; paused = on; ctx.paused = on; ctx.audio?.pause?.(on); if (on) { ctx.input?.unlock?.(); ui?.pauseMenu?.(true); } else { ui?.pauseMenu?.(false); ctx.input?.lock?.(); last = performance.now(); } ctx.emit('paused', on); };
-  ctx.on('pause', () => setPause(true)); ctx.on('resume', () => setPause(false)); ctx.on('restart', () => { setPause(false); if (now) play(now, dir?.at ?? null); }); ctx.on('quit', () => { paused = false; ctx.paused = false; ctx.audio?.pause?.(false); title(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPause(true); });
+  const setPause = (on, menu = true) => { if (on === paused || (on && !playing)) return; paused = on; ctx.paused = on; ctx.audio?.pause?.(on); if (on) { ctx.input?.unlock?.(); if (menu) ui?.pause?.(); } else { ctx.input?.lock?.(); last = performance.now(); } ctx.emit('paused', on); };
+  ctx.on('pause', () => setPause(true, false)); ctx.on('askpause', () => setPause(true)); ctx.on('resume', () => setPause(false)); ctx.on('restart', () => { setPause(false); if (now) play(now, dir?.at ?? null); }); ctx.on('menu', () => { paused = false; ctx.paused = false; ctx.audio?.pause?.(false); ctx.combat?.end?.(); title(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPause(true); });
   ctx.on('death', async (text) => { const id = now, me = run; ctx.player.lock('all'); ctx.post.to({ desat: 1, vignette: 1, exposure: 4 }, 1.2); await ui?.death?.(typeof text === 'string' ? text : ''); if (me === run) play(id, dir?.at ?? null); });
   ctx.goto = play; ctx.toTitle = title;
+  /** tests: run game time as fast as the computer can, no pictures */
+  ctx.sim = async (sec, each) => { ctx.simOn = true; for (let t = 0; t < sec; t += 1 / 30) { ctx.step(1 / 30, script); await null; await null; await null; await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); if (each?.(t) === false) break; } ctx.draw(); ctx.simOn = false; last = performance.now(); return ctx.sceneId; };
 
   const G = ctx.governor, frame = (t) => {
-    requestAnimationFrame(frame); if (paused || document.hidden) return; if (G?.shouldRender && !G.shouldRender(t)) return; const dt = clamp((t - last) / 1000, 0, 0.05); if (dt <= 0) return; last = t; const c0 = performance.now(); G?.begin?.();
-    if (ctx.input?.hit?.('pause')) setPause(true); ctx.step(dt, script); ctx.draw(); G?.end?.(); G?.frame?.(performance.now() - c0);
+    requestAnimationFrame(frame); if (paused || document.hidden || ctx.simOn) return; if (G?.shouldRender && !G.shouldRender(t)) return; const dt = clamp((t - last) / 1000, 0, 0.05); if (dt <= 0) return; last = t; const c0 = performance.now(); G?.begin?.();
+    ctx.step(dt, script); ctx.draw(); G?.end?.(); G?.frame?.(performance.now() - c0);
   };
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (U.has('scene')) { await ctx.audio?.init?.().catch?.(() => {}); play(U.get('scene'), U.get('from')); } else title(); return ctx;

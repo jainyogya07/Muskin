@@ -113,7 +113,7 @@ vec3 mSpec( vec3 N, vec3 V, vec3 L, vec3 f0, float a, float grow ) {
 #endif
 #ifdef DYN
   void mDyn( vec3 N, vec3 V, float rough, vec3 f0, out vec3 dif, out vec3 spc ) {
-    vec3 n2 = N * N; dif = n2.x * ( N.x > 0.0 ? uCube[ 0 ] : uCube[ 1 ] ) + n2.y * ( N.y > 0.0 ? uCube[ 2 ] : uCube[ 3 ] ) + n2.z * ( N.z > 0.0 ? uCube[ 4 ] : uCube[ 5 ] ); spc = vec3( 0.0 ); float a = max( rough * rough, 0.012 );
+    vec3 n2 = N * N; dif = n2.x * ( N.x > 0.0 ? uCube[ 0 ] : uCube[ 1 ] ) + n2.y * ( N.y > 0.0 ? uCube[ 2 ] : uCube[ 3 ] ) + n2.z * ( N.z > 0.0 ? uCube[ 4 ] : uCube[ 5 ] ); { vec3 R = reflect( - V, N ), r2 = R * R; spc = f0 * 1.25 * ( r2.x * ( R.x > 0.0 ? uCube[ 0 ] : uCube[ 1 ] ) + r2.y * ( R.y > 0.0 ? uCube[ 2 ] : uCube[ 3 ] ) + r2.z * ( R.z > 0.0 ? uCube[ 4 ] : uCube[ 5 ] ) ); } float a = max( rough * rough, 0.012 ); // metal picks up the soft light of the room too
     #pragma unroll_loop_start
     for ( int i = 0; i < 3; i ++ ) {
       { vec3 q = uKp[ i ].xyz - vWp; float d2 = max( dot( q, q ), 0.05 ); q *= inversesqrt( d2 ); vec3 e = uKc[ i ] / d2; dif += e * max( ( dot( N, q ) + uWrap ) / ( 1.0 + uWrap ), 0.0 ); spc += e * 3.14159 * mSpec( N, V, q, f0, a, uKp[ i ].w ); }
@@ -143,6 +143,8 @@ const FNORMAL = /* glsl */`
     vec2 g = vec2( dFdx( mPeelK ), dFdy( mPeelK ) ); vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), r1 = cross( py, nonPerturbedNormal ), r2 = cross( nonPerturbedNormal, px ); float det = dot( px, r1 ); normal = normalize( abs( det ) * normal - 0.004 * sign( det ) * ( g.x * r1 + g.y * r2 ) ); }
 #endif
 `;
+// the torch never burns a hole into the picture: strong direct light is pressed together like an eye does it
+const FNEAR = '{ float lt = dot( reflectedLight.directDiffuse + reflectedLight.directSpecular * 0.5, vec3( 0.333 ) ); float kc = 1.0 / ( 1.0 + lt * 5.0 ); reflectedLight.directDiffuse *= kc; reflectedLight.directSpecular *= kc; }';
 const FENV = /* glsl */`
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 { vec3 Vw = normalize( cameraPosition - vWp ), Rw = reflect( - Vw, mW( geometryNormal ) );
@@ -203,14 +205,14 @@ export function createMaterials(ctx) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${nf(FPARS)}\n${p?.fpars ?? ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${FCOLOR}\n${p?.fcolor ?? ''}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${FROUGH}\n${p?.frough ?? ''}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FNORMAL}\n${p?.fnormal ?? ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p?.femissive ?? ''}`)
-        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n#include <opaque_fragment>`);
+        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FNEAR}\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n#include <opaque_fragment>`);
     };
     return m;
   }
 
   /** puts a texture set on a material as soon as it is loaded; the material is only shown after places.load() / actor.load() waited for `ready` */
   async function dress(m, name, d) {
-    const jobs = []; if (!(await assets.has(name))) { if (!d.color && !warned.has(name)) { warned.add(name); console.warn(`no texture set "${name}"`); m.color.set('#5a554c'); } return m; }
+    const jobs = []; if (!(await assets.has(name))) { if (!d.color && !d.kind && !warned.has(name)) { warned.add(name); console.warn(`no texture set "${name}"`); m.color.set('#5a554c'); } return m; }
     const put = (k, f) => jobs.push(assets.tex(`${name}_${k}`, { srgb: k === 'a', repeat: d.repeat !== false }).then(f, () => {}));
     put('a', (t) => { m.map = t; }); put('n', (t) => { m.normalMap = t; }); put('r', (t) => { m.roughnessMap = t; m.roughness = d.roughK ?? 1; m.metalness = 1; m.defines.ORM = 1; });
     await Promise.all(jobs); if (d.normalK) m.normalScale.set(d.normalK, d.normalK); m.needsUpdate = true; return m;
