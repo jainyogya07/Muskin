@@ -144,7 +144,7 @@ const FNORMAL = /* glsl */`
 #endif
 `;
 // the torch never burns a hole into the picture: strong direct light is pressed together like an eye does it
-const FNEAR = '{ float lt = dot( reflectedLight.directDiffuse + reflectedLight.directSpecular * 0.5, vec3( 0.333 ) ); float kc = 1.0 / ( 1.0 + lt * 5.0 ); reflectedLight.directDiffuse *= kc; reflectedLight.directSpecular *= kc; }';
+const FNEAR = '{ reflectedLight.directDiffuse = min( reflectedLight.directDiffuse, vec3( 400.0 ) ); reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 400.0 ) ); float lt = dot( reflectedLight.directDiffuse + reflectedLight.directSpecular * 0.5, vec3( 0.333 ) ); float kc = 1.0 / ( 1.0 + lt * 5.0 ); reflectedLight.directDiffuse *= kc; reflectedLight.directSpecular *= kc; }';
 const FENV = /* glsl */`
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 { vec3 Vw = normalize( cameraPosition - vWp ), Rw = reflect( - Vw, mW( geometryNormal ) );
@@ -179,6 +179,8 @@ const FBAKE = /* glsl */`
 }
 #endif
 `;
+// A half float picture holds 65504. A torch on wet steel at arm's length goes past it, and one such point becomes a black hole after the blur.
+const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );';
 const FGLASS = /* glsl */`
 #ifdef GLASS
   { vec3 sp = totalSpecular; float f = clamp( max( sp.r, max( sp.g, sp.b ) ), 0.0, 1.0 ); outgoingLight = sp + totalDiffuse * 0.06 + totalEmissiveRadiance; diffuseColor.a = clamp( 0.10 + f * 0.5, 0.0, 1.0 ); }
@@ -205,7 +207,7 @@ export function createMaterials(ctx) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${nf(FPARS)}\n${p?.fpars ?? ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${FCOLOR}\n${p?.fcolor ?? ''}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${FROUGH}\n${p?.frough ?? ''}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FNORMAL}\n${p?.fnormal ?? ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p?.femissive ?? ''}`)
-        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FNEAR}\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n#include <opaque_fragment>`);
+        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FNEAR}\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n${FSAFE}\n#include <opaque_fragment>`);
     };
     return m;
   }

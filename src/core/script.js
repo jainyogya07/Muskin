@@ -26,7 +26,7 @@ export function createScript(ctx, scene) {
       const l = LINES[id]; if (!l) { console.warn('no line', id); return; } if (dead) return NEVER; const h = l.silent ? null : ctx.audio?.voice?.(id, { at: at ?? undefined }); const guess = 0.7 + l.t.split(/\s+/).length * 0.36; const len = h?.length > 0 ? h.length : guess;
       if (sub) ctx.ui?.subtitle?.(l.who, l.t, len + 0.5); ctx.emit('say', { id, line: l, voice: h, len }); if (!wait) return h; await s.wait(len + gap); return h;
     },
-    goal(text) { ctx.ui?.goal?.(text); ctx.emit('goal', text); },
+    goal(text, o) { ctx.ui?.goal?.(text, o); ctx.emit('goal', text); },
     isNear(p, r = 1.5) { const o = toV(ctx, p); if (!o) return false; posOf(o, tmp); return Math.hypot(tmp.x - ctx.player.pos.x, tmp.z - ctx.player.pos.z) < r; },
     near: (p, r = 1.5, timeout) => s.until(() => s.isNear(p, r), timeout),
     /** is the player looking at it? ang in degrees */

@@ -560,7 +560,7 @@ export function createUI(ctx = {}, { root } = {}) {
   /** What is written on the palm. opts: shake 0..1 (trembling hand), hand 'maa' (someone else wrote it), quiet. The 3D palm draws it with goalTexture(). */
   function goal(text, opts = {}) {
     if (st.goal?.text === text) return; st.goal = text ? { ...opts, text } : null; goalText.textContent = text || ''; emit('goal', { text: text || '' });
-    if (text && !opts.quiet) { live.textContent = text; if (st.hints++ < 3) notice(W.goal.hint, 4, { key: 'goal', small: isTouch() ? W.goal.swipe : null }); }
+    if (text && !opts.quiet) { live.textContent = text; if (st.hints++ < 2) notice(W.goal.hint, 4, { key: 'goal', small: isTouch() ? W.goal.swipe : null }); }
   }
   const goalTexture = (canvas, opts) => drawGoal(canvas, st.goal?.text, { ...st.goal, ...opts });
   /** k 0..1 = how far the palm is up. Printed copy for readers who need it: with large subtitles, or while there are no 3D hands. */
