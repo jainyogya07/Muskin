@@ -21,7 +21,7 @@ export function createCombat(ctx) {
       flat.multiplyScalar(1 / Math.max(d, 1e-3)); const facing = -(flat.x * Math.sin(p.yaw) - flat.z * Math.cos(p.yaw)) > 0.25;
       if (guard && facing && S.blocking && S.blockT < D().parry) { H()?.play([[0.06, 'parry', 'out'], [0.22, 'parry'], [0.42, 'idle']]); H()?.jolt(0, 0.05, 0.12); au('parry'); p.shake(0.35); c.stop(0.09); S.breath = Math.min(1, S.breath + 0.15); a.copy(ctx.camera.position).addScaledVector(p.fwd, 0.8); ctx.small?.sparks(a, flat, 22); ctx.input?.rumble?.(0.5, 90); ctx.emit('parry', foe); S.blocking = false; return 'parry'; }
       if (guard && facing && S.blocking && S.breath > 0) { spend(F.breath.block * (heavy ? 1.9 : 1)); H()?.jolt(0, -0.08, 0.22); au('block'); p.shake(heavy ? 0.6 : 0.4); p.push(a.copy(flat).multiplyScalar(heavy ? 0.24 : 0.13)); ctx.input?.rumble?.(0.4, 80); if (S.breath <= 0 && heavy) { c.hurt(dmg, flat, sound, push); return 'hit'; } return 'block'; }
-      c.hurt(dmg, flat, sound, push); return 'hit';
+      if (dmg <= 0) { au(sound); return 'hit'; } c.hurt(dmg, flat, sound, push); return 'hit';
     },
     hurt(dmg = 1, dir = null, sound = 'hurt_body', push = 2) {
       if (S.dead) return; S.hp -= dmg; S.healT = 0; hurtK = 1; act = null; S.stun = 0.35; au(sound); if (S.hp > 0) ctx.audio?.play?.('mu_hurt', { bus: 'voice' }); H()?.stopAct(); H()?.play([[0.08, 'hurt', 'out'], [0.4, 'idle']]); const p = ctx.player; p.shake(0.85); p.kick(-0.05, (rand() - 0.5) * 0.09); if (dir) kb.copy(dir).setY(0).normalize().multiplyScalar(push); ctx.input?.rumble?.(0.9, 220); ctx.director?.scared?.(0.8); ctx.emit('hurt', S);

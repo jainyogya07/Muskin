@@ -11,3 +11,9 @@ export async function dressHall(ctx, s, { who, hall = 'hall_b', monster = true, 
 }
 /** both ends of the hall and the side doors, for shots */
 export const EYE = 1.65, at = (x, y, z = 0) => v3(x, y, z);
+
+/** the Frame-head has him: one inhale, all the mouths, black. Then the same place again */
+export async function caught(ctx, s, fh, text) {
+  const pl = ctx.player; pl.lock('all'); s.unuse(); ctx.ui?.prompt?.(null); fh.jerky(false); fh.k = 1.4; fh.goal = null; fh.face = pl.pos; fh.solid = false; const to = fh.eye(v3(0, 0, 0)); pl.turnTo(to, 0.2); fh.faces.watch = 13; ctx.audio?.play?.('fh_inhale'); fh.to('fhRaise', 0.3); await s.wait(0.55);
+  ctx.audio?.scare?.('fh_scream'); fh.faces.scream = 1; fh.to('fhGrab', 0.15); const e = pl.eye, d = Math.hypot(fh.pos.x - e.x, fh.pos.z - e.z) || 1, g = v3(0, 0, 0).set(e.x + ((fh.pos.x - e.x) / d) * 0.78, fh.pos.y, e.z + ((fh.pos.z - e.z) / d) * 0.78); await s.tween(0.18, (k) => { fh.pos.lerp(g, k * 0.5); }); pl.shake(1); await s.wait(0.5); s.fade(1, 0.05); ctx.emit('death', text); await s.wait(999);
+}

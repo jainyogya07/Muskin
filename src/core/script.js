@@ -12,9 +12,9 @@ function centre(o, out) { const u = o.userData; if (!u.mid) { const b = new THRE
 export function createScript(ctx, scene) {
   let dead = false; const jobs = new Set(), trash = [], uses = new Set(), actors = new Set(); let now = 0, cam = null, best = null, promptOn = null;
   const job = (fn) => { jobs.add(fn); return () => jobs.delete(fn); };
-  const promise = (f) => (dead ? NEVER : new Promise((ok) => f((v) => { if (!dead) ok(v); })));
+  let began = false; const promise = (f) => (began = true, dead ? NEVER : new Promise((ok) => f((v) => { if (!dead) ok(v); })));
   const s = {
-    ctx, scene, get time() { return now; }, get dead() { return dead; }, get uses() { return uses; }, v3,
+    ctx, scene, get time() { return now; }, get dead() { return dead; }, /** has the scene started to run (everything is loaded)? */ get began() { return began; }, get uses() { return uses; }, v3,
     pos: (p) => { const o = toV(ctx, p); return o ? posOf(o, new THREE.Vector3()) : null; },
     wait: (sec) => promise((ok) => { let t = 0; const stop = job((dt) => { t += dt; if (t >= sec) { stop(); ok(); } }); }),
     until: (fn, timeout = Infinity) => promise((ok) => { let t = 0; const stop = job((dt) => { t += dt; let v = false; v = fn(dt); if (v) { stop(); ok(v); } else if (t >= timeout) { stop(); ok(false); } }); }),

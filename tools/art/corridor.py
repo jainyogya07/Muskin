@@ -84,8 +84,9 @@ def corridor():
         if sill: gs.append(beam([o[0] - .02, .31, .0], [o[1] + .02, .31, .0], .10, .06, 12))
     R.vert(BE(merge(gs)), "timber")
     for o in (pan, (big[0], big[1], .34, HB)):                                             # thickness of the wall: 27 cm of brick
-        for q in ([o[0], 0], [o[1], 1]): g = quad([q[0], o[2], -.27], [q[0], o[2], 0], [q[0], o[3], 0], [q[0], o[3], -.27], "brick", 2, 8); g.UV = np.stack([g.V[:, 2], g.V[:, 1]], -1) / 1.75; R.vert(BE(g if q[1] == 0 else g.flip()))
-        for y, f in ((o[2], 0), (o[3], 1)): g = quad([o[0], y, 0], [o[1], y, 0], [o[1], y, -.27], [o[0], y, -.27], "wood_raw", 6, 2); R.vert(BE(g.flip() if f else g))
+        fc = lambda g, want: (lambda t: g if np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]).sum(0) @ np.array(want) > 0 else g.flip())(g.V[g.F])
+        for x, w_ in ((o[0], [1, 0, 0]), (o[1], [-1, 0, 0])): g = quad([x, o[2], -.27], [x, o[2], 0], [x, o[3], 0], [x, o[3], -.27], "brick", 2, 8); g.UV = np.stack([g.V[:, 2], g.V[:, 1]], -1) / 1.75; R.vert(BE(fc(g, w_)))
+        for y, w_ in ((o[2], [0, 1, 0]), (o[3], [0, -1, 0])): g = quad([o[0], y, 0], [o[1], y, 0], [o[1], y, -.27], [o[0], y, -.27], "wood_raw", 6, 2); R.vert(BE(fc(g, w_)))
     rag = lambda x, w, l, s: (lambda q: Geo(np.stack([x + (q[0] - .5) * w * (1 - .5 * q[1] ** 2) + .02 * np.sin(q[1] * 7 + s), 2.30 - q[1] * l, .012 + .02 * np.sin(q[0] * 9 + s) * q[1] + .03 * q[1] ** 2], -1), grid_faces(8, 16), q.transpose(1, 2, 0) * [w, l] / 1.0, "linen", 80))(np.array(np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 16), indexing="ij")))
     R.vert(BE(merge([rag(big[0] + .10, .20, .85, 1), rag(big[0] + .30, .16, .42, 3), rag(big[1] - .12, .24, 1.15, 5)])), "rag")
     # peep hole: worn ring and a picture plane that the game fills

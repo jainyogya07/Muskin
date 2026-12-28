@@ -16,7 +16,7 @@ export async function createPortraits(ctx, P, who = [0, 1, 2, 3, 4, 5, 6, 7, 8, 
   const [a, n, r, s] = await Promise.all([assets.tex('paint_a', { srgb: true, repeat: false }), assets.tex('paint_n', { srgb: false, repeat: false }), assets.tex('paint_r', { srgb: false, repeat: false }), assets.tex('paint2_a', { srgb: true, repeat: false })]);
   const m = mats.base({ rough: 1, metal: 0 }); m.map = a; m.normalMap = n; m.roughnessMap = r; m.normalScale.set(0.8, 0.8);
   const patch = { uniforms: { uA, uB, uC, uEyes: { value: EYES }, tPaint2: { value: s } }, vpars: `attribute float aPic; flat varying int vPic; uniform vec4 uC[ ${N} ];`,
-    vbegin: 'vPic = int( aPic + 0.5 ); { vec4 q = uC[ vPic ]; float d = length( ( uv - q.xy ) * vec2( 0.8, 1.0 ) ); transformed += normal * q.z * smoothstep( 0.42, 0.0, d ) * 0.10; }', // cloth pushed out from behind
+    vbegin: 'vPic = int( aPic + 0.5 ); { vec4 q = uC[ vPic ]; float d = length( ( uv - q.xy ) * vec2( 0.8, 1.0 ) ); transformed += normal * q.z * smoothstep( 0.42, 0.0, d ) * 0.10; if ( q.w > 0.5 ) transformed = vec3( 0.0, -60.0, 0.0 ); }', // cloth pushed out from behind
     fpars: PARS + `flat varying int vPic; uniform vec4 uA[ ${N} ]; uniform vec4 uB[ ${N} ]; vec2 gU; float gCut = 0.0; float gWet = 0.0;`,
     fcolor: `{ vec4 A = uA[ vPic ], B = uB[ vPic ]; vec2 u = vUv0; vec3 e = pEyes( u, A.x, B.xy ); vec2 p = e.xy; float t = float( vPic );
       float col = pNoise( u.x * 23.0 + t * 7.0 ) * 0.6 + pNoise( u.x * 71.0 + t ) * 0.25, run = A.y * ( 0.7 + 1.1 * col ); p.y = max( p.y - run * run * 0.75, u.y * 0.02 ); // he runs down the cloth like wet paint
@@ -33,7 +33,7 @@ export async function createPortraits(ctx, P, who = [0, 1, 2, 3, 4, 5, 6, 7, 8, 
   for (const p of L) { p.A = uA.value[p.i]; p.B = uB.value[p.i]; p.C = uC.value[p.i]; p.A.set(p.cell, 0, 0, 0); p.empty = 0; p.scream = 0; p.lid = 0; p.fh = 0; p.cut = 0; p.follow = 1; p.push = 0; p.t = { empty: 0, scream: 0, lid: 0, fh: 0, push: 0 }; p.speed = { empty: 0.45, scream: 7, lid: 9, fh: 3, push: 5 }; p.right = new THREE.Vector3(p.n.z, 0, -p.n.x); p.eye = p.pos.clone().addScaledVector(p.n, 0.05); p.eye.y += p.h * 0.14; p.blink = 2 + Math.random() * 5; p.C.set(0.5, 0.55, 0, 0); }
   for (const p of L) p.cell0 = p.cell;
   const api = {
-    /** everybody back in his frame */ reset() { for (const p of L) { for (const k in p.t) p[k] = p.t[k] = 0; p.cut = 0; p.cutV = 0; p.follow = 1; p.gone = false; p.cell = p.cell0; p.A.x = p.cell0; } },
+    /** everybody back in his frame */ reset() { for (const p of L) { for (const k in p.t) p[k] = p.t[k] = 0; p.cut = 0; p.cutV = 0; p.follow = 1; p.gone = false; p.hide = false; p.cell = p.cell0; p.A.x = p.cell0; } },
     list: L, mesh, mat: m, get: (id) => L.find((p) => p.id === id) ?? null, big: L.find((p) => p.id === 'big') ?? null, small: L.filter((p) => p.id !== 'big'), eyes: true,
     /** set({ cell, empty, scream, lid (1 shut), fh, push }) goes there smoothly; now = at once */
     set(p, o, now = false) { if (typeof p === 'number' || typeof p === 'string') p = api.get(p); if (!p) return; for (const k in o) if (k in p.t) { p.t[k] = o[k]; if (now) p[k] = o[k]; } else p[k] = o[k]; if (o.cell != null) p.A.x = o.cell; return p; },
@@ -42,7 +42,7 @@ export async function createPortraits(ctx, P, who = [0, 1, 2, 3, 4, 5, 6, 7, 8, 
     update(dt) {
       const C = ctx.camera.position; for (const p of L) {
         for (const k in p.t) p[k] = k === 'empty' ? p[k] + clamp(p.t[k] - p[k], -dt * p.speed.empty * 2, dt * p.speed.empty) : damp(p[k], p.t[k], p.speed[k], dt); v.subVectors(C, p.eye); const f = v.dot(p.n), x = v.dot(p.right) / Math.max(Math.abs(f), 0.5), y = -v.y / Math.max(Math.abs(f), 0.5), g = api.eyes ? p.follow : 0; p.B.x = damp(p.B.x, clamp(x * 0.9, -1, 1) * g, 7, dt); p.B.y = damp(p.B.y, clamp(y * 1.2, -1, 1) * g, 7, dt);
-        p.blink -= dt; let l = p.lid; if (p.blink < 0) { l = Math.max(l, Math.sin(clamp(-p.blink / 0.2) * Math.PI)); if (p.blink < -0.2) p.blink = 4 + Math.random() * 9; } p.A.y = p.empty; p.A.z = p.scream; p.A.w = l; p.B.z = p.fh; p.cutV = damp(p.cutV ?? 0, p.cut, 22, dt); p.B.w = p.cutV; p.C.z = p.push;
+        p.blink -= dt; let l = p.lid; if (p.blink < 0) { l = Math.max(l, Math.sin(clamp(-p.blink / 0.2) * Math.PI)); if (p.blink < -0.2) p.blink = 4 + Math.random() * 9; } p.A.y = p.empty; p.A.z = p.scream; p.A.w = l; p.B.z = p.fh; p.cutV = damp(p.cutV ?? 0, p.cut, 22, dt); p.B.w = p.cutV; p.C.z = p.push; p.C.w = p.hide ? 1 : 0;
       }
     },
     dispose() { P.group.remove(mesh); geo.dispose(); P.mats.delete('portraits'); m.dispose(); for (const p of L) { const n = P.node(p.id === 'big' ? 'pic_big' : nm(p.id)); n?.traverse((o) => { if (o.isMesh) o.visible = true; }); } P.pics = null; },

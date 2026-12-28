@@ -6,7 +6,7 @@ const EYE = 1.65, LOW = 1.0, WALK = 1.7, RUN = 3.6, SNEAK = 0.9, STRIDE = 0.72;
 
 export function createPlayer(ctx) {
   const { camera, scene, q } = ctx, p = {
-    pos: new THREE.Vector3(), eye: new THREE.Vector3(0, EYE, 0), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, roll: 0, state: 'still', noise: 0, hidden: null, height: EYE, radius: 0.3, slow: 1, free: false, fov: 60, fovAdd: 0, moving: 0, crouched: false, canRun: true,
+    pos: new THREE.Vector3(), eye: new THREE.Vector3(0, EYE, 0), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, roll: 0, state: 'still', noise: 0, hidden: null, sink: 0, height: EYE, radius: 0.3, slow: 1, free: false, fov: 60, fovAdd: 0, moving: 0, crouched: false, canRun: true,
   };
   camera.rotation.order = 'YXZ'; let locked = 'none', lim = null, lim0 = 0, turn = null, dist = 0, foot = 0, trauma = 0, bobK = 0, t = 0, kp = 0, ky = 0, vkp = 0, vky = 0, crouchT = false, yS = 0, lean = 0, wind = 0; const pushV = new THREE.Vector3(), a = new THREE.Vector3(), off = new THREE.Vector3(), tgt = new THREE.Vector3();
   // ---- torch: phone light, lags a little behind the head
@@ -48,7 +48,7 @@ export function createPlayer(ctx) {
     const S = ctx.settings, bob = S?.get?.('bob') !== false, sh = S?.get?.('shake') ?? 1; bobK = damp(bobK, clamp(p.moving / WALK, 0, 1.7), 8, dt); const ph = dist / STRIDE * Math.PI, k = bob ? bobK : 0; // two steps = one full side sway
     const by = -Math.abs(Math.sin(ph)) * 0.021 * k + 0.0105 * k, bx = Math.cos(ph) * 0.012 * k, br = Math.sin(t * 1.55) * 0.0028 * (1 + wind * 2);
     trauma = Math.max(0, trauma - dt * 1.5); const q2 = trauma * trauma * sh; vkp += (-kp * 160 - vkp * 18) * dt; vky += (-ky * 160 - vky * 18) * dt; kp += vkp * dt; ky += vky * dt;
-    p.eye.set(p.pos.x, yS + p.height, p.pos.z); if (p.hidden?.eye) p.eye.copy(p.hidden.eye);
+    p.eye.set(p.pos.x, yS + p.height - (p.sink || 0), p.pos.z); if (p.hidden?.eye) p.eye.copy(p.hidden.eye);
     camera.position.set(p.eye.x + Math.cos(p.yaw) * bx, p.eye.y + by + br, p.eye.z + Math.sin(p.yaw) * bx); camera.rotation.set(p.pitch + kp + noise(t * 17) * q2 * 0.05 + Math.sin(ph * 2) * 0.0016 * k, -(p.yaw + ky + noise(t * 15 + 50) * q2 * 0.05), p.roll - Math.cos(ph) * 0.0032 * k + noise(t * 19 + 90) * q2 * 0.045);
     p.fwd.set(Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)); const want = p.fov + p.fovAdd + (p.state === 'run' ? 3.5 : 0); if (Math.abs(camera.fov - want) > 0.02) { camera.fov = damp(camera.fov, want, 5, dt); camera.updateProjectionMatrix(); }
     if (torch.visible) {

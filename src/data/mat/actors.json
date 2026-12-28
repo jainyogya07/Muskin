@@ -35,5 +35,12 @@
  },
  "wood_raw": {
   "tex": "wood_raw"
+ },
+ "guest": {
+  "repeat": false
+ },
+ "tie": {
+  "color": "#3a0a0c",
+  "rough": 0.42
  }
 }
