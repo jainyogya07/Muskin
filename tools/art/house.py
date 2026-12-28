@@ -152,6 +152,13 @@ def hall(state, L):
     # moon and lightning through the back door glass, light spilling down the stairs, soft fill
     R.light("area", [0, L + 1.6, 3.0], 260, 4, dir=[0, -1, -.42], size=(2.2, 2.6)); R.light("point", [-4.2, 8.1, 4.3], 60, 5, r=.25)
     R.meta.update(L=L, flames=fl, portraits=ports, big=[-1.9, 10.42, .34, 1.24, 2.30], doors=dict(bed=[-1.9, 2.25, 3.25]))
+    # what the game needs: reflection box, colliders, floors, named points [x, y, z, yaw]
+    w = lambda y0, y1, **k: dict(b=[-2.3, y0, -1.9, y1], z=[k.pop("z0", 0), 5.2], **k); s0, s1 = 7.46, 8.76
+    col = [w(-.4, 2.25), w(2.25, 3.25, id="door_bed"), w(3.25, 4.05), w(4.05, 4.85, id="panel"), w(4.85, s0), w(s0, s1, id="gate"), w(s1, 9.80), w(9.80, 11.04, id="bigframe"), w(11.04, L + .4), dict(b=[1.9, -.4, 2.3, L + .4], z=[0, 5.2]),
+           dict(b=[-2.3, -.4, -.95, 0], z=[0, 5.2]), dict(b=[.95, -.4, 2.3, 0], z=[0, 5.2]), dict(b=[-.95, -.4, .95, 0], z=[0, 5.2], id="door_main"), dict(b=[-2.3, L, -.8, L + .4], z=[0, 5.2]), dict(b=[.8, L, 2.3, L + .4], z=[0, 5.2]), dict(b=[-.8, L, .8, L + .4], z=[0, 5.2], id="door_back"),
+           dict(b=[1.40, .50, 1.9, 1.60], z=[0, .85], id="table"), dict(c=[1.68, .27, .16], z=[0, .8])]
+    R.meta.update(box=[-1.9, 0, 0, 1.9, L, HH], col=col, floor=[dict(b=[-1.9, 0, 1.9, L], z=0, m="marble"), dict(b=[-.8, .62, .8, L - .62], z=.012, m="carpet"), dict(b=[-2.4, 2.25, -1.9, 3.25], z=0, m="wood"), dict(b=[-2.4, 4.05, -1.9, 4.85], z=0, m="wood"), dict(b=[-.95, -.6, .95, 0], z=0, m="stone")],
+                  pt=dict(main=[0, 1.0, 0, 0], bed_in=[-1.45, 2.75, 0, 90], back_in=[0, L - 1.1, 0, 180], plate=[1.66, ty + .10, .86, 90], table=[1.35, ty, 0, 90], gate=[-1.45, 8.11, 0, 270], panel=[-1.4, 4.45, 0, 270], big=[-1.35, 10.42, 0, 270], big_eye=[-1.9, 10.42, 1.55, 90], back_door=[0, L, 1.1, 0], main_door=[0, 0, 1.1, 180]))
     return R
 
 

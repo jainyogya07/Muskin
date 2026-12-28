@@ -1,7 +1,7 @@
 // node tools/pack.mjs raw.glb out.glb  — reorder, quantise, meshopt-compress. Custom vertex light (_VL0/_VL1) and morphs survive.
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { meshopt, prune, dedup } from '@gltf-transform/functions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { meshopt, prune, dedup, quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import fs from 'node:fs';
@@ -16,7 +16,9 @@ const doc = await io.read(a);
 const skin = opt.includes('--skin');
 // every mesh goes into a child, so the named node keeps its pivot (hinge) after quantisation moves the mesh node
 if (!skin) for (const n of doc.getRoot().listNodes()) if (n.getMesh()) { const c = doc.createNode(n.getName() + '_m').setMesh(n.getMesh()); n.setMesh(null).addChild(c); }
-await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16, quantizeNormal: 10, quantizeTexcoord: skin ? 14 : 16, quantizeWeight: 8, quantizationVolume: skin ? 'scene' : 'mesh' }));
+if (opt.includes('--metres')) { // positions stay in metres (shaders that move vertices need that)
+  await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ pattern: /^(NORMAL|TEXCOORD.*|JOINTS.*|WEIGHTS.*|_.*)$/, quantizeNormal: 10, quantizeTexcoord: 14, quantizeWeight: 8, quantizeGeneric: 12 })); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+} else await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16, quantizeNormal: 10, quantizeTexcoord: skin ? 14 : 16, quantizeWeight: 8, quantizationVolume: skin ? 'scene' : 'mesh' }));
 await io.write(b, doc);
 let t = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) t += p.getIndices().getCount() / 3;
 console.log(b.split('/').pop(), (fs.statSync(a).size / 1e6).toFixed(2), '->', (fs.statSync(b).size / 1e6).toFixed(2), 'MB', t, 'tris');

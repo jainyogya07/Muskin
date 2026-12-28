@@ -1,0 +1,86 @@
+#!/usr/bin/env python
+"""Dialogue for "2:15 AM" from Piper Hindi models (PROTOTYPE ONLY: non commercial licence, to be replaced by real actors).  python tools/audio/voices.py [ids...]
+Every person = a mix of model weights + size of the throat (resampling) + pace + breath + place (intercom, phone, wall, porch)."""
+import sys, os, json, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from ttsx import Voice
+from scipy.linalg import solve_toeplitz
+R, P, Y = "rohan", "pratham", "priyamvada"
+#            model mix        size  pace  noise
+WHO = dict(MUSKIN=({R: 1}, 1.0, 1.02, .72), MAA=({Y: 1}, .93, 1.10, .7), RADIO=({P: 1}, .96, 1.10, .5), OWNER=({P: .8, R: .2}, .90, 1.34, .45), AWAAZ=({Y: 1}, 1.05, 1.25, .5), MEHMAAN=({R: .55, P: .45}, .97, 1.22, .4),
+           MUSKIN10=({Y: .8, R: .2}, 1.17, 1.02, .7), MUSKIN30=({R: .9, P: .1}, .99, .98, .8), MUSKIN70=({R: .7, P: .3}, .90, 1.30, .6), BOODHA=({R: .7, P: .3}, .89, 1.42, .6))
+KIDS = [({Y: 1}, 1.22, 1.05, .6), ({Y: .85, P: .15}, 1.30, 1.0, .7), ({Y: .9, R: .1}, 1.14, 1.1, .6)]
+FH = [({R: 1}, .86, 1.3, .5), ({P: 1}, .84, 1.35, .5), ({Y: 1}, .97, 1.3, .5), ({Y: .7, P: .3}, .92, 1.36, .5), ({R: .5, P: .5}, .95, 1.28, .5), ({Y: 1}, 1.22, 1.3, .6), ({R: .7, P: .3}, .80, 1.42, .5), ({Y: 1}, .88, 1.4, .5), ({P: .8, R: .2}, 1.0, 1.3, .5)]
+T = {"s01_01": "...और अब रात के दो बज के पंद्रह मिनट हुए हैं। जो जाग रहे हैं, उनके लिए एक गाना। जो सो रहे हैं...", "s01_02": "वो सो ही रहें।", "s01_03": "दो पंद्रह? भाई, अभी तो बारह भी नहीं बजे।", "s01_04": "हाँ माँ, बस दो घंटे। बारिश बहुत है।", "s01_05": "सुन रहा है ना? बस साँस लेता रह।",
+     "s01_06": "माँ, मैं गाड़ी चला रहा हूँ। साँस अपने आप आ रही है।", "s01_07": "हिम्मत मत हारना, बेटा। हम यहीं हैं।", "s01_08": "नहीं। नहीं नहीं नहीं।", "s01_09": "ठीक है। हाँ।", "s02_01": "कोई है? गाड़ी ख़राब हो गई है!", "s02_02": "मैं अंदर आ रहा हूँ! चोर नहीं हूँ। बस भीगा हुआ हूँ।", "s02_03": "पाँच सौ। एक रात का काफ़ी होना चाहिए।",
+     "s03_01": "उठ।", "s04_01": "छह बजे इतना अँधेरा? सूरज ने भी छुट्टी ले ली।", "s04_02": "नमक। पूरा नमक। ये कल तक बिस्किट था।", "s05_01": "ओनर लोग घूमने गए हैं। और टिकट यहाँ भूल गए। रिच पीपल।", "s05_02": "मुस्कीन?", "s05_03": "मुस्कीन?", "s05_04": "नींद अच्छी आई?", "s05_05": "आप... ओनर हैं? सॉरी, मैं बिना पूछे रुक गया। पैसे प्लेट में रखे थे।",
+     "s05_06": "भूख लगी होगी। किचन ऊपर है।", "s05_07": "हाँ, जी। वो ऊपर से कोई मेरा नाम ले रहा था।", "s05_08": "ऊपर तो कोई नहीं है।", "s06_01": "आप पहले जाइए।", "s10_01": "सपना था। सपना था। सप...", "s10_02": "मुझे बाहर जाना है। अभी।", "s10_03": "फ्रंट डोर अब नहीं खुलेगा। बारिश तेज़ है। आप भीग जाएँगे।", "s10_04": "भीगना चलेगा।",
+     "s11_01": "जगह।", "s11_02": "खाली।", "s11_03": "है।", "s11_04": "श्श्श। वो आँख से नहीं, तस्वीर से देखता है।", "s11_05": "तीन हैं। एक जागता है तो दो सोते हैं। एक साथ कभी नहीं आते।", "s11_06": "और अगर आ गए तो?", "s13_01": "बैठ जाओ। बहुत थके हुए हो। बैठ जाओ।", "s13_02": "आप... पहले... आप बैठो!", "s13_03": "बैठ जाओ।", "s13_04": "कुर्सी खाली है।", "s13_05": "बस दो मिनट। फिर हमेशा।",
+     "s14_01": "ऊपर मत जा।", "s14_02": "क्यों?", "s14_03": "क्योंकि तू जाएगा।", "s22_01": "कहाँ जा रहे हैं, मेहमान?", "s22_02": "आपका हॉलवे साफ़ करने।", "s26_01": "भैया, मेरी बॉल अंदर रह गई। निकाल दोगे?", "s26_02": "मेरी बेटी ने आज पहला क़दम रखा। देखोगे?", "s26_03": "रुक।", "s26_04": "तुम लोग असली नहीं हो।", "s26_05": "अभी नहीं हैं। मुझे तो जीने दे।",
+     "s26_06": "जगह दो।", "s26_07": "तुम्हारा फ़्रेम तैयार है।", "s27_01": "सब झूठ था। दिल पे मत लीजिए।", "s27_02": "झूठ नहीं। अधूरा।"}
+LINES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/data/lines.json"))); _V = {}
+
+
+def speak(text, who, seed=1, gap=.16, pace=1.0):
+    """one person says it -> 44.1 kHz"""
+    mixd, size, length, noise = who; k = json.dumps([mixd, seed]); v = _V.get(k) or _V.setdefault(k, Voice(mixd, seed)); v.reset(seed); out = []
+    for y, al in v.say(text, length * size * pace, noise, .8): y = y / max(np.abs(y).max(), 1e-6); out += [y, np.zeros(int(22050 * gap))]
+    y = np.concatenate(out); n = int(round(len(y) * 2 / size)); return np.asarray(sg.resample(np.r_[y, np.zeros(200)], int(n * (len(y) + 200) / len(y))))[:n]
+
+
+def whisper(x, k=1.0, r=None, o=36):
+    """voice -> whisper: the throat stays (LPC), the vocal cords become air"""
+    r = r or rng("whisper"); n, h = 1024, 256; w = np.hanning(n + 1)[:n]; y = np.zeros(len(x) + n); x = np.r_[x, np.zeros(n)]; p = np.append(x[0], x[1:] - .9 * x[:-1])
+    for i in range(0, len(x) - n, h):
+        s = p[i:i + n] * w; c = np.correlate(s, s, "full")[n - 1:n + o]; e = c[0]
+        if e < 1e-7: continue
+        c[0] *= 1.0005; a = solve_toeplitz(c[:o], c[1:o + 1]); g = np.sqrt(max(c[0] - a @ c[1:o + 1], 1e-12) / n); z = sg.lfilter([g], np.r_[1, -a], r.standard_normal(n)); y[i:i + n] += z * w * .5
+    y = y[:len(x) - n]; y = eq(y, [(80, -24), (250, -10), (700, -2), (2000, 2), (5000, 1), (12000, -4)]); return unit(y) if k >= 1 else unit(x[:len(y)]) * (1 - k) + unit(y) * k
+
+
+def tone(x, *pts): return unit(eq(x, list(pts)))
+
+
+def squash(x, amount=.5):                                                    # gentle voice compressor
+    e = np.sqrt(np.convolve(x * x, np.hanning(1765) / np.hanning(1765).sum(), "same")) + 1e-4; return unit(x * (e / e.max()) ** (-amount) * (e > e.max() * .02) ** .3)
+
+
+def keys(dur, r, n=2): return mix(*[(pool("keys", r)[0] if False else body("keys", r).hit(.12) if False else plate("brass", .05, .012, .002, r).hit(.05), r.uniform(0, dur), -8 - 6 * r.uniform()) for _ in range(n)], dur=dur + .4)
+
+
+def make_line(id):
+    l = LINES[id]; w = l["who"]; fx = l.get("fx", ""); t = T[id]; r = rng("voice", id); near, far, lev = 1.2, 30, -18
+    if w == "FRAMEHEAD": x = mix(*[(unit(speak(t, p, 3 + i)), .02 + .10 * r.uniform(), -4 * r.uniform()) for i, p in enumerate(FH)]); x = mix((x, 0, 0), (whisper(x, 1, r), .01, -5)); x = through(unit(x), "window") ; x = tone(x, (80, 4), (300, 3), (1200, 2), (3000, 6), (8000, 2)); near, far, lev = 2.2, 40, -17
+    elif w == "BACHCHE": x = mix(*[(unit(whisper(speak(t, p, 11 + i), .72, r)), .015 + .05 * i, (-1, -5, -8)[i]) for i, p in enumerate(KIDS)]); x = tone(x, (80, -20), (250, -4), (900, 4), (2500, 0), (6000, -9), (12000, -20)); near, far, lev = 1.0, 9, -22
+    else:
+        p = WHO[w]; afraid = "whisper" in fx or id in ("s10_01", "s01_08"); x = speak(t, p, {"MUSKIN": 5, "MAA": 2, "OWNER": 7}.get(w, 4), .26 if w == "OWNER" else .13, .93 if afraid else 1.0); x = squash(x, .35)
+        if "whisper" in fx: x = whisper(x, .82 if w == "MUSKIN" else 1.0, r); lev = -23
+        if w == "MUSKIN": x = tone(x, (90, 0), (180, 2), (500, -1), (3000, 2), (8000, 1))
+        if "shout" in fx: x = tone(sat(x, 2.2), (120, -5), (400, -1), (1500, 4), (3500, 5), (9000, 0)); x = inroom(x, "outside" if "porch" in fx else "hall", -13); lev = -15
+        if "effort" in fx: x = tone(sat(x, 1.8), (150, -3), (1500, 3), (4000, 3))
+        if "phone" in fx: x = speaker(x, "phone", r=r); g = np.ones(len(x)); [g.__setitem__(slice(a, a + N(r.uniform(.02, .07))), .08) for a in r.integers(0, len(x), 5 if "breaking" in fx else 2)]; x = x * np.convolve(g, np.ones(120) / 120, "same"); lev = -20
+        if w == "RADIO": x = speaker(x, "radio", r=r); lev = -20
+        if w == "OWNER": x = speaker(tone(x, (90, 3), (200, 3), (900, 0), (3000, 2)), "intercom", r=r); near, far, lev = 1.4, 26, -18
+        if w == "AWAAZ": x = inroom(tone(x, (100, -8), (400, 0), (2500, 1), (7000, -4)), "stairs", -6 if id == "s05_02" else -10); near, far, lev = 5, 60, -21
+        if w == "MEHMAAN": x = tone(x, (90, 4), (200, 3), (800, -2), (2500, 3), (7000, -2)); near, far, lev = 1.4, 24, -18
+        if w in ("MUSKIN70", "BOODHA"): x = x * (1 + .16 * np.sin(2 * np.pi * np.cumsum(5.6 + .8 * wander(len(x) / SR + .01, r, 2)[:len(x)]) / SR)); x = mix((x, 0, 0), (whisper(x, 1, r), 0, -13)); near, far = 1.6, 30
+        if w in ("MUSKIN10", "MUSKIN30"): near, far = 1.6, 30
+    x = fade(np.r_[np.zeros(N(.05)), unit(x), np.zeros(N(.10))], .004, .03); h = N(.04); e = np.array([np.sqrt(np.mean(q ** 2)) for q in np.array_split(x, max(1, len(x) // h))]); q9 = np.clip(e / max(np.percentile(e, 95), 1e-6) * 9, 0, 9).round().astype(int)
+    save(id, x, level=lev, near=near, far=far, cat="voice", kbps=56, cut=False, hot=4.0, d=round(len(x) / SR, 2), m="".join(map(str, q9)))
+
+
+def extras():
+    r = rng("extra"); M = WHO["MUSKIN"]
+    for i, (n, t) in enumerate((("kids_giggle", "ही ही ही ही!"), ("kids_giggle_b", "हा हा हा!"))): x = mix(*[(unit(speak(t, p, 21 + i + j, pace=.7)), .05 * j, -3 * j) for j, p in enumerate(KIDS)]); save(n, inroom(tone(x, (100, -20), (400, 0), (3000, 0), (9000, -10)), "corridor", -8), level=-24, near=1.5, far=26, cat="voice", kbps=56)
+    ef = [speak(t, ({R: 1}, .98, .75, .8), 31 + i) for i, t in enumerate(("हह!", "अह!", "हफ़!", "अघ!"))]; save("mu_effort", [tone(mix((sat(unit(x), 2), 0, 0), (breath(.4, r, "out", .9, 1), .02, -6)), (150, -4), (1500, 3), (4000, 2)) for x in ef], level=-22, near=1, far=8, cat="body")
+    hu = [speak(t, ({R: 1}, 1.03, .85, .9), 41 + i) for i, t in enumerate(("आह!", "आघ!", "उह!"))]; save("mu_hurt", [tone(mix((sat(unit(x), 2.6), 0, 0), (breath(.5, r, "in", 1, 1, .4), len(x) / SR * .7, -5)), (150, -3), (1500, 4), (4000, 3)) for x in hu], level=-18, near=1, far=8, cat="body")
+    ws = [speak(t, p, 50 + i, pace=.9) for i, (t, p) in enumerate((("जगह ख़ाली है।", a) for a in FH + KIDS))]; L = [(unit(whisper(x, 1, r)), r.uniform(0, 12), -10 * r.uniform()) for x in ws for _ in range(4)]; save("crowd_whisper", loopable(fit(through(mix(*L, dur=14.4), "window"), N(14.4))), level=-31, near=2, far=16, cat="sfx", loop=True, kbps=64)
+    save("name_whisper", [inroom(unit(whisper(speak("मुस्कीन।", p, 60 + i, pace=1.15), 1, r)), "hall", -9) for i, p in enumerate((FH[2], FH[6], KIDS[0]))], level=-27, near=1.5, far=20, cat="sfx")
+    save("woman_cry", loopable(fit(through(inroom(mix(*[(unit(speak("हू... हू हू... ", ({Y: 1}, .97, 1.5, .8), 70 + i, pace=1.1)) * .8, .4 + i * 2.5, -3 * r.uniform()) for i in range(5)], dur=12.4), "stairs", -2), "door"), N(12.4))), level=-38, near=6, far=50, cat="sfx", loop=True, kbps=56)
+
+
+if __name__ == "__main__":
+    family("voices"); want = sys.argv[1:]
+    for id in [k for k, l in LINES.items() if not l.get("silent") and (not want or k in want)]: make_line(id)
+    if not want or "extras" in want: extras()

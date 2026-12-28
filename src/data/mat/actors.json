@@ -1,0 +1,39 @@
+{
+ "fh_flesh": {
+  "repeat": false
+ },
+ "fh_paint": {
+  "tex": "paint",
+  "repeat": false
+ },
+ "shard": {
+  "color": "#8fa3a8",
+  "rough": 0.05,
+  "metal": 0.6,
+  "side": 2
+ },
+ "shoeblack": {
+  "color": "#0b0908",
+  "rough": 0.34
+ },
+ "leather": {
+  "color": "#24100a",
+  "rough": 0.42
+ },
+ "muskin_hand": {
+  "repeat": false
+ },
+ "steel": {
+  "color": "#9a9c9e",
+  "rough": 0.24,
+  "metal": 1
+ },
+ "garnet": {
+  "color": "#4a0508",
+  "rough": 0.06,
+  "metal": 0.3
+ },
+ "wood_raw": {
+  "tex": "wood_raw"
+ }
+}

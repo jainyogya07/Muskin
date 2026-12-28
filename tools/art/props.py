@@ -43,10 +43,10 @@ def picture_frame(w, h, style=0, step=.022, seed=0):
         s_ = (-ext[None] + (L + 2 * ext[None]) * (t / L)[:, None])
         V[:] = a + s_[..., None] * d + prof[None, :, :1] * side; V[..., 2] = prof[None, :, 1]
         tu = (s_ / ((b1 - b0) * 4.0) * 1.0 + o); tv = np.clip((prof[:, 0] - b0) / (b1 - b0), 0, 1)
-        UV[..., 0] = tu; UV[..., 1] = tv * .94 + .03
-        hh = T[((1 - tv[i0:i1]) * 511).astype(int)[None, :], (np.mod(tu[:, i0:i1], 1) * 2047).astype(int)]
+        UV[..., 0] = tu; UV[..., 1] = tv * .87 + .03
+        hh = T[((1 - (tv[i0:i1] * .87 + .03)) * 511).astype(int)[None, :], (np.mod(tu[:, i0:i1], 1) * 2047).astype(int)]
         m = np.sin(np.linspace(0, np.pi, nb)) ** .4; V[:, i0:i1, 2] += hh * A * m
-        UV[:, :i0, 1] = .035; UV[:, i1:, 1] = .965           # plain gilding strips sample the bead row
+        UV[:, :i0, 1] = np.linspace(.925, .985, i0)[None]; UV[:, i1:, 1] = np.linspace(.925, .985, k - i1)[None]           # smooth gilding strip at the top of the sheet
         gs.append(Geo(V, grid_faces(n + 1, k), UV, s["mat"], 70).flip())
     if s["cart"]:
         c = s["cart"]; g0 = relief(c, c, H("cart_h"), A * 1.9, 26, 26, "cart_gold", base=D * .80, mask=H("cart_m"))
