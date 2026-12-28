@@ -1,0 +1,4 @@
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;overflow:hidden;background:#000}canvas.game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#wait{position:fixed;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:#000;color:#cbbfa8;font:400 15px/1.5 Georgia,"Times New Roman",serif;z-index:60}#wait[hidden]{display:none}
+#wait b{font-weight:400;font-size:clamp(44px,9vw,92px);letter-spacing:.04em;color:#e9dfca}#wait i{display:block;width:min(46vw,300px);height:1px;background:#3a342a;margin:auto;overflow:hidden}#bar{display:block;height:1px;background:#cbb68a;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}

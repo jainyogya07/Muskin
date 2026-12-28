@@ -1,0 +1,58 @@
+/* core/touch.css: the phone controls. Thin lines as if drawn by hand and plain words, warm off-white at 35 percent. No glow, no colour, nothing that blinks.
+   Fonts are only the serif faces that come with the device. */
+.tc-root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.tc-play, html.tc-play body { overscroll-behavior: none; }        /* no pull to refresh, no swipe back */
+
+.tc { position: absolute; inset: 0; overflow: hidden; isolation: isolate; pointer-events: none; touch-action: none; color: rgb(239 230 211 / .35);
+  font: 400 16px/1.12 "Iowan Old Style", "Palatino Nova", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", "Times New Roman", serif; letter-spacing: .015em; }
+.tc.live { pointer-events: auto; }
+.tc-safe { position: absolute; visibility: hidden; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+
+.tc svg, .tc-turn svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.tc svg path { vector-effect: non-scaling-stroke; }
+.tc svg .thin { stroke-width: .75; opacity: .75; }
+.tc-r { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tc-i { width: 2.05em; height: 2.05em; margin-bottom: .1em; }
+
+/* a button: a ring, a word, and a soft dark ground so that both can be read in front of a candle */
+.tc-b { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; text-align: center; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(9 7 5 / .40) 50%, rgb(9 7 5 / .24) 94%, transparent); text-shadow: 0 0 .45em rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .55);
+  opacity: 0; transition: opacity .3s ease-out, color .25s ease-out; }
+.tc-b.on { opacity: 1; }
+.tc-b.dn, .tc-b.lit { color: rgb(239 230 211 / .88); transition: opacity .3s ease-out, color .04s linear; }
+.tc-weapon span, .tc-item span { font-size: .84em; }
+.tc-pause { background: radial-gradient(closest-side, rgb(9 7 5 / .30) 20%, transparent); }
+.tc-pause .tc-i { width: 40px; height: 40px; margin: 0; }
+.tc-pill { border-radius: 1.2em; background: rgb(9 7 5 / .38); }
+.tc-pill span { display: inline-block; overflow-wrap: anywhere; }
+.tc-answer { color: rgb(239 230 211 / .62); letter-spacing: .03em; }
+
+/* the stick is there only while a thumb is on the glass. Until the player has used it a little, a faint ring shows the place */
+.tc-stick, .tc-knob { position: absolute; left: 0; top: 0; width: 128px; height: 128px; margin: -64px; border-radius: 50%; opacity: 0; transition: opacity .22s ease-out, color .15s ease-out; }
+.tc-stick { background: radial-gradient(closest-side, rgb(9 7 5 / .20) 60%, transparent); }
+.tc-stick.on, .tc-knob.on { opacity: 1; transition-duration: .08s, .15s; }
+.tc-stick.run { color: rgb(239 230 211 / .75); }
+.tc-stick.tc-rest.on { opacity: .5; transition-duration: .6s, .15s; }
+.tc-knob { width: 56px; height: 56px; margin: -28px; background: rgb(239 230 211 / .10); will-change: transform; }
+.tc-dot { position: absolute; width: 44px; height: 44px; margin: -22px; opacity: 0; }
+
+/* moving the buttons: opened from the settings menu, so it lies above every menu */
+.tc-edit { display: none; }
+.tc.edit { z-index: 900; pointer-events: auto; background: rgb(12 10 8 / .93); color: rgb(239 230 211 / .62); }
+.tc.edit .tc-r { stroke-dasharray: 5 4; }
+.tc.edit .sel { color: rgb(239 230 211 / .98); }
+.tc.edit .tc-edit { display: grid; gap: 4px; position: absolute; left: max(5%, env(safe-area-inset-left, 0px)); top: 50%; width: 42%; transform: translateY(-50%); }
+.tc.edit .tc-edit.flip { left: auto; right: max(5%, env(safe-area-inset-right, 0px)); }
+.tc-edit p { margin: 0 0 8px; line-height: 1.35; }
+.tc-edit div { display: flex; gap: 8px; }
+.tc-edit b { font-weight: 400; font-size: 19px; line-height: 46px; min-width: 104px; border-bottom: 1px solid rgb(239 230 211 / .22); }
+
+/* the phone stands upright */
+.tc-turn { position: absolute; inset: 0; z-index: 1000; display: none; place-content: center; justify-items: center; text-align: center; background: #0c0a08; color: rgb(239 230 211 / .78);
+  font: 400 24px/1.3 "Iowan Old Style", "Palatino Nova", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", "Times New Roman", serif; }
+.tc-turn.on { display: grid; }
+.tc-turn svg { width: 132px; height: 132px; animation: tc-turn 3.6s cubic-bezier(.5, 0, .2, 1) infinite; }
+.tc-turn p { margin: 20px 0 4px; }
+.tc-turn small { font-size: 15px; opacity: .6; max-width: 17em; }
+@keyframes tc-turn { 0%, 22% { transform: none; } 58%, 100% { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .tc-turn svg { animation: none; transform: rotate(90deg); } .tc-b, .tc-stick, .tc-knob { transition-duration: .01s; } }

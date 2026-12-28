@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>2:15 AM: UI test page</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#view{position:fixed;inset:0;width:100%;height:100%}#dev{position:fixed;z-index:99;left:0;top:0;bottom:0;width:150px;overflow:auto;background:#111c;font:13px/1.5 system-ui}#dev a{display:block;color:#cdb;padding:1px 8px;text-decoration:none}</style>
+</head>
+<body>
+<canvas id="view"></canvas><div id="ui"></div>
+<script>window.__ready = false;</script>
+<script type="module">
+// dev/ui.html?s=SCREEN [&font=name to try another serif] [&bg=house|hall|kitchen]. Without s: a list of all screens.
+import { createUI, drawGoal } from '../src/ui/ui.js';
+import { createSettings } from '../src/core/settings.js';
+const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), later = (ms) => new Promise((r) => setTimeout(r, ms));
+const hub = new Map(), ctx = { flags: {}, q: {}, log: [], on(e, f) { (hub.get(e) || hub.set(e, new Set()).get(e)).add(f); return () => hub.get(e).delete(f); }, emit(e, d) { if (e !== 'ui') ctx.log.push([e, d]); hub.get(e)?.forEach((f) => f(d)); } };
+ctx.settings = createSettings({ emit: ctx.emit, storage: Q.has('s') ? { getItem: () => null, setItem() {} } : undefined });
+const ui = createUI(ctx, { root: $('#ui') }), S = ctx.settings; Object.assign(window, { ui, ctx, S }); if (Q.get('font')) $('#ui').style.setProperty('--serif', Q.get('font'));
+
+// ---- stand-in pictures: drawn here, only to judge the type on something like the real game
+let seed = 7; const R = (a = 1, b = 0) => { seed = (seed * 16807) % 2147483647; return b + (seed / 2147483647) * (a - b); };
+function picture(kind) {
+  const c = $('#view'), W = (c.width = innerWidth), H = (c.height = innerHeight), g = c.getContext('2d'); seed = 7;
+  const fill = (s, ...p) => { g.fillStyle = s; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H))); g.fill(); };
+  const glow = (x, y, r, col) => { const q = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * H); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+  const down = (y0, y1, ...st) => { const q = g.createLinearGradient(0, y0 * H, 0, y1 * H); st.forEach((s, i) => q.addColorStop(i / (st.length - 1), s)); return q; };
+  if (kind === 'house') {
+    g.fillStyle = down(0, 0.75, '#070c14', '#122338', '#1d3245'); g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) glow(R(), R(0.5), R(0.3, 0.1), `rgba(${R() > 0.5 ? '70,96,120' : '4,8,14'},.13)`); glow(0.7, 0.13, 0.3, 'rgba(150,175,195,.35)');
+    const wall = down(0.42, 0.82, '#26313b', '#10151a'), roof = '#080b0f', win = '#0b1219', X = (x) => 0.5 + (x - 0.5) * Math.min(1, (H * 1.6) / W);
+    const box = (x, y, w, h, s) => fill(s, [X(x), y], [X(x + w), y], [X(x + w), y + h], [X(x), y + h]);
+    fill(roof, [X(0.2), 0.52], [X(0.25), 0.41], [X(0.75), 0.41], [X(0.8), 0.52]); for (const x of [0.29, 0.4, 0.6, 0.7]) box(x, 0.35, 0.022, 0.09, roof);
+    box(0.21, 0.51, 0.58, 0.31, wall); box(0.39, 0.46, 0.22, 0.36, wall); fill(wall, [X(0.375), 0.465], [X(0.5), 0.365], [X(0.625), 0.465]); fill(roof, [X(0.44), 0.375], [X(0.5), 0.3], [X(0.56), 0.375]);
+    for (const x of [0.235, 0.285, 0.335, 0.425, 0.485, 0.545, 0.635, 0.685, 0.735]) for (const y of [0.545, 0.68]) { const lit = x === 0.685 && y === 0.545; box(x, y, 0.028, 0.085, lit ? '#e8a54a' : win); if (lit) { box(x + 0.013, y, 0.002, 0.085, '#5a3512'); box(x, y + 0.03, 0.028, 0.004, '#5a3512'); glow(X(x + 0.014), y + 0.04, 0.2, 'rgba(232,150,60,.42)'); } }
+    box(0.482, 0.7, 0.036, 0.12, '#050607'); fill(down(0.8, 1, '#0c1013', '#030405'), [0, 0.8], [1, 0.8], [1, 1], [0, 1]); fill(down(0.82, 1, '#1b242b', '#0a0e11'), [X(0.46), 0.815], [X(0.54), 0.815], [X(0.74), 1], [X(0.26), 1]);
+    for (let i = 0; i < 120; i++) fill(`rgba(120,150,170,${R(0.1)})`, ...(() => { const x = R(0.68, 0.32), y = R(1, 0.84); return [[x, y], [x + R(0.03), y], [x + 0.02, y + 0.004]]; })());
+    for (const sx of [0, 1]) for (let i = 0; i < 260; i++) { const x = Math.abs(sx - R(0.17) * R()), y = R(1, 0.05); g.fillStyle = `rgba(4,7,9,${R(0.9, 0.4)})`; g.beginPath(); g.ellipse(x * W, y * H, R(0.05) * H, R(0.03) * H, R(3), 0, 7); g.fill(); }
+    glow(0.5, 0.84, 0.4, 'rgba(120,150,170,.10)');
+  } else if (kind === 'kitchen') {
+    g.fillStyle = '#c9d0ce'; g.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { fill('#b4bdbb', [i / 24, 0], [i / 24 + 0.0012, 0], [i / 24 + 0.0012, 0.62], [i / 24, 0.62]); fill('#b4bdbb', [0, i / 24], [1, i / 24], [1, i / 24 + 0.002], [0, i / 24 + 0.002]); }
+    fill('#e9eceb', [0.02, 0.58], [0.98, 0.58], [0.98, 1], [0.02, 1]); fill('#f7f8f6', [0, 0.55], [1, 0.55], [1, 0.6], [0, 0.6]); for (let i = 1; i < 7; i++) fill('#aab2b0', [i / 7, 0.6], [i / 7 + 0.003, 0.6], [i / 7 + 0.003, 1], [i / 7, 1]); fill('#dfe4e3', [0.66, 0.06], [0.88, 0.06], [0.88, 1], [0.66, 1]); fill('#8b9492', [0.68, 0.3], [0.69, 0.3], [0.69, 0.5], [0.68, 0.5]); glow(0.4, 0, 1, 'rgba(255,255,255,.65)');
+  } else {
+    const vx = 0.5, vy = 0.45, P = (x, y, z) => { const k = 1 / (1 + z); return [vx + (x - vx) * k, vy + (y - vy) * k]; }, L = -0.35, T = -0.75, B = 1.45, Rr = 1.35, far = 7;
+    fill('#0d0a08', [0, 0], [1, 0], [1, 1], [0, 1]); fill('#141f1f', P(L, T, 0), P(L, T, far), P(L, B, far), P(L, B, 0)); fill('#121b1b', P(Rr, T, 0), P(Rr, T, far), P(Rr, B, far), P(Rr, B, 0)); fill('#1c1009', P(L, 0.75, 0), P(L, 0.75, far), P(L, B, far), P(L, B, 0)); fill('#190e08', P(Rr, 0.75, 0), P(Rr, 0.75, far), P(Rr, B, far), P(Rr, B, 0)); fill('#17100b', P(L, T, 0), P(Rr, T, 0), P(Rr, T, far), P(L, T, far));
+    for (let i = 0; i < 28; i++) for (let j = 0; j < 8; j++) { const z = i * 0.25, w = (Rr - L) / 8, d = 1 - i / 30; fill((i + j) % 2 ? `rgb(${92 * d},${84 * d},${72 * d})` : '#0c0b0a', P(L + j * w, B, z), P(L + (j + 1) * w, B, z), P(L + (j + 1) * w, B, z + 0.25), P(L + j * w, B, z + 0.25)); }
+    fill('#30100d', P(0.22, B, 0), P(0.78, B, 0), P(0.78, B, far), P(0.22, B, far)); for (const s of [L, Rr]) for (let i = 0; i < 5; i++) { const z = 0.35 + i * 1.1; fill('#6a4c1f', P(s, -0.3, z), P(s, -0.3, z + 0.55), P(s, 0.52, z + 0.55), P(s, 0.52, z)); fill('#1d1a16', P(s, -0.22, z + 0.06), P(s, -0.22, z + 0.49), P(s, 0.44, z + 0.49), P(s, 0.44, z + 0.06)); }
+    fill('#100d0b', P(L, T, far), P(Rr, T, far), P(Rr, B, far), P(L, B, far)); fill('#1a2c3a', [0.478, 0.4], [0.522, 0.4], [0.522, 0.5], [0.478, 0.5]);
+    for (const [x, y, r] of [[0.17, 0.36, 0.42], [0.83, 0.37, 0.42], [0.36, 0.41, 0.17], [0.64, 0.41, 0.17]]) { glow(x, y, r, 'rgba(235,160,70,.42)'); fill('#ffe7b0', [x - 0.002, y - 0.012], [x + 0.002, y - 0.012], [x + 0.0025, y + 0.012], [x - 0.0025, y + 0.012]); } glow(0.5, 0.44, 0.13, 'rgba(120,170,210,.3)');
+  }
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.66); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, kind === 'kitchen' ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const n = document.createElement('canvas'); n.width = n.height = 256; const q = n.getContext('2d'), d = q.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = R(255); d.data[i + 3] = 15; } q.putImageData(d, 0, 0); g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, W, H);
+}
+
+const chapters = [['s01', 'Highway'], ['s02', 'Ghar tak'], ['s03', 'Pehli raat'], ['s04', 'Loop 1: Mehmaan'], ['s05', 'Hallway'], ['s06', 'Namak'], ['s10', 'Loop 2: Hamshakl'], ['s11', 'Frame-head'], ['s12', 'Tasveer ban jao'], ['s13', 'Pehli haathapai'], ['s14', 'Andar wapas'], ['s26', 'Teen portraits'], ['s27', 'Frame tootna']].map(([id, title]) => ({ id, title }));
+const go = (id) => $(`.lay.on [data-do="${id}"]`).click(), seen = () => S.set('seen', true), LONG = '...aur ab raat ke do baj ke pandrah minute hue hain. Jo jaag rahe hain, unke liye ek gaana. Jo so rahe hain...';
+const god = { id: 'god', title: 'Seene pe ek note', body: 'Umeed tujhe kabhi akela nahi chhodegi.\nBas saans leta reh.\n\nGOD', hand: 'maa' }, flight = { id: 'flight', title: 'Fridge ke peeche', body: 'Hum teenon ki flight 6 baje hai. Usse pehle ek hi kaam baaki hai. Ghar theek se band karna, koi andar na reh jaaye.' }, card = { id: 'card', title: '', body: 'Mehmaan apni marzi se dein.', hand: false }, crayon = { id: 'crayon', title: '', body: 'Do baar pe chup.\nTeesri baar Maa.', hand: 'bachcha' };
+const settingsOn = (tab) => async () => { picture('house'); seen(); ui.title({ hasSave: true }); ui.settings(tab); };
+export const SCREENS = {
+  gate: () => { picture('house'); ui.title({}); }, title: () => { picture('house'); seen(); ui.title({ hasSave: true, chapters }); }, first: () => { picture('house'); seen(); ui.title({}); }, diff: () => { picture('house'); seen(); ui.title({ hasSave: true }); go('new'); }, scenes: () => { picture('house'); seen(); ui.title({ chapters }); go('scenes'); },
+  aaram: settingsOn('aaram'), dekhna: settingsOn('dekhna'), haath: settingsOn('haath'), speed: settingsOn('speed'), awaaz: settingsOn('awaaz'),
+  clash: async () => { await settingsOn('haath')(); await later(60); $('[data-key="torch"]').click(); await later(60); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true })); },
+  explore: () => { picture('hall'); ui.prompt('Khat padho'); ui.subtitle('OWNER', 'Bhookh lagi hogi. Kitchen upar hai.', 60); }, bright: () => { picture('kitchen'); ui.prompt('Fridge kholo', { hold: 0.45 }); ui.subtitle('MUSKIN', 'Ye to meri likhaai hai.', 60); }, long: () => { picture('hall'); S.set('subs', 2); ui.subtitle('OWNER', 'Front door ab nahi khulega. Baarish tez hai. Aap bheeg jaayenge.', 60); ui.prompt('Almirah mein chhupo'); ui.notice('Hatheli pe kuch likha hai', 60, { key: 'goal' }); },
+  bars: () => { picture('hall'); ui.letterbox(true); ui.subtitle('RADIO', LONG, 200); }, plate: () => { picture('kitchen'); S.set('plate', true); ui.subtitle('BOODHA', 'Jhooth nahi. Adhoora.', 60); ui.goal('Yard se axe lao. Uski nazar mein mat aana.'); },
+  card: () => { picture('hall'); ui.fade(0.86, 0); ui.card('Loop 2', 'Hamshakl', 6); }, clock: () => { ui.fade(1, 0); ui.clock('2:40'); ui.subtitle('MAA', 'Uth.', 60); }, clockAM: () => { ui.fade(1, 0); ui.clock('6:00 AM'); }, loading: async () => { ui.loading(0.1); await later(100); ui.loading(0.42, 'Tasveeron se dhool hatayi ja rahi hai.'); },
+  letter: () => { picture('hall'); ui.read(flight); }, god: () => { picture('hall'); ui.read(god); }, printed: () => { picture('hall'); ui.read(card); }, crayon: () => { picture('hall'); ui.read(crayon); }, plain: () => { picture('hall'); S.set('plain', true); ui.read(flight); },
+  abc: () => ui.read({ title: 'Akshar', body: 'abcdefghijklmnopqrstuvwxyz\nABCDEFGHIJKLMNOPQRS\nTUVWXYZ 0123456789 ₹500\nKya? Haan! "Sach," (2:15) - \'wo\' & main; ya/na...\nChhe baje itna andhera? Suraj ne bhi chhutti le li.' }),
+  notes: () => { picture('hall'); [flight, card, god].forEach((n) => ui.notes.add({ ...n, title: n.title || 'Plate ka card', quiet: true })); ui.notes.open(); }, nonotes: () => { picture('hall'); ui.notes.open(); }, pause: () => { picture('hall'); ui.pause(); }, confirm: () => { picture('hall'); ui.pause(); go('menu'); },
+  beat: () => { picture('hall'); ui.grab({ mode: 'beat', k: 0.55, got: 1, need: 5 }); }, hot: () => { picture('hall'); ui.grab({ mode: 'beat', k: 0.97, got: 1, need: 5 }); }, mash: () => { picture('hall'); S.set('colorblind', true); ui.grab({ mode: 'mash', k: 0.42 }); }, answer: () => { picture('hall'); ui.answer(true); ui.subtitle('AWAAZ', 'Muskin?', 60); },
+  death: () => ui.death(), end: () => ui.end({ lines: ['Haar maanne ke bahaane bahut the. Saans ek hi thi.'] }), end2: () => ui.end({ lines: [{ t: '2:16', big: true }] }), fake: () => { picture('house'); ui.title({ fake: true }); },
+  palm: () => { const c = $('#view'), g = c.getContext('2d'), n = Math.min(innerWidth / 5, innerHeight / 2) - 12; c.width = innerWidth; c.height = innerHeight; g.fillStyle = '#17110d'; g.fillRect(0, 0, c.width, c.height);
+    [['Yard se axe lao. Uski nazar mein mat aana.'], ['Baarish se bacho.'], ['Upar pahuncho.', { shake: 1 }], ['Ghar aa ja.', { hand: 'maa' }], ['Kuch khaane ko dhoondo.', { wash: 0.55 }], ['Car tak pahuncho.'], ['Frame-head ko roko. Car key lo.'], ['Carousel ke pet se note nikalo.'], ['Chup.', { hand: 'bachcha' }], ['Baarish se bacho.', { wash: 0.2 }]].forEach(([t, o], i) => { const x = 10 + (i % 5) * (n + 8), y = 10 + Math.floor(i / 5) * (n + 8), s = g.createRadialGradient(x + n / 2, y + n / 2, n * 0.1, x + n / 2, y + n / 2, n * 0.8); s.addColorStop(0, '#c99a78'); s.addColorStop(1, '#7d5238'); g.fillStyle = s; g.fillRect(x, y, n, n); const k = document.createElement('canvas'); k.width = k.height = 512; drawGoal(k, t, o); g.drawImage(k, x, y, n, n); }); },
+};
+const s = Q.get('s');
+if (s) await SCREENS[s]?.(); else { picture('house'); const d = document.createElement('div'); d.id = 'dev'; d.innerHTML = Object.keys(SCREENS).map((k) => `<a href="?s=${k}">${k}</a>`).join(''); document.body.append(d); }
+requestAnimationFrame(() => requestAnimationFrame(() => (window.__ready = true)));
+</script>
+</body>
+</html>

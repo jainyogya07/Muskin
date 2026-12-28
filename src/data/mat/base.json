@@ -1,0 +1,154 @@
+{
+ "wax": {
+  "color": "#d9c08e",
+  "rough": 0.42,
+  "glowNear": 1
+ },
+ "wick": {
+  "color": "#0a0806",
+  "rough": 0.95
+ },
+ "silver": {
+  "color": "#cfcac0",
+  "rough": 0.24,
+  "metal": 1
+ },
+ "porcelain": {
+  "color": "#cfc9bd",
+  "rough": 0.16
+ },
+ "umbrella": {
+  "color": "#0b0b0e",
+  "rough": 0.62
+ },
+ "glass": {
+  "kind": "glass"
+ },
+ "paper": {
+  "color": "#bfae86",
+  "rough": 0.92
+ },
+ "canvas": {
+  "color": "#1a120c",
+  "rough": 0.55
+ },
+ "bulb": {
+  "color": "#ffe2b0",
+  "rough": 0.3,
+  "glow": [
+   1.0,
+   0.72,
+   0.4
+  ],
+  "glowK": 6
+ },
+ "black": {
+  "color": "#020202",
+  "rough": 0.9
+ },
+ "chrome": {
+  "color": "#c4c6c8",
+  "rough": 0.12,
+  "metal": 1
+ },
+ "plastic": {
+  "color": "#0c0c0e",
+  "rough": 0.5
+ },
+ "rubber": {
+  "color": "#070707",
+  "rough": 0.78
+ },
+ "glow": {
+  "kind": "window"
+ },
+ "shaft": {
+  "kind": "shaft"
+ },
+ "lampdot": {
+  "color": "#3a1c06",
+  "rough": 0.3,
+  "glow": [
+   1.0,
+   0.45,
+   0.08
+  ],
+  "glowK": 2
+ },
+ "shade": {
+  "color": "#b8a27a",
+  "rough": 0.9,
+  "side": 2,
+  "glow": [
+   1.0,
+   0.62,
+   0.3
+  ],
+  "glowK": 0.9
+ },
+ "torchlens": {
+  "color": "#dfe6ea",
+  "rough": 0.08,
+  "metal": 0.2
+ },
+ "screen_radio": {
+  "color": "#020402",
+  "rough": 0.2,
+  "glow": [
+   0.25,
+   1.0,
+   0.45
+  ],
+  "glowK": 0.6
+ },
+ "screen_clock": {
+  "color": "#020402",
+  "rough": 0.2,
+  "glow": [
+   0.25,
+   1.0,
+   0.45
+  ],
+  "glowK": 0.6
+ },
+ "linen": {
+  "tex": "linen"
+ },
+ "leafcard": {
+  "alpha": 0.45,
+  "side": 2,
+  "rough": 0.7
+ },
+ "grasscard": {
+  "alpha": 0.4,
+  "side": 2,
+  "rough": 0.75
+ },
+ "ivycard": {
+  "alpha": 0.45,
+  "side": 2,
+  "rough": 0.65
+ },
+ "treecard": {
+  "alpha": 0.45,
+  "side": 2,
+  "rough": 0.9
+ },
+ "webcard": {
+  "alpha": 0.25,
+  "side": 2,
+  "rough": 0.9
+ },
+ "chalkcard": {
+  "kind": "decal"
+ },
+ "handprint": {
+  "kind": "decal",
+  "glow": [
+   0.35,
+   0.85,
+   0.95
+  ],
+  "glowK": 0.8
+ }
+}

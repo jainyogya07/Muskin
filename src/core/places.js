@@ -1,0 +1,178 @@
+// Places (baked rooms): loading, live light groups, lamp slots for normal mapping and highlights, reflections, probes for moving things.
+// World: colliders, floors, line of sight. All metadata is in house numbers (x east, y north, z up); see space.js.
+import * as THREE from 'three';
+import { clamp } from './space.js';
+
+const PI = Math.PI, CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
+const COLORS = {
+  hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, CANDLE, CYAN, TUNGSTEN, TUNGSTEN, MOON],
+  out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
+};
+const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground)/.test(n) ? 'out' : 'other');
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+export function createPlaces(ctx) {
+  const { scene, mats, assets, renderer, q } = ctx, all = new Map(), loading = new Map();
+  const NF = mats.NF;
+
+  function make(name, g) {
+    const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene);
+    const P = { name, meta, group, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+      level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
+    P.node = (n) => g.nodes.get(n) ?? null;
+    P.u = { uLp: { value: arr4(NF) }, uLd: { value: arr4(NF) }, uLg: { value: arr4(NF) }, uLh: { value: arr4(NF) }, uLc: { value: arr3(NF) }, uGc: { value: arr3(6) }, tLm0: { value: mats.black }, tLm1: { value: mats.black },
+      uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: P.envK } };
+    // reflection box: metadata [x0,y0,z0,x1,y1,z1] in house numbers, or nothing (outdoors: distant reflection)
+    const b = meta.box ?? (fam === 'hall' ? [-1.9, 0, 0, 1.9, meta.L ?? 14.4, 5.2] : null);
+    if (b) { P.box = b; P.u.uBoxMin.value.set(b[0], b[2], -b[4]); P.u.uBoxMax.value.set(b[3], b[5], -b[1]); }
+    const e = meta.eye ?? (b ? [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, 1.5] : null); if (e) P.u.uBoxPos.value.set(e[0], e[2], -e[1]);
+    // lamps
+    const L = meta.lights ?? []; P.lights = []; P.used = new Uint8Array(6);
+    for (const l of L) {
+      P.used[l.group] = 1; if (l.kind === 'world') continue;
+      let k = l.power / (4 * PI * PI), pos = new THREE.Vector3(l.pos[0], l.pos[2], -l.pos[1]), dir = l.dir ? new THREE.Vector3(l.dir[0], l.dir[2], -l.dir[1]).normalize() : new THREE.Vector3(0, -1, 0), point = 1, size = l.r ?? 0.02;
+      if (l.kind === 'area') { k = l.power / (PI * PI); point = 0; size = 0.35 * Math.sqrt((l.size?.[0] ?? 0.5) * (l.size?.[1] ?? 0.5)); if (!l.dir) point = 1; }
+      if (l.kind === 'sun') { const d = 300; pos = new THREE.Vector3().copy(P.u.uBoxPos.value).addScaledVector(dir, -d); k = l.power / PI * d * d; size = 6; }
+      P.lights.push({ pos, dir, k, point, size, g: l.group, sc: 0 });
+    }
+    for (let i = 0; i < 6; i++) P.level[i] = meta.levels?.[i] ?? (P.used[i] ? 1 : 0); if (meta.colors) meta.colors.forEach((c, i) => { if (c) P.color[i] = [...c]; });
+    P.slot = new Int16Array(NF).fill(-1); P.slotW = new Float32Array(NF); P.fresh = true;
+    P.flames = (meta.flames ?? []).map((f) => ({ pos: new THREE.Vector3(f[0], f[2], -f[1]), group: f[3] ?? 0 }));
+    // probes: 8 bit cube root -> linear; axis order for us is three's +x -x +y -y +z -z
+    if (meta.probes?.p?.length) {
+      const n = meta.probes.p.length, src = meta.probes.v, V = new Float32Array(n * 36), pp = new Float32Array(n * 3), map = [0, 1, 4, 5, 3, 2];
+      for (let i = 0; i < n; i++) { const p = meta.probes.p[i]; pp[i * 3] = p[0]; pp[i * 3 + 1] = p[2]; pp[i * 3 + 2] = -p[1]; for (let a = 0; a < 6; a++) for (let c = 0; c < 6; c++) { const v = src[i * 36 + map[a] * 6 + c] / 255; V[i * 36 + a * 6 + c] = v * v * v * 6; } }
+      P.probeP = pp; P.probeV = V; P.probeN = n; for (let c = 0; c < 6; c++) { let s = 0; for (let i = c; i < V.length; i += 6) s += V[i]; P.energy[c] = Math.max(s / (n * 6), 1e-4); } delete meta.probes;
+    }
+    P.glowFor = (n, d) => { const u = { value: new THREE.Vector3() }; P.glows.push({ u, d, g: d.group ?? 0 }); return u; };
+    P.setLight = (i, level, rgb) => { P.level[i] = level; if (rgb) { P.color[i][0] = rgb[0]; P.color[i][1] = rgb[1]; P.color[i][2] = rgb[2]; } for (let j = P.tweens.length - 1; j >= 0; j--) if (P.tweens[j].i === i) P.tweens.splice(j, 1); };
+    P.lightTo = (i, level, sec) => { for (let j = P.tweens.length - 1; j >= 0; j--) if (P.tweens[j].i === i) P.tweens.splice(j, 1); if (sec > 0) P.tweens.push({ i, a: P.level[i], b: level, t: 0, sec }); else P.level[i] = level; };
+    P.at = (n) => meta.pt?.[n] ?? null;
+    return P;
+  }
+  const arr4 = (n) => Array.from({ length: n }, () => new THREE.Vector4()), arr3 = (n) => Array.from({ length: n }, () => new THREE.Vector3());
+
+  function load(name) {
+    if (loading.has(name)) return loading.get(name);
+    const job = (async () => {
+      const g = await assets.glb(name), P = make(name, g), meshes = []; g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      const wantLm = meshes.some((m) => m.material.name.endsWith('@lm'));
+      if (wantLm) { const [a, b] = await Promise.all([assets.light(name + '_lm0').catch(() => null), assets.light(name + '_lm1').catch(() => null)]); if (a) P.u.tLm0.value = a; if (b) P.u.tLm1.value = b; }
+      await Promise.all(meshes.map(async (m) => { const n = m.material.name; m.material = await mats.env(P, n); const see = m.material.transparent || /^(glow|shaft|glass|bulb)/.test(n); m.receiveShadow = !see; m.castShadow = !see && !/^(ceiling|sky)/.test(m.name); m.frustumCulled = true; if (see) m.renderOrder = /^shaft/.test(n) ? 3 : 2; }));
+      P.meshes = meshes; g.scene.updateMatrixWorld(true); all.set(name, P); scene.add(P.group);
+      P.solids = (P.meta.col ?? []).map((c) => ({ ...c, on: c.on !== false, place: P })); P.floors = P.meta.floor ?? [];
+      const tx = new Set([P.u.tLm0.value, P.u.tLm1.value]); for (const m of P.mats.values()) for (const t of [m.map, m.normalMap, m.roughnessMap, ...Object.values(m.userData.u ?? {}).map((u) => u.value)]) if (t?.isTexture) tx.add(t);
+      for (const t of tx) { if (!t.isRenderTargetTexture && t !== mats.blackEnv.texture) renderer.initTexture(t); }
+      capture(P); return P;
+    })();
+    loading.set(name, job); job.catch(() => loading.delete(name)); return job;
+  }
+
+  /** reflections: draw the place once into a small cube from its middle; also compiles every shader and uploads the meshes */
+  function capture(P) {
+    const vis = []; for (const o of scene.children) { vis.push(o.visible); if (!o.isLight && o !== ctx.camera) o.visible = o === P.group; }
+    const old = P.level.slice(); if (P.meta.cap) P.meta.cap.forEach((v, i) => { P.level[i] = v; }); P.fresh = true; push(P, 1, P.u.uBoxPos.value, true); const fog = scene.fog?.density; if (scene.fog) scene.fog.density = 0; const bg = scene.background; scene.background = null; P.envK.setScalar(0);
+    const p = P.u.uBoxPos.value.clone(); if (!P.box && !P.meta.eye) p.set(ctx.camera.position.x, 1.6, ctx.camera.position.z);
+    const rt = mats.pmrem.fromScene(scene, 0, 0.12, 80, { size: mats.ENVSIZE, position: p }); P.envRT?.dispose(); P.envRT = rt; P.env = rt.texture; for (const m of P.mats.values()) if (m.isMeshStandardMaterial) m.envMap = P.env;
+    P.cap = total(P, [0, 0, 0]); P.level.set(old); P.fresh = true; if (scene.fog) scene.fog.density = fog; scene.background = bg; scene.children.forEach((o, i) => { o.visible = vis[i]; });
+  }
+  const tot = [0, 0, 0];
+  function total(P, out) { out[0] = out[1] = out[2] = 1e-5; for (let i = 0; i < 6; i++) { const k = P.level[i] * P.flick[i] * P.energy[i] * P.used[i], c = P.color[i]; out[0] += c[0] * k; out[1] += c[1] * k; out[2] += c[2] * k; } return out; }
+
+  /** uniforms of one place: group colours, lamp slots (nearest and brightest lamps, faded in and out), reflection strength */
+  function push(P, dt, at, now) {
+    const { uGc, uLp, uLd, uLg, uLh, uLc } = P.u; for (let i = 0; i < 6; i++) { const k = P.level[i] * P.flick[i], c = P.color[i]; uGc.value[i].set(c[0] * k, c[1] * k, c[2] * k); }
+    total(P, tot); P.envK.set(Math.min(tot[0] / P.cap[0], 4), Math.min(tot[1] / P.cap[1], 4), Math.min(tot[2] / P.cap[2], 4)); for (const g of P.glows) { const k = (g.d.glowK ?? 1) * P.level[g.g] * P.flick[g.g]; g.u.value.set(g.d.glow[0] * k, g.d.glow[1] * k, g.d.glow[2] * k); }
+    const L = P.lights, n = L.length; if (!n) return;
+    for (let i = 0; i < n; i++) { const l = L[i], d2 = l.pos.distanceToSquared(at); l.sc = l.size > 5 ? 1e3 * P.level[l.g] : (P.level[l.g] * Math.min(l.k, 2)) / (d2 + 2); l.in = -1; }
+    for (let s = 0; s < NF; s++) if (P.slot[s] >= 0) { L[P.slot[s]].in = s; L[P.slot[s]].sc *= 1.3; }
+    for (let s = 0; s < NF; s++) { // a lamp keeps its slot while it is among the NF best
+      const i = P.slot[s]; let want = false; if (i >= 0 && L[i].sc > 0) { let r = 0; for (let j = 0; j < n; j++) if (L[j].sc > L[i].sc) r++; want = r < NF; }
+      if (now || P.fresh) { if (!want && i >= 0) { L[i].in = -1; P.slot[s] = -1; } P.slotW[s] = want ? 1 : 0; } else P.slotW[s] = clamp(P.slotW[s] + (want ? dt : -dt) * 4);
+      if (P.slot[s] >= 0 && !want && P.slotW[s] <= 0) { L[P.slot[s]].in = -1; P.slot[s] = -1; }
+      if (P.slot[s] < 0) { let b = -1; for (let j = 0; j < n; j++) if (L[j].in < 0 && L[j].sc > 0 && (b < 0 || L[j].sc > L[b].sc)) b = j; if (b >= 0) { P.slot[s] = b; L[b].in = s; P.slotW[s] = now || P.fresh ? 1 : 0; const l = L[b]; uLp.value[s].set(l.pos.x, l.pos.y, l.pos.z, l.size); uLd.value[s].set(l.dir.x, l.dir.y, l.dir.z, l.point); uLg.value[s].set(+(l.g === 0), +(l.g === 1), +(l.g === 2), +(l.g === 3)); uLh.value[s].set(+(l.g === 4), +(l.g === 5), l.k, 0); } }
+      const j = P.slot[s]; if (j >= 0) { uLh.value[s].w = P.slotW[s]; const g = uGc.value[L[j].g]; uLc.value[s].set(g.x, g.y, g.z); } else { uLh.value[s].set(0, 0, 0, 0); uLg.value[s].set(0, 0, 0, 0); uLc.value[s].set(0, 0, 0); }
+    }
+    P.fresh = false;
+  }
+
+  // ---- moving things ------------------------------------------------------------------------------------------------------------
+  const B = new Float32Array(36), S = new Float32Array(36), vg = new Float32Array(6), AX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], dir = new THREE.Vector3();
+  function lightSet(s, dt) {
+    s.object.getWorldPosition(s.p); s.p.y += s.h; const P = placeAt(s.p) ?? s.place; if (!P) return; if (P !== s.place) { s.place = P; s.slot = new Int16Array(3).fill(-1); s.w = new Float32Array(3); s.fresh = true; if (P.env) for (const m of s.mats) m.envMap = P.env; }
+    s.u.uEnvK.value.copy(P.envK); B.fill(0);
+    if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > 9) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else B.fill(0.004); }
+    else for (let k = 0; k < 36; k++) B[k] = P.used[k % 6] ? 0.012 : 0;
+    const L = P.lights, n = L.length; let a = -1, b = -1, c = -1; // three strongest lamps here
+    for (let i = 0; i < n; i++) { const l = L[i]; dir.subVectors(l.pos, s.p); const d2 = Math.max(dir.lengthSq(), 0.09); dir.multiplyScalar(1 / Math.sqrt(d2)); l.e = l.k / d2 * Math.max(l.point, -dir.dot(l.dir)) * P.level[l.g] * P.flick[l.g]; l.s3 = l.e * (s.slot[0] === i || s.slot[1] === i || s.slot[2] === i ? 1.35 : 1); if (l.s3 <= 0) continue; if (a < 0 || l.s3 > L[a].s3) { c = b; b = a; a = i; } else if (b < 0 || l.s3 > L[b].s3) { c = b; b = i; } else if (c < 0 || l.s3 > L[c].s3) c = i; }
+    S.fill(0);
+    for (let j = 0; j < 3; j++) {
+      let i = s.slot[j]; const want = i >= 0 && (i === a || i === b || i === c); if (s.fresh) { i = s.slot[j] = [a, b, c][j]; s.w[j] = 1; } else { s.w[j] = clamp(s.w[j] + (want ? dt : -dt) * 5); if (!want && s.w[j] <= 0) { i = -1; for (const t of [a, b, c]) if (t >= 0 && s.slot[0] !== t && s.slot[1] !== t && s.slot[2] !== t) { i = t; break; } s.slot[j] = i; } }
+      if (i < 0) continue; const l = L[i]; dir.subVectors(l.pos, s.p); const d2 = Math.max(dir.lengthSq(), 0.09); dir.multiplyScalar(1 / Math.sqrt(d2)); const e = l.k / d2 * Math.max(l.point, -dir.dot(l.dir)) * s.w[j];
+      for (let x = 0; x < 6; x++) S[x * 6 + l.g] += e * Math.max(AX[x][0] * dir.x + AX[x][1] * dir.y + AX[x][2] * dir.z, 0);
+    }
+    for (let g = 0; g < 6; g++) { let v = 1, m = 0; for (let x = 0; x < 6; x++) m = Math.max(m, S[x * 6 + g]); if (P.probeN && m > 0) for (let x = 0; x < 6; x++) { const e = S[x * 6 + g]; if (e > m * 0.35) { const t = clamp((B[x * 6 + g] / e - 0.15) / 0.6); v = Math.min(v, t * t * (3 - 2 * t)); } } s.vg ??= new Float32Array(6).fill(1); s.vg[g] = s.fresh ? v : s.vg[g] + (v - s.vg[g]) * Math.min(1, dt * 8); vg[g] = s.vg[g]; }
+    const G = P.u.uGc.value; for (let x = 0; x < 6; x++) { const o = s.u.uCube.value[x]; o.set(0, 0, 0); for (let g = 0; g < 6; g++) { const bk = B[x * 6 + g]; if (bk > 0) { const k = Math.max(bk - vg[g] * S[x * 6 + g], bk * 0.1); o.x += G[g].x * k; o.y += G[g].y * k; o.z += G[g].z * k; } } }
+    for (let j = 0; j < 3; j++) { const i = s.slot[j], kc = s.u.uKc.value[j]; if (i < 0) { kc.set(0, 0, 0); continue; } const l = L[i]; dir.subVectors(s.p, l.pos).normalize(); const k = l.k * Math.max(l.point, dir.dot(l.dir)) * s.w[j] * vg[l.g]; kc.copy(G[l.g]).multiplyScalar(k); s.u.uKp.value[j].set(l.pos.x, l.pos.y, l.pos.z, Math.max(l.size, 0.03)); }
+    s.fresh = false;
+  }
+
+  // ---- world --------------------------------------------------------------------------------------------------------------------
+  let cols = [], floors = []; const extra = [];
+  function rebuild() { cols = [...extra]; floors = []; for (const P of all.values()) if (P.group.visible || P.solidAlways) { cols.push(...P.solids); for (const f of P.floors) floors.push(f); } }
+  function placeAt(p) { const x = p.x, y = -p.z; let best = null, bz = -1e9; for (const P of all.values()) { if (!P.group.visible) continue; for (const f of P.floors) { if (!f.b || x < f.b[0] || x > f.b[2] || y < f.b[1] || y > f.b[3]) continue; const z = fz(f, x, y); if (z <= p.y + 0.6 && z > bz + (P.fam === 'out' ? 0.05 : -0.01)) { bz = z; best = P; } } } if (!best) for (const P of all.values()) if (P.group.visible) return P; return best; }
+  const fz = (f, x, y) => { if (f.z0 == null) return f.z ?? 0; const [a, b, v] = f.ax === 'x' ? [f.b[0], f.b[2], x] : [f.b[1], f.b[3], y]; return f.z0 + (f.z1 - f.z0) * clamp((v - a) / (b - a)); };
+  const hitF = { y: 0, m: 'marble', ok: false };
+  const world = {
+    /** slide a standing circle; pos is a Vector3 (feet) and is changed */
+    move(pos, dx, dz, r = 0.3, h = 1.7) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (r * 0.5))); let hit = false;
+      for (let k = 0; k < steps; k++) {
+        pos.x += dx / steps; pos.z += dz / steps;
+        for (let it = 0; it < 4; it++) {
+          let moved = false; const x = pos.x, y = -pos.z; let ox = 0, oy = 0, deep = 1e-5;
+          for (let i = 0; i < cols.length; i++) {
+            const c = cols[i]; if (!c.on) continue; if (c.z && (c.z[1] <= pos.y + 0.28 || c.z[0] >= pos.y + h)) continue; let nx, ny, d;
+            if (c.b) { const b = c.b; if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) continue; const qx = x < b[0] ? b[0] : x > b[2] ? b[2] : x, qy = y < b[1] ? b[1] : y > b[3] ? b[3] : y; nx = x - qx; ny = y - qy; d = Math.hypot(nx, ny); if (d > 1e-6) { nx /= d; ny /= d; d = r - d; } else { const l = x - b[0], R = b[2] - x, dn = y - b[1], u = b[3] - y, m = Math.min(l, R, dn, u); nx = m === l ? -1 : m === R ? 1 : 0; ny = nx ? 0 : m === dn ? -1 : 1; d = r + m; } }
+            else if (c.c) { nx = x - c.c[0]; ny = y - c.c[1]; d = Math.hypot(nx, ny); const t = r + c.c[2] - d; if (t <= 0) continue; if (d < 1e-6) { nx = 1; ny = 0; } else { nx /= d; ny /= d; } d = t; }
+            else if (c.s) { const s = c.s, ux = s[2] - s[0], uy = s[3] - s[1], t = clamp(((x - s[0]) * ux + (y - s[1]) * uy) / (ux * ux + uy * uy + 1e-9)); nx = x - s[0] - ux * t; ny = y - s[1] - uy * t; d = Math.hypot(nx, ny); const o = r + (c.t ?? 0.1) / 2 - d; if (o <= 0) continue; if (d < 1e-6) { nx = -uy; ny = ux; d = Math.hypot(nx, ny) || 1; } nx /= d; ny /= d; d = o; }
+            else continue;
+            if (d > deep) { deep = d; ox = nx * d; oy = ny * d; moved = true; }
+          }
+          if (!moved) break; pos.x += ox; pos.z -= oy; hit = true;
+        }
+      }
+      return hit;
+    },
+    /** highest floor at or below y + 0.5 (y is a height in metres; leave it out for the lowest storey) */
+    floor(x, z, y = 0) { const hy = -z; hitF.ok = false; let b = -1e9; for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (!f.b || x < f.b[0] || x > f.b[2] || hy < f.b[1] || hy > f.b[3]) continue; const v = fz(f, x, hy); if (v <= y + 0.5 && v >= b) { b = v; hitF.y = v; hitF.m = f.m ?? 'marble'; hitF.ok = true; } } if (!hitF.ok) { hitF.y = y; hitF.m = 'marble'; } return hitF; },
+    /** does anything solid stand between two points? */
+    blocked(a, b) {
+      const ax = a.x, ay = -a.z, az = a.y, dx = b.x - a.x, dy = -(b.z - a.z), dz = b.y - a.y;
+      for (let i = 0; i < cols.length; i++) {
+        const c = cols[i]; if (!c.on || c.see) continue; let t0 = 0, t1 = 1; const z0 = c.z?.[0] ?? -1, z1 = c.z?.[1] ?? 4;
+        if (c.b) { if (slab(ax, dx, c.b[0], c.b[2]) && slab(ay, dy, c.b[1], c.b[3]) && slab(az, dz, z0, z1)) return true; }
+        else if (c.s || c.c) { const r = c.c ? c.c[2] : (c.t ?? 0.1) / 2, sx = c.c ? c.c[0] : c.s[0], sy = c.c ? c.c[1] : c.s[1], ex = c.c ? sx : c.s[2], ey = c.c ? sy : c.s[3]; for (let k = 1; k < 16; k++) { const t = k / 16, x = ax + dx * t, y = ay + dy * t, z = az + dz * t; if (z < z0 || z > z1) continue; const ux = ex - sx, uy = ey - sy, w = clamp(((x - sx) * ux + (y - sy) * uy) / (ux * ux + uy * uy + 1e-9)); if (Math.hypot(x - sx - ux * w, y - sy - uy * w) < r + 0.02) return true; } }
+        function slab(o, d, lo, hi) { if (Math.abs(d) < 1e-6) return o >= lo && o <= hi; let u = (lo - o) / d, v = (hi - o) / d; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; return t0 <= t1; }
+      }
+      return false;
+    },
+    solid(id, on) { let n = 0; for (const P of all.values()) for (const c of P.solids) if (c.id === id) { c.on = on; n++; } for (const c of extra) if (c.id === id) { c.on = on; n++; } return n; },
+    add(c) { const e = { on: true, ...c }; extra.push(e); rebuild(); return { set: (v) => { Object.assign(e, v); }, remove() { const i = extra.indexOf(e); if (i >= 0) extra.splice(i, 1); rebuild(); } }; },
+    get colliders() { return cols; }, get floors() { return floors; }, rebuild,
+  };
+
+  const places = {
+    all, load, capture, placeAt, get: (n) => all.get(n) ?? null,
+    show(name, on = true) { const P = all.get(name); if (!P) return null; P.group.visible = on; P.fresh = true; rebuild(); return P; },
+    only(...names) { for (const P of all.values()) { P.group.visible = names.includes(P.name); P.fresh = true; } rebuild(); },
+    point(n) { for (const P of all.values()) if (P.group.visible && P.meta.pt?.[n]) return P.meta.pt[n]; for (const P of all.values()) if (P.meta.pt?.[n]) return P.meta.pt[n]; return null; },
+    node(n) { for (const P of all.values()) if (P.group.visible && P.nodes.has(n)) return P.nodes.get(n); for (const P of all.values()) if (P.nodes.has(n)) return P.nodes.get(n); return null; },
+    drop(name) { const P = all.get(name); if (!P) return; scene.remove(P.group); all.delete(name); loading.delete(name); for (const m of P.meshes) m.geometry.dispose(); for (const m of P.mats.values()) m.dispose(); P.envRT?.dispose(); for (const k of ['tLm0', 'tLm1']) if (P.u[k].value !== mats.black) P.u[k].value.dispose(); for (const k of ['g:' + name, `l:${name}_lm0`, `l:${name}_lm1`]) assets.cache.delete(k); rebuild(); },
+    update(dt, t) {
+      for (const P of all.values()) { for (let j = P.tweens.length - 1; j >= 0; j--) { const w = P.tweens[j]; w.t += dt; const k = clamp(w.t / w.sec); P.level[w.i] = w.a + (w.b - w.a) * k * k * (3 - 2 * k); if (k >= 1) P.tweens.splice(j, 1); } if (P.group.visible) push(P, dt, ctx.camera.position, false); }
+      for (const s of mats.sets) if (s.on && s.object.visible !== false) lightSet(s, dt);
+    },
+  };
+  return { places, world };
+}

@@ -38,7 +38,7 @@ INDEX
   breath     breath smack
   space      room inroom far through speaker
   change     vary pitch warp sat limit crush
-  loops      loopable foldloop
+  loops      loopable foldloop circ
   level      loud norm
   files      family save load sheet check sound main
 """
@@ -411,12 +411,20 @@ def formants(x, F, B, G, skirt=-26.0):
 
 
 # ------------------------------------------------------------------ modal synthesis
-def modes(freqs, decays, gains=0.0, dur=None, r=None):
+def _signs(k):
+    return np.random.default_rng(1000 + k).choice([-1.0, 1.0], k)
+
+
+def modes(freqs, decays, gains=0.0, dur=None, r=None, signs=None):
     """Sum of dying sine waves: the ring of a struck object. freqs Hz, decays T60 s, gains dB. r = random phases.
+    signs = +1/-1 per mode (default a fixed mixed pattern, so the modes do not pile up into one spike).
     Peak is not normalised (use unit)."""
     f, d, g = (np.array(a, float) for a in np.broadcast_arrays(np.atleast_1d(np.asarray(freqs, float)), decays, gains))
+    sg_ = _signs(len(f)) if signs is None else np.broadcast_to(np.asarray(signs, float), f.shape)
     ok = (f > 15) & (f < SR * .47)
-    f, d, g = f[ok], d[ok], db(g[ok])
+    f, d, g = f[ok], d[ok], db(g[ok]) * sg_[ok]
+    if not len(f):
+        return np.zeros(N(dur or .002))
     n = N(dur if dur else min(8.0, d.max() * 1.05 + .004))
     y = np.zeros(n)
     ph = r.uniform(0, 2 * np.pi, len(f)) if r is not None else np.zeros(len(f))
@@ -430,7 +438,7 @@ def modes(freqs, decays, gains=0.0, dur=None, r=None):
 def _pulse(ms):
     """Contact force: short = hard and bright, long = soft and dull."""
     k = max(2, int(round(ms * 1e-3 * SR)) + 1)
-    p = np.sin(np.pi * np.arange(k + 1) / k) ** 1.5
+    p = np.abs(np.sin(np.pi * np.arange(k + 1) / k)) ** 1.5
     return p / p.sum()
 
 
@@ -439,11 +447,14 @@ class Body:
     .hit(ms) one blow, ms = contact time: metal on metal .05-.2, wood on wood .4-1, leather heel .6-1.5, rubber 3-8, flesh 6-15
     .ring(exc) any force signal (friction, grains, another sound) put into the body"""
 
-    def __init__(self, f, t60, g=0.0):
+    def __init__(self, f, t60, g=0.0, s=None):
         self.f, self.t60, self.g = (np.array(a, float) for a in np.broadcast_arrays(np.atleast_1d(np.asarray(f, float)), t60, g))
+        self.s = _signs(len(self.f)) if s is None else np.array(s, float)
 
     def ir(self, dur=None):
-        return modes(self.f, self.t60, self.g, dur)
+        """Impulse response. Under its lowest mode a thing hardly moves air, so there the sound falls away."""
+        y = modes(self.f, self.t60, self.g, dur, signs=self.s)
+        return hp(y, max(20, .55 * self.f.min()), 2)
 
     def hit(self, ms=1.0, dur=None):
         return unit(sg.oaconvolve(self.ir(dur), _pulse(ms)))
@@ -456,21 +467,22 @@ class Body:
     def vary(self, r, df=.004, dg=3.0):
         """The same object touched at another place: gains move by dg dB, pitches hardly."""
         k = len(self.f)
-        return Body(self.f * (1 + df * r.standard_normal(k)), self.t60 * np.exp(.12 * r.standard_normal(k)), self.g + dg * r.standard_normal(k))
+        return Body(self.f * (1 + df * r.standard_normal(k)), self.t60 * np.exp(.12 * r.standard_normal(k)), self.g + dg * r.standard_normal(k),
+                    self.s * r.choice([1, 1, 1, 1, -1], k))
 
     def damp(self, t60):
         """Held or leaning on something: no mode rings longer than t60."""
-        return Body(self.f, 1 / (1 / self.t60 + 1 / t60), self.g)
+        return Body(self.f, 1 / (1 / self.t60 + 1 / t60), self.g, self.s)
 
     def tune(self, k):
         """Bigger (k < 1) or smaller (k > 1) object."""
-        return Body(self.f * k, self.t60 / k, self.g)
+        return Body(self.f * k, self.t60 / k, self.g, self.s)
 
     def tone(self, pts):
-        return Body(self.f, self.t60, self.g + curve(pts, self.f))
+        return Body(self.f, self.t60, self.g + curve(pts, self.f), self.s)
 
     def __add__(self, o):
-        return Body(np.append(self.f, o.f), np.append(self.t60, o.t60), np.append(self.g, o.g))
+        return Body(np.append(self.f, o.f), np.append(self.t60, o.t60), np.append(self.g, o.g), np.append(self.s, o.s))
 
 
 #       density kg/m3, stiffness along and across Pa, inner loss factor
@@ -485,22 +497,26 @@ def _t60(f, eta, hold):
     return LN60 / (np.pi * f * eta + hold)
 
 
-def plate(mat, lx, ly, h, r=None, at=(.23, .31), hold=20.0, fmax=9000.0, n=160, free=False):
+def plate(mat, lx, ly, h, r=None, at=(.23, .31), hold=20.0, fmax=9000.0, n=160, edges="held"):
     """Body of a flat piece lx x ly x h metres (door, board, pane, slab, tray). at = where it is touched (0..1, 0..1; edge = small numbers).
+    edges: "held" all round (window pane, wall panel), "free" (door, tray, loose slab), "ends" only the two ends are fixed (floor board, beam, shelf).
     hold = damping from hinges, nails, mortar, hands: 5 hangs free, 20-40 mounted, 80-200 lies on something."""
     rho, ex, ey, eta = MAT[mat]
+    held = np.arange(1.0, 90)
+    loose = np.concatenate([[0, .8, 1.506], np.arange(2.5, 88)])            # still, twisting, then bending waves
+    m = (loose if edges == "free" else held)[:, None]
+    k = (held if edges == "held" else loose)[None, :]
     c = np.pi / 2 * np.sqrt(h ** 2 / (12 * .91 * rho))
-    m = np.arange(1, 90)[:, None]
-    k = np.arange(1, 90)[None, :]
     f = c * np.sqrt(ex * (m / lx) ** 4 + 2 * .8 * np.sqrt(ex * ey) * (m * k / (lx * ly)) ** 2 + ey * (k / ly) ** 4)
-    a = np.abs(np.sin(np.pi * m * at[0]) * np.sin(np.pi * k * at[1])) + .03
-    f, a = f.ravel(), a.ravel()
-    ok = f < fmax
+    def shape(q, u, fr):
+        return np.where(q == 0, .6, np.abs(np.cos(np.pi * q * u) if fr else np.sin(np.pi * q * u)))
+    a = shape(m, at[0], edges == "free") * shape(k, at[1], edges != "held") + .03
+    a = np.where((m + k <= .8), 0, a)                                      # moving as a whole does not ring
+    f, a = f.ravel(), (a * np.ones_like(f)).ravel()
+    ok = (f < fmax) & (f > 18) & (a > 0)
     f, a = f[ok], a[ok]
-    if free and len(f) > 1:
-        f = f * 1.25 * (1 - .22 * np.exp(-(f / f.min() - 1) / 3))
     fc = SOUND_C ** 2 / (1.8 * np.sqrt(np.sqrt(ex * ey) / rho) * h)       # below fc a plate radiates badly
-    a = a * np.sqrt(np.minimum(1, f / fc) + .04)
+    a = a * (np.minimum(1, f / fc) ** .9 + .04)
     if len(f) > n:                                                       # keep the strongest of each small band
         o = np.argsort(f)
         f, a = f[o], a[o]
@@ -545,15 +561,15 @@ def cavity(lx, ly, lz, t60=.12, n=40, r=None):
 
 _BODIES = {
     # wood
-    "door": lambda r, a: plate("oak", 2.05, .86, .04, r, a or (.04, .12), 26),
-    "door_big": lambda r, a: plate("oak", 2.7, .95, .065, r, a or (.05, .1), 18, n=220),
-    "floorboard": lambda r, a: plate("oak", 1.9, .18, .022, r, a or (.27, .4), 60) + Body([92, 131, 188], [.15, .12, .1], [2, 0, -3]),
-    "beam": lambda r, a: plate("oak", 4.2, .24, .2, r, a or (.07, .2), 16, 5000),
-    "panel": lambda r, a: plate("oak", 1.9, .75, .018, r, a or (.1, .1), 40, 7000),
+    "door": lambda r, a: plate("oak", 2.05, .86, .04, r, a or (.04, .12), 26, edges="free"),
+    "door_big": lambda r, a: plate("oak", 2.7, .95, .065, r, a or (.05, .1), 18, n=220, edges="free"),
+    "floorboard": lambda r, a: plate("oak", .45, .18, .022, r, a or (.27, .4), 60, edges="ends") + Body([78, 99, 131, 176, 247, 352, 498, 727, 1035], [.12, .11, .1, .09, .075, .06, .045, .032, .024], [-17, -14, -12, -6, -3, -1, 0, -2, -6]),
+    "beam": lambda r, a: plate("oak", 4.2, .24, .2, r, a or (.07, .2), 45, 5000, edges="ends") + plate("oak", 2.6, .3, .03, r, (.12, .2), 55, 5000, 50, "ends"),
+    "panel": lambda r, a: plate("oak", 1.9, .75, .018, r, a or (.1, .1), 40, 7000, edges="free"),
     "drawer": lambda r, a: plate("pine", .5, .42, .01, r, a or (.1, .2), 55) + cavity(.42, .4, .13, .06, 12, r),
-    "chair": lambda r, a: bar("oak", .46, .034, r, a[0] if a else .04, 45) + plate("oak", .44, .42, .02, r, None or (.1, .1), 45, 6000),
-    "bed": lambda r, a: bar("oak", 1.9, .06, r, a[0] if a else .05, 30, 5000) + plate("pine", 1.9, .12, .02, r, (.1, .2), 40, 5000),
-    "frame": lambda r, a: bar("oak", .9, .05, r, .1, 40) + plate("plaster", .6, .09, .02, r, (.2, .2), 70),
+    "chair": lambda r, a: bar("oak", .46, .034, r, a[0] if a else .04, 45) + plate("oak", .44, .42, .02, r, (.1, .1), 45, 6000, edges="free"),
+    "bed": lambda r, a: bar("oak", 1.9, .06, r, a[0] if a else .05, 30, 5000) + plate("pine", 1.9, .12, .02, r, (.1, .2), 40, 5000, edges="ends"),
+    "frame": lambda r, a: bar("oak", .9, .05, r, .1, 40) + plate("plaster", .6, .09, .02, r, (.2, .2), 70, edges="free"),
     # stone, wall
     "marble": lambda r, a: plate("marble", .6, .6, .02, r, a or (.4, .37), 230, 11000, 120),
     "stone": lambda r, a: plate("stone", .8, .5, .06, r, a or (.3, .4), 260, 9000),
@@ -561,16 +577,17 @@ _BODIES = {
     # glass, metal
     "pane": lambda r, a: plate("glass", .62, .48, .004, r, a or (.33, .4), 30, 12000),
     "window": lambda r, a: plate("glass", 1.4, 1.1, .006, r, a or (.33, .4), 18, 10000, 220),
-    "tumbler": lambda r, a: plate("glass", .11, .1, .003, r, a or (.2, .3), 14, 15000, free=True),
-    "tray": lambda r, a: plate("silver", .32, .3, .0016, r, a or (.09, .4), 9, 13000, 170, True),
-    "hinge": lambda r, a: bar("iron", .16, .012, r, .1, 60) + plate("iron", .3, .06, .005, r, (.1, .3), 50, 11000),
+    "tumbler": lambda r, a: plate("glass", .11, .1, .003, r, a or (.2, .3), 14, 15000, edges="free"),
+    "tray": lambda r, a: plate("silver", .32, .3, .0016, r, a or (.09, .4), 9, 13000, 170, "free"),
+    "hinge": lambda r, a: bar("iron", .16, .012, r, .1, 60) + plate("iron", .3, .06, .005, r, (.1, .3), 50, 11000, edges="free"),
     "gate": lambda r, a: bar("iron", 1.9, .018, r, a[0] if a else .06, 7, 9000) + bar("iron", 1.45, .024, r, .1, 9, 9000),
-    "latch": lambda r, a: bar("brass", .07, .009, r, .13, 110) + plate("steel", .11, .07, .003, r, (.2, .3), 120, 13000),
-    "bolt": lambda r, a: bar("iron", .34, .022, r, .08, 40) + plate("iron", .22, .12, .006, r, (.1, .2), 60, 11000),
-    "key": lambda r, a: bar("brass", .062, .004, r, .16, 24, 15000) + bar("brass", .021, .003, r, .2, 30, 15000),
+    "latch": lambda r, a: (bar("brass", .07, .009, r, .13, 130) + bar("steel", .055, .008, r, .2, 130) + plate("steel", .11, .07, .003, r, (.2, .3), 130, 13000, edges="free")
+                           + plate("brass", .16, .045, .003, r, (.1, .3), 120, 13000, edges="free")).tone([(300, -14), (1000, -7), (2500, 0), (6000, 0), (13000, -7)]),
+    "bolt": lambda r, a: bar("iron", .34, .022, r, .08, 40) + plate("iron", .22, .12, .006, r, (.1, .2), 60, 11000, edges="free"),
+    "key": lambda r, a: (bar("brass", .062, .004, r, .16, 24, 15000) + bar("brass", .047, .0032, r, .2, 30, 15000) + bar("steel", .094, .0019, r, .11, 34, 15000) + plate("brass", .024, .021, .0024, r, (.1, .2), 40, 16000, edges="free")).tone([(700, -22), (1500, -14), (3000, 0), (9000, 2), (15000, -5)]),
     "link": lambda r, a: bar("iron", .085, .007, r, .2, 28, 15000),
-    "tin": lambda r, a: plate("tin", .2, .13, .0006, r, a or (.2, .3), 25, 12000, free=True),
-    "sheet": lambda r, a: plate("steel", 1.1, .8, .001, r, a or (.1, .2), 12, 9000, 260),
+    "tin": lambda r, a: plate("tin", .2, .13, .0006, r, a or (.2, .3), 25, 12000, edges="free"),
+    "sheet": lambda r, a: plate("steel", 1.1, .8, .001, r, a or (.1, .2), 12, 9000, 260, "free"),
 }
 
 
@@ -713,9 +730,9 @@ def pool(kind, r, k=28):
         lo, hi, d0, d1, c0, c1, m = _GRAIN[kind]
         size = r.uniform()                                                # 0 small .. 1 big
         c = np.exp(np.log(hi) + (np.log(lo) - np.log(hi)) * size)
-        f = c * np.exp(r.uniform(-.7, .9, m))
+        f = np.minimum(c * np.exp(r.uniform(-.7, .9, m)), r.uniform(13000, 17000, m))
         b = Body(f, (d0 + (d1 - d0) * size) * 1e-3 * r.uniform(.6, 1.4, m), -4 * np.abs(np.log2(f / c)) + 2 * r.standard_normal(m))
-        out.append(b.hit(c0 + (c1 - c0) * size) * (.35 + .65 * size) * r.uniform(.7, 1))
+        out.append(unit(hp(b.hit(c0 + (c1 - c0) * size), .7 * f.min(), 2)) * (.35 + .65 * size) * r.uniform(.7, 1))
     return out
 
 
@@ -760,7 +777,7 @@ def rustle(dur, speed, r, kind="cotton", folds=22.0):
         d = ms * 1e-3 * r.uniform(.5, 1.7)
         P.append(shaped(d, r, tone(c)) * hump(d, r.uniform(.2, .55), 1.4) * (mid / c) ** .35)
     base = shaped(dur, r, tone(mid)) * v ** 1.4 * db(3 * wander(dur, r, 24)) * db(3 * wander(dur, r, 6))
-    y = mix((base, 0, -5), (scatter(dur, folds * v, P, r, 1.0), 0, 1), (scatter(dur, cr * v, "paper", r, 2.6), 0, -13))
+    y = mix((base, 0, -10), (scatter(dur, folds * 1.5 * v, P, r, 1.5), 0, 1), (scatter(dur, cr * v, "paper", r, 2.4), 0, -9))
     return unit(y)
 
 
@@ -851,7 +868,7 @@ def breath(dur, r, kind="out", effort=.35, mouth=.7, shake=0.0, wet=.3, rasp=.1,
     B = [a[1][i] + (b[1][i] - a[1][i]) * mouth for i in range(5)]
     G = [a[2][i] + (b[2][i] - a[2][i]) * mouth + 1.2 * r.standard_normal() + (0, 0, 1, 2, 3)[i] * (effort - .4) * 3 for i in range(5)]
     x = formants(src, F, B, G, -19) * level
-    x = mix((unit(x), 0, 0), (unit(noise(dur, r, -5, 45, 260) * level ** 1.3 * db(4 * wander(dur, r, 12))), 0, -30 + 22 * close))
+    x = mix((unit(x), 0, 0), (unit(noise(dur, r, -5, 45, 260) * level ** 1.3 * db(4 * wander(dur, r, 12))), 0, -36 + 21 * close))
     if wet and r.uniform() < wet * 1.6:
         x = mix((x, 0, 0), (smack(r, .5), dur * (r.uniform(0, .07) if kind == "in" else r.uniform(.8, .97)), -20 + 9 * wet))
     return unit(fade(fit(x, n), .004, min(.05, dur * .2)))
@@ -1058,6 +1075,14 @@ def foldloop(x, n):
     return y
 
 
+def circ(fn, x, *controls, pad=.6):
+    """Run a filter that needs time (sweep, eq, inroom ...) on a circular sound without breaking its loop.
+    circ(lambda x, c: sweep(x, c, 5, "bp"), x, centre_curve). Controls must have len(x) samples."""
+    k = N(pad)
+    e = [np.concatenate([a[-k:], a, a[:k]]) for a in (np.asarray(x, float), *controls)]
+    return fn(*e)[k:k + len(x)]
+
+
 def loopable(x, fade=.4, circular=False):
     """Make a loop for the engine, which crossfades the last 0.4 s into the start. The end of the result is the same sound as its start.
     circular=True: x already repeats without a seam (noise(loop=True), foldloop ...), only the overlap is added.
@@ -1159,12 +1184,13 @@ def trim(x, floor=-58.0, pre=.003, post=.02):
     return fade(x[s:e], min(pre, .002), min(.03, (e - s) / SR * .25))
 
 
-def save(id, x, level=None, v=None, near=1.0, far=16.0, cat="sfx", loop=False, lufs=None, kbps=None, cut=True, hot=3.0, dc=22.0, quiet=False, **extra):
+def save(id, x, level=None, v=None, near=1.0, far=16.0, cat="sfx", loop=False, lufs=None, kbps=None, cut=True, hot=3.0, dc=22.0, spread=1.5, air=-70.0, quiet=False, **extra):
     """Finish one sound and write public/a/<id>.mp3 (or <id>_1.mp3 .. for a list of variants) and its manifest entry.
     level = loudness in the game at distance `near` in LUFS (06 PDF: dialogue -18, house bed -32, empty space -45, scares -10); sets v.
     v     = or give the volume yourself. near, far = metres where it starts to fall and where it is gone.
     lufs  = loudness of the file. Default: loops -23, one shots as loud as `hot` dB of limiting at -1 dBFS allows (v makes up for it).
-    Variants keep their differences in level. loop: pass a loopable() result, it is not trimmed. Returns the entry."""
+    Variants keep their differences in level up to +-spread dB. air = very faint noise (dB under the peak) so quiet gaps are never digital zero.
+    loop: pass a loopable() result, it is not trimmed. Returns the entry."""
     xs = list(x) if isinstance(x, (list, tuple)) else [x]
     ys = []
     for y in xs:
@@ -1184,6 +1210,10 @@ def save(id, x, level=None, v=None, near=1.0, far=16.0, cat="sfx", loop=False, l
         ys.append(y)
     L = [loud(y) for y in ys]
     mid = float(np.median(L))
+    ys = [y * db(np.clip(l - mid, -spread, spread) - (l - mid)) for y, l in zip(ys, L)]
+    L = [mid + float(np.clip(l - mid, -spread, spread)) for l in L]
+    if air and not loop:
+        ys = [y + (lambda q: fade(q if y.ndim == 1 else np.stack([q, np.roll(q, 999)], 1), .003, .02))(noise(len(y) / SR, rng("air", id, k), -3, 150, 7000)[:len(y)] * 4 * db(air) * pk(y)) for k, y in enumerate(ys)]
     if lufs is None:
         room_ = min(-1.0 + hot - todb(pk(y)) + l for y, l in zip(ys, L))    # loudness reached with `hot` dB of limiting
         lufs = min(room_, -23.0 if loop else -14.0)
@@ -1316,7 +1346,7 @@ def check(items=None, out=True):
             bad = []
             if pk(x) > db(-.99):
                 bad.append("PEAK")
-            if abs(x.mean()) > 2e-3:
+            if abs(x.mean()) > max(2e-3, .03 * rms(x)):
                 bad.append("DC")
             if low[N(.03):-N(.05)].any() if len(low) > N(.1) else False:
                 bad.append("HOLE")

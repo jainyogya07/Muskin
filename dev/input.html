@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<title>input</title>
+<!-- A place to try the controls by hand, on a laptop and on a phone. Tests open it with ?bare (no 3D) and ?clock (time stands still until the test moves window.T). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0a08; overflow: hidden; }
+  #game { position: fixed; inset: 0; background: #15110d center / cover; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #efe6d3b0; pointer-events: none; }
+  #hud { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font: 11px/1.45 ui-monospace, monospace; color: #cdbfa8; pointer-events: none; white-space: pre; text-align: center; }
+  #menu { position: absolute; inset: 0; display: none; overflow: auto; background: #0c0a08f0; color: #efe6d3; font: 18px/1.2 Georgia, serif; padding: 20px max(28px, env(safe-area-inset-left)); }
+  #menu.on { display: block; }
+  #menu button { display: block; width: min(470px, 100%); min-height: 46px; background: none; border: 0; border-bottom: 1px solid #efe6d326; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="game"><canvas id="view"></canvas><div id="dot"></div><div id="hud"></div><div id="menu"></div></div>
+<script type="module">
+import { createInput, ACTIONS } from '/src/core/input.js';
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), root = $('game'), canvas = $('view'), bare = Q.has('bare'), clock = Q.has('clock');
+window.__ready = false; window.T = 1000;
+
+// small stand-ins for the lead's modules
+const ears = {}, store = { sens: 1, invert: false, left: false, toggle: false, keys: {}, touch: {} };
+const ctx = {
+  q: { phone: Q.has('phone') }, combat: { state: { weapon: 'axe', weapons: ['fist', 'axe'] } },
+  on(ev, fn) { (ears[ev] ||= new Set()).add(fn); return () => ears[ev].delete(fn); }, emit(ev, d) { said.push([ev, d && typeof d === 'object' ? { ...d } : d]); ears[ev]?.forEach((f) => f(d)); },
+  settings: { get: (k) => store[k], set(k, v) { store[k] = v; ctx.emit('settings', k); } },
+};
+const said = [], log = [], sum = { x: 0, y: 0 };
+const input = createInput(ctx, { root, canvas, ...(clock ? { now: () => window.T } : {}) });
+/** One frame as the game does it. Everything that happened is written down. */
+function frame(dt, draw) {
+  input.update(dt); sum.x += input.look.x; sum.y += input.look.y;
+  for (const a of ACTIONS) {
+    if (input.hit(a)) log.push('+' + a + (a === 'dodge' ? ` ${input.dodgeDir.x.toFixed(1)},${input.dodgeDir.y.toFixed(1)}` : a === 'throw' ? ` ${input.throwDir.x.toFixed(1)},${input.throwDir.y.toFixed(1)}` : a === 'use' ? ` ${input.tap.x.toFixed(2)},${input.tap.y.toFixed(2)},${+input.tap.direct}` : ''));
+    if (input.up(a)) log.push('-' + a);
+  }
+  const p = input.hit('pause'); draw?.(dt); input.end(); return p;
+}
+window.__in = { input, ctx, store, log, said, sum, frame, paused: false, ACTIONS };
+
+let draw = null;
+if (!bare) {
+  const THREE = await import('three'), r = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, 1, 0.05, 60), P = { yaw: 0, pitch: 0, eye: 1.65 };
+  scene.background = new THREE.Color('#0c0a08'); scene.fog = new THREE.Fog('#0c0a08', 6, 24); scene.add(new THREE.HemisphereLight('#cbb48c', '#22170f', 1.3)); cam.position.set(0, 1.65, -1);
+  const M = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (w, h, d, x, y, z, c, name) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, -z); m.name = name || ''; scene.add(m); return m; };
+  add(3.8, 0.1, 17.4, 0, -0.05, 8.7, '#4a3524'); add(3.8, 0.1, 17.4, 0, 5.25, 8.7, '#2c2219'); add(0.1, 5.2, 17.4, -1.95, 2.6, 8.7, '#2d3b36'); add(0.1, 5.2, 17.4, 1.95, 2.6, 8.7, '#2d3b36'); add(3.8, 5.2, 0.1, 0, 2.6, 17.4, '#2d3b36'); add(3.8, 5.2, 0.1, 0, 2.6, 0, '#2d3b36');
+  const things = []; for (let i = 0; i < 7; i++) for (const s of [-1, 1]) things.push(add(0.08, 1.5, 1.1, s * 1.88, 2.1, 2 + i * 2.2, i % 2 ? '#7a5a2c' : '#6b4a22', `tasveer ${s < 0 ? 'L' : 'R'}${i + 1}`)); things.push(add(0.5, 0.75, 1.2, 1.6, 0.375, 6, '#3a2718', 'mez'), add(1.3, 2.4, 0.08, 0, 1.2, 17.3, '#5a3c20', 'darwaza'));
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let W = 0, H = 0;
+  draw = (dt) => {
+    P.yaw += input.look.x; P.pitch = Math.max(-1.4, Math.min(1.4, P.pitch + input.look.y)); const c = input.down('crouch'), v = c ? 1.1 : input.down('run') ? 4 : 2; P.eye += ((c ? 0.95 : 1.65) - P.eye) * (1 - Math.exp(-dt * 10));
+    const s = Math.sin(P.yaw), k = Math.cos(P.yaw), { x, y } = input.move; cam.position.x = Math.max(-1.6, Math.min(1.6, cam.position.x + (x * k + y * s) * v * dt)); cam.position.z = Math.max(-17, Math.min(-0.4, cam.position.z + (x * s - y * k) * v * dt)); cam.position.y = P.eye;
+    cam.rotation.set(P.pitch, -P.yaw, 0, 'YXZ');
+    if (input.hit('use')) { cam.updateMatrixWorld(); ray.setFromCamera(v2.set(input.tap.x, input.tap.y), cam); const h = ray.intersectObjects(things)[0]; if (h) { h.object.material.emissive.set(h.object.material.emissive.getHex() ? 0 : 0x3a2a10); log.push(h.object.name); } }
+    if (canvas.clientWidth !== W || canvas.clientHeight !== H) { W = canvas.clientWidth; H = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 1.25)); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+    r.render(scene, cam); $('hud').textContent = `${input.mode}${input.locked ? ' lock' : input.free ? ' free' : ''}  move ${input.move.x.toFixed(2)} ${input.move.y.toFixed(2)}${input.down('run') ? ' run' : ''}${c ? ' crouch' : ''}\n${log.slice(-6).join('  ')}`;
+  };
+  // the menu: a normal, scrolling web page while control is off
+  const S = ctx.settings, L = input.layout, flip = (k) => () => S.set(k, !store[k]), menu = $('menu');
+  const rows = [['Jaari', () => go()], ['Khoj', () => { L({ fight: false, grab: false }); go(); }], ['Ladai', () => { L({ fight: true, grab: false }); go(); }], ['Ladai + Jhuko + Torch', () => { L({ fight: true, crouch: true, torch: true }); go(); }], ['Pakad', () => { L({ grab: true }); go(); }],
+    ['Paas mein khat (use)', () => { L({ use: L().use ? null : 'Khat padho' }); go(); }], ['Jawab do', () => { L({ answer: !L().answer }); go(); }], ['Haath mein bottle', () => { L({ item: L().item ? null : 'Bottle' }); go(); }], ['Garaj, bijli bharna (charge)', () => { ctx.combat.state.weapon = 'garaj'; L({ fight: true, charge: true }); go(); }],
+    ['Phone ke buttons khisko', async () => { menu.classList.remove('on'); await input.edit(true); stop(); }], ['Left hand', flip('left')], ['Dabaye rakhne ki jagah tap (toggle)', flip('toggle')], ['Upar neeche ulta (invert)', flip('invert')], ['Mouse tez', () => S.set('sens', store.sens * 1.25)], ['Mouse dheema', () => S.set('sens', store.sens / 1.25)],
+    ['E ki jagah agli key', async () => { const c = await input.capture(); if (c) input.bind('use', c); stop(); }], ['Rumble', () => input.rumble(300, 0.5)]];
+  function stop() { __in.paused = true; input.unlock(); input.enable(false); menu.innerHTML = ''; for (const [t, f] of rows) { const b = document.createElement('button'); b.textContent = t + ({ 'Left hand': store.left, 'Dabaye rakhne ki jagah tap (toggle)': store.toggle, 'Upar neeche ulta (invert)': store.invert }[t] ? '  (on)' : '') + (t.startsWith('E ki') ? '  (' + input.label('use') + ')' : ''); b.onclick = async () => { await f(); if (menu.classList.contains('on')) stop(); }; menu.append(b); } menu.classList.add('on'); }
+  function go() { menu.classList.remove('on'); __in.paused = false; input.enable(true); input.lock(); }
+  __in.stop = stop; __in.go = go; if (!Q.has('go')) stop();
+}
+if (!clock) {
+  const cap = +Q.get('fps') || 60; let last = 0;
+  requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (t - last < 1000 / cap - 3 || __in.paused) return; const dt = Math.min(0.05, (t - last) / 1000 || 1 / 60); last = t; if (frame(dt, draw) && draw) __in.stop(); });
+}
+window.__ready = true;
+</script>
+</body>
+</html>

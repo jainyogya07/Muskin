@@ -176,7 +176,7 @@ def denoise(a, it=2):
 
 def export(room, outdir):
     from PIL import Image
-    room.meta["lights"] = [dict(kind=l["kind"], pos=[float(q) for q in (l["pos"] if l.get("pos") is not None else [0, 0, 0])], power=float(l["power"]), group=l["group"]) for l in room.lights]
+    room.meta["lights"] = [dict(kind=l["kind"], pos=[float(q) for q in (l["pos"] if l.get("pos") is not None else [0, 0, 0])], power=float(l["power"]), group=l["group"], **({"dir": [float(q) for q in l["dir"]]} if "dir" in l else {}), **({"size": [float(q) for q in l["size"]]} if "size" in l else {}), **({"r": float(l["r"])} if "r" in l else {})) for l in room.lights]
     os.makedirs(outdir, exist_ok=True); prims = []
     for name, lm, w, g, names in room.baked:
         if name.startswith("P:"):                                                    # ambient probes -> metadata: value[probe][axis +x -x +y -y +z -z][group 0..5], 8 bit

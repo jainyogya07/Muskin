@@ -1,0 +1,268 @@
+// Materials. Rooms: light baked by Cycles in 6 groups (light map or per vertex); the shader re-colours every group live, bends it with the normal map
+// using the real lamp positions, adds lamp highlights, box-projected reflections and soft capsule shadows of moving figures.
+// Moving things: the same lamps through a "light set" (ambient cube from baked probes + 3 strongest lamps). Unit everywhere: irradiance / PI.
+import * as THREE from 'three';
+import TILE from '../data/tile.json';
+const DEF = Object.assign({}, ...Object.values(import.meta.glob('../data/mat/*.json', { eager: true, import: 'default' })));
+
+export const NCAP = 3;
+const v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4()), c3 = (n) => Array.from({ length: n }, () => new THREE.Vector3());
+
+const VPARS = /* glsl */`
+varying vec3 vWp; varying vec2 vUv0;
+#ifdef BAKE_LM
+  varying vec2 vUvL;
+  #ifndef USE_UV1
+    attribute vec2 uv1;
+  #endif
+#endif
+#ifdef BAKE_VL
+  attribute vec4 _vl0; attribute vec4 _vl1; varying vec3 vL0; varying vec3 vL1;
+#endif
+uniform float uTime;
+`;
+const VEND = /* glsl */`
+{ vec4 mwp = vec4( transformed, 1.0 );
+  #ifdef USE_INSTANCING
+    mwp = instanceMatrix * mwp;
+  #endif
+  vWp = ( modelMatrix * mwp ).xyz; }
+vUv0 = uv;
+#ifdef BAKE_LM
+  vUvL = uv1;
+#endif
+#ifdef BAKE_VL
+  vL0 = _vl0.xyz * _vl0.xyz * _vl0.xyz * 6.0; vL1 = _vl1.xyz * _vl1.xyz * _vl1.xyz * 6.0;
+#endif
+`;
+const FPARS = /* glsl */`
+varying vec3 vWp; varying vec2 vUv0; uniform float uTime;
+#if defined( BAKE_LM ) || defined( BAKE_VL )
+  #define BAKED
+  uniform vec4 uLp[ NF ]; uniform vec4 uLd[ NF ]; uniform vec4 uLg[ NF ]; uniform vec4 uLh[ NF ]; uniform vec3 uLc[ NF ]; uniform vec3 uGc[ 6 ];
+  #if NS > 0
+    uniform vec4 uCapA[ 3 ]; uniform vec4 uCapB[ 3 ];
+  #endif
+#endif
+#ifdef BAKE_LM
+  uniform sampler2D tLm0; uniform sampler2D tLm1; varying vec2 vUvL;
+#endif
+#ifdef BAKE_VL
+  varying vec3 vL0; varying vec3 vL1;
+#endif
+#ifdef DYN
+  uniform vec3 uCube[ 6 ]; uniform vec4 uKp[ 3 ]; uniform vec3 uKc[ 3 ]; uniform float uWrap;
+#endif
+uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uBoxPos; uniform vec3 uEnvK;
+#ifdef PEEL
+  uniform sampler2D tB_a; uniform sampler2D tB_n; uniform sampler2D tB_r; uniform sampler2D tPeel; uniform float uPeel; uniform vec2 uPeelS;
+  float mPeelK = 1.0; float mPeelE = 0.0;
+#endif
+float mAO = 1.0;
+vec3 mSpec( vec3 N, vec3 V, vec3 L, vec3 f0, float a, float grow ) {
+  vec3 H = normalize( L + V ); float nl = max( dot( N, L ), 0.0 ), nv = max( dot( N, V ), 1e-3 ), nh = max( dot( N, H ), 0.0 ), vh = max( dot( V, H ), 0.0 );
+  float b = clamp( a + grow, 0.0, 1.0 ), b2 = b * b, q = nh * nh * ( b2 - 1.0 ) + 1.0; float D = b2 / ( 3.14159 * q * q ) * ( a * a / max( b2, 1e-5 ) );
+  float G = 0.5 / max( mix( 2.0 * nl * nv, nl + nv, a ), 1e-3 ), x = 1.0 - vh, x2 = x * x; return ( f0 + ( 1.0 - f0 ) * x2 * x2 * x ) * min( D * G * nl, 60.0 );
+}
+#if defined( BAKED )
+  #if NS > 0
+  float mCap( vec3 l, float d ) { // soft shadow of up to three moving capsules, 1 = lit
+    float o = 1.0;
+    #pragma unroll_loop_start
+    for ( int i = 0; i < 3; i ++ ) {
+      if ( uCapA[ i ].w > 0.0 ) { vec3 u = uCapB[ i ].xyz - uCapA[ i ].xyz, w = vWp - uCapA[ i ].xyz; float uu = dot( u, u ) + 1e-5, ul = dot( u, l ), uw = dot( u, w ), lw = dot( l, w ); float t = clamp( ( ul * uw - uu * lw ) / max( uu - ul * ul, 1e-3 ), 0.0, d ), s = clamp( ( uw + t * ul ) / uu, 0.0, 1.0 ); t = clamp( s * ul - lw, 0.0, d );
+        float e = 0.03 + 0.10 * t; o *= smoothstep( uCapA[ i ].w * uCapB[ i ].w - e * 0.5, uCapA[ i ].w + e, length( w + t * l - s * u ) ); }
+    }
+    #pragma unroll_loop_end
+    return o;
+  }
+  float mCapAO( vec3 n ) {
+    float o = 1.0;
+    #pragma unroll_loop_start
+    for ( int i = 0; i < 3; i ++ ) {
+      if ( uCapA[ i ].w > 0.0 ) { vec3 u = uCapB[ i ].xyz - uCapA[ i ].xyz; vec3 v = uCapA[ i ].xyz + u * clamp( dot( vWp - uCapA[ i ].xyz, u ) / ( dot( u, u ) + 1e-5 ), 0.0, 1.0 ) - vWp; float d2 = dot( v, v ) + 1e-4; o *= 1.0 - 0.9 * clamp( ( 0.25 + max( dot( n, v ) * inversesqrt( d2 ), 0.0 ) ) * uCapA[ i ].w * uCapA[ i ].w / d2, 0.0, 1.0 ); }
+    }
+    #pragma unroll_loop_end
+    return o;
+  }
+  #endif
+  void mBaked( vec3 B0, vec3 B1, vec3 N, vec3 Ng, vec3 V, float rough, vec3 f0, out vec3 dif, out vec3 spc ) {
+    vec4 Ba = vec4( B0, B1.x ); vec2 Bb = B1.yz; vec4 Sa = vec4( 1e-4 ); vec2 Sb = vec2( 1e-4 ); vec3 Ld[ NF ]; float Le[ NF ]; float Lr[ NF ];
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NF; i ++ ) {
+      { vec3 q = uLp[ i ].xyz - vWp; float d2 = max( dot( q, q ), 0.004 ), d = sqrt( d2 ); q /= d; float e = uLh[ i ].z / d2 * max( uLd[ i ].w, dot( - q, uLd[ i ].xyz ) ); Ld[ i ] = q; Le[ i ] = max( e, 0.0 ); Lr[ i ] = d; float g = Le[ i ] * max( dot( Ng, q ), 0.0 ); Sa += g * uLg[ i ]; Sb += g * uLh[ i ].xy; }
+    }
+    #pragma unroll_loop_end
+    vec4 va = smoothstep( vec4( 0.28 ), vec4( 0.85 ), Ba / Sa ); vec2 vb = smoothstep( vec2( 0.28 ), vec2( 0.85 ), Bb / Sb );
+    dif = Ba.x * uGc[ 0 ] + Ba.y * uGc[ 1 ] + Ba.z * uGc[ 2 ] + Ba.w * uGc[ 3 ] + Bb.x * uGc[ 4 ] + Bb.y * uGc[ 5 ];
+    vec3 base = dif * 0.10; dif *= 0.88 + 0.12 * clamp( dot( N, Ng ) * 1.4 - 0.4, 0.0, 1.0 ); spc = vec3( 0.0 ); float a = max( rough * rough, 0.012 );
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NF; i ++ ) {
+      { float vis = ( dot( va, uLg[ i ] ) + dot( vb, uLh[ i ].xy ) ) * uLh[ i ].w; vec3 c = uLc[ i ] * Le[ i ] * vis; float nm = max( dot( N, Ld[ i ] ), 0.0 ), oc = 1.0;
+        #if UNROLLED_LOOP_INDEX < NS
+          oc = mCap( Ld[ i ], Lr[ i ] );
+        #endif
+        dif += c * ( nm * oc - max( dot( Ng, Ld[ i ] ), 0.0 ) ); spc += c * 3.14159 * oc * mSpec( N, V, Ld[ i ], f0, a, uLp[ i ].w / Lr[ i ] ); }
+    }
+    #pragma unroll_loop_end
+    dif = max( dif, base );
+    #if NS > 0
+      dif *= mCapAO( Ng );
+    #endif
+  }
+#endif
+#ifdef DYN
+  void mDyn( vec3 N, vec3 V, float rough, vec3 f0, out vec3 dif, out vec3 spc ) {
+    vec3 n2 = N * N; dif = n2.x * ( N.x > 0.0 ? uCube[ 0 ] : uCube[ 1 ] ) + n2.y * ( N.y > 0.0 ? uCube[ 2 ] : uCube[ 3 ] ) + n2.z * ( N.z > 0.0 ? uCube[ 4 ] : uCube[ 5 ] ); spc = vec3( 0.0 ); float a = max( rough * rough, 0.012 );
+    #pragma unroll_loop_start
+    for ( int i = 0; i < 3; i ++ ) {
+      { vec3 q = uKp[ i ].xyz - vWp; float d2 = max( dot( q, q ), 0.05 ); q *= inversesqrt( d2 ); vec3 e = uKc[ i ] / d2; dif += e * max( ( dot( N, q ) + uWrap ) / ( 1.0 + uWrap ), 0.0 ); spc += e * 3.14159 * mSpec( N, V, q, f0, a, uKp[ i ].w ); }
+    }
+    #pragma unroll_loop_end
+  }
+#endif
+vec3 mW( vec3 n ) { return normalize( ( vec4( n, 0.0 ) * viewMatrix ).xyz ); }
+`;
+const FCOLOR = /* glsl */`
+#ifdef PEEL
+{ float m = texture2D( tPeel, vUv0 * uPeelS.x ).r; mPeelK = smoothstep( uPeel - 0.012, uPeel + 0.012, m ); mPeelE = ( 1.0 - smoothstep( 0.0, 0.07, uPeel - m ) ) * ( 1.0 - mPeelK ); vec4 b = texture2D( tB_a, vUv0 * uPeelS.y );
+  float lip = smoothstep( 0.05, 0.0, m - uPeel ) * mPeelK; diffuseColor.rgb = mix( b.rgb * ( 1.0 - 0.65 * mPeelE ), diffuseColor.rgb * ( 1.0 - 0.25 * smoothstep( 0.20, 0.0, m - uPeel ) ) + lip * 0.10, mPeelK ); }
+#endif
+`;
+const FROUGH = /* glsl */`
+#ifdef ORM
+  metalnessFactor *= texelRoughness.b; mAO = texelRoughness.r;
+#endif
+#ifdef PEEL
+  { vec3 b = texture2D( tB_r, vUv0 * uPeelS.y ).rgb; roughnessFactor = mix( b.g, roughnessFactor, mPeelK ); metalnessFactor *= mPeelK; mAO = mix( b.r * ( 1.0 - 0.5 * mPeelE ), mAO, mPeelK ); }
+#endif
+`;
+const FNORMAL = /* glsl */`
+#if defined( PEEL ) && defined( USE_NORMALMAP_TANGENTSPACE )
+  { vec3 b = texture2D( tB_n, vUv0 * uPeelS.y ).xyz * 2.0 - 1.0; vec3 nb = normalize( tbn * b ); normal = normalize( mix( nb, normal, mPeelK ) );
+    vec2 g = vec2( dFdx( mPeelK ), dFdy( mPeelK ) ); vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), r1 = cross( py, nonPerturbedNormal ), r2 = cross( nonPerturbedNormal, px ); float det = dot( px, r1 ); normal = normalize( abs( det ) * normal - 0.004 * sign( det ) * ( g.x * r1 + g.y * r2 ) ); }
+#endif
+`;
+const FENV = /* glsl */`
+#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+{ vec3 Vw = normalize( cameraPosition - vWp ), Rw = reflect( - Vw, mW( geometryNormal ) );
+  #ifdef BOXENV
+    vec3 ta = ( uBoxMax - vWp ) / Rw, tb = ( uBoxMin - vWp ) / Rw, tm = max( ta, tb ); Rw = vWp + Rw * max( min( min( tm.x, tm.y ), tm.z ), 0.0 ) - uBoxPos;
+  #endif
+  radiance += textureLod( envMap, envMapRotation * normalize( Rw ), roughnessToMip( material.roughness ) ).rgb * uEnvK * mAO; }
+#endif
+`;
+const FBAKE = /* glsl */`
+#if defined( BAKED ) || defined( DYN )
+{ vec3 md, ms, Vw = normalize( cameraPosition - vWp ), Nw = mW( geometryNormal );
+  #ifdef BAKED
+    #ifdef BAKE_LM
+      vec3 B0 = texture2D( tLm0, vUvL ).rgb, B1 = texture2D( tLm1, vUvL ).rgb; B0 = B0 * B0 * B0 * 6.0; B1 = B1 * B1 * B1 * 6.0;
+    #else
+      vec3 B0 = vL0, B1 = vL1;
+    #endif
+    mBaked( B0, B1, Nw, mW( nonPerturbedNormal ), Vw, material.roughness, material.specularColorBlended, md, ms );
+    reflectedLight.indirectSpecular *= clamp( dot( md, vec3( 6.0 ) ), 0.10, 1.3 );
+  #else
+    mDyn( Nw, Vw, material.roughness, material.specularColorBlended, md, ms ); reflectedLight.indirectSpecular *= clamp( dot( md, vec3( 6.0 ) ), 0.10, 1.3 );
+  #endif
+  reflectedLight.indirectDiffuse += md * material.diffuseContribution * mAO; reflectedLight.directSpecular += ms * mix( 1.0, mAO, 0.8 );
+  #ifdef WAXGLOW
+    vec3 wg = vec3( 0.0 );
+    #pragma unroll_loop_start
+    for ( int i = 0; i < NF; i ++ ) { wg += uLc[ i ] * exp( - 26.0 * distance( vWp, uLp[ i ].xyz ) ); }
+    #pragma unroll_loop_end
+    totalEmissiveRadiance += wg * diffuseColor.rgb * 2.2;
+  #endif
+}
+#endif
+`;
+const FGLASS = /* glsl */`
+#ifdef GLASS
+  { vec3 sp = totalSpecular; float f = clamp( max( sp.r, max( sp.g, sp.b ) ), 0.0, 1.0 ); outgoingLight = sp + totalDiffuse * 0.06 + totalEmissiveRadiance; diffuseColor.a = clamp( 0.10 + f * 0.5, 0.0, 1.0 ); }
+#endif
+`;
+
+export function createMaterials(ctx) {
+  const { renderer, q, assets } = ctx, NF = q.phone ? 4 : 10, NS = q.phone ? 0 : 4;
+  const G = { uTime: { value: 0 }, uCapA: { value: v4(NCAP) }, uCapB: { value: v4(NCAP) } };
+  const pmrem = new THREE.PMREMGenerator(renderer), empty = new THREE.Scene(); empty.background = new THREE.Color(0x000000);
+  const ENVSIZE = q.phone ? 64 : 128, blackEnv = pmrem.fromScene(empty, 0, 0.1, 10, { size: ENVSIZE });
+  const zero = { uBoxMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uBoxMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: new THREE.Vector3(1, 1, 1) } };
+  const warned = new Set(), sets = new Set(), black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
+
+  /** adds our shader code to a MeshStandardMaterial. mode: lm | vl | dyn | plain */
+  function patch(m, mode, uniforms, { defs = {}, patch: p = null, key = '' } = {}) {
+    const D = { ...(mode === 'lm' ? { BAKE_LM: 1 } : mode === 'vl' ? { BAKE_VL: 1 } : mode === 'dyn' ? { DYN: 1 } : {}), ...defs }; Object.assign(m.defines ??= {}, D);
+    const U = { uTime: G.uTime, uCapA: G.uCapA, uCapB: G.uCapB, ...zero, ...uniforms, ...(p?.uniforms ?? {}) }; m.userData.u = U;
+    const pk = p ? hash([p.vpars, p.vbegin, p.fpars, p.fcolor, p.frough, p.fnormal, p.femissive, p.fout].join('|')) : 0;
+    m.customProgramCacheKey = () => `m${mode}|${JSON.stringify(D)}|${pk}|${key}|${NF}${NS}`;
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, U); const nf = (x) => x.replace(/\bNF\b/g, NF).replace(/\bNS\b/g, NS);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}\n${p?.vpars ?? ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p?.vbegin ?? ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${VEND}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${nf(FPARS)}\n${p?.fpars ?? ''}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${FCOLOR}\n${p?.fcolor ?? ''}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${FROUGH}\n${p?.frough ?? ''}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FNORMAL}\n${p?.fnormal ?? ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p?.femissive ?? ''}`)
+        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n#include <opaque_fragment>`);
+    };
+    return m;
+  }
+
+  /** puts a texture set on a material as soon as it is loaded; the material is only shown after places.load() / actor.load() waited for `ready` */
+  async function dress(m, name, d) {
+    const jobs = []; if (!(await assets.has(name))) { if (!d.color && !warned.has(name)) { warned.add(name); console.warn(`no texture set "${name}"`); m.color.set('#5a554c'); } return m; }
+    const put = (k, f) => jobs.push(assets.tex(`${name}_${k}`, { srgb: k === 'a', repeat: d.repeat !== false }).then(f, () => {}));
+    put('a', (t) => { m.map = t; }); put('n', (t) => { m.normalMap = t; }); put('r', (t) => { m.roughnessMap = t; m.roughness = d.roughK ?? 1; m.metalness = 1; m.defines.ORM = 1; });
+    await Promise.all(jobs); if (d.normalK) m.normalScale.set(d.normalK, d.normalK); m.needsUpdate = true; return m;
+  }
+
+  const base = (d) => { const m = new THREE.MeshStandardMaterial({ color: d.color && !d.tex ? d.color : '#ffffff', roughness: d.rough ?? 0.8, metalness: d.metal ?? 0, envMap: blackEnv.texture }); if (d.side === 2) m.side = THREE.DoubleSide; if (d.alpha) { m.alphaTest = d.alpha; m.alphaToCoverage = true; m.forceSinglePass = true; } return m; };
+
+  /** material of a baked room */
+  async function env(place, full) {
+    const lm = full.endsWith('@lm'), name = full.replace('@lm', ''), key = full; if (place.mats.has(key)) return place.mats.get(key);
+    const [top, under] = name.split('+'), d = DEF[top] ?? {}, mode = lm ? 'lm' : 'vl'; let m;
+    if (d.kind === 'window') m = windowGlow(place); else if (d.kind === 'shaft') m = shaft(place);
+    else {
+      m = base(d); const defs = { ...(place.box ? { BOXENV: 1 } : {}) }, U = { ...place.u }, P = { uniforms: {}, femissive: '' };
+      if (d.glowNear) defs.WAXGLOW = 1;
+      if (d.kind === 'glass') { defs.GLASS = 1; m.transparent = true; m.premultipliedAlpha = true; m.depthWrite = false; m.roughness = 0.06; m.color.set('#0a0d10'); m.side = THREE.DoubleSide; m.forceSinglePass = true; }
+      if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
+      if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
+      if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }
+      patch(m, mode, U, { defs, patch: P.femissive ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
+    }
+    m.envMap = place.env ?? blackEnv.texture; place.mats.set(key, m); return m;
+  }
+
+  const windowGlow = (place) => new THREE.ShaderMaterial({ // lit window: curtain folds, lamp behind, and (when asked) somebody standing there
+    uniforms: { uGc: place.u.uGc, uTime: G.uTime, uFig: place.fig }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
+    fragmentShader: `varying vec2 vU; varying vec3 vW; uniform vec3 uGc[6]; uniform float uTime, uFig; float h(float n){return fract(sin(n*91.7)*4373.1);}
+      void main(){ float id=floor(vW.x/2.+.5)+floor(vW.y/5.)*17.; float r=h(id); vec2 u=vU; float side=abs(u.x-.5)*2.; float open=mix(.35,.8,h(id+3.));
+        float fold=.5+.5*sin(u.x*70.+sin(u.y*5.+id)*1.5+r*9.); float cur=smoothstep(open-.05,open+.05,side+.10*(1.-u.y)); vec3 room=mix(vec3(1.,.62,.28),vec3(1.,.80,.52),exp(-6.*length(u-vec2(.3+.4*r,.62))))*(.55+.75*exp(-3.*length(u-vec2(.3+.4*r,.70))));
+        vec3 c=mix(room,vec3(1.,.50,.20)*(.30+.35*fold)*(.5+.6*u.y),cur); c*=.75+.35*h(id+7.);
+        vec2 p=vec2((u.x-.5-(r-.5)*.25)*1.1,u.y*2.3); float head=length((p-vec2(0.,1.62))*vec2(1.,.82))-.105, body=max(abs(p.x)-.23*smoothstep(1.55,1.30,p.y)-.02,p.y-1.52); float f=min(head,body); c*=mix(1.,.03,uFig*smoothstep(.02,-.02,f)); gl_FragColor=vec4(c*uGc[1]*.9,1.); }` });
+  const shaft = (place) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uGc: place.u.uGc, uTime: G.uTime },
+    vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
+    fragmentShader: `varying vec2 vU; varying vec3 vW; uniform vec3 uGc[6]; uniform float uTime; float n(vec3 p){ return .5+.5*sin(p.x*7.+sin(p.y*5.+uTime*.21)+sin(p.z*6.-uTime*.17)); } void main(){ float e=smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x)*smoothstep(1.,.15,vU.y); gl_FragColor=vec4(uGc[1]*e*(.05+.05*n(vW*2.)),1.); }` });
+
+  /** light set for one moving object */
+  function lightSet(object, { h = 1.2, wrap = 0 } = {}) {
+    const s = { object, h, on: true, u: { uCube: { value: c3(6) }, uKp: { value: v4(3) }, uKc: { value: c3(3) }, uWrap: { value: wrap }, uEnvK: { value: new THREE.Vector3(1, 1, 1) } }, env: null, mats: [], p: new THREE.Vector3() }; sets.add(s); s.dispose = () => sets.delete(s); return s;
+  }
+  /** material of a moving object. what = texture set name, or {map, normalMap, ormMap, color, roughness, metalness} */
+  function actor(what, set, { patch: p = null, side, wrap, alpha, transparent, key = '' } = {}) {
+    const d = typeof what === 'string' ? DEF[what] ?? {} : {}, m = base({ ...d, alpha: alpha ?? d.alpha }); if (side) m.side = side; if (transparent) m.transparent = true;
+    const U = set ? { ...set.u } : {}; if (wrap != null) U.uWrap = { value: wrap }; let pp = p;
+    if (d.glow && !p) pp = { fpars: `const vec3 kGlow = vec3(${d.glow.map((x) => (x * (d.glowK ?? 1)).toFixed(3))});`, femissive: 'totalEmissiveRadiance += kGlow;' };
+    if (typeof what === 'object') { if (what.map) m.map = what.map; if (what.normalMap) m.normalMap = what.normalMap; if (what.ormMap) { m.roughnessMap = what.ormMap; m.defines = { ...m.defines, ORM: 1 }; m.metalness = 1; m.roughness = 1; } if (what.color) m.color.set(what.color); if (what.roughness != null) m.roughness = what.roughness; if (what.metalness != null) m.metalness = what.metalness; }
+    patch(m, set ? 'dyn' : 'plain', U, { patch: pp, key }); m.name = typeof what === 'string' ? what : 'actor'; m.userData.ready = typeof what === 'string' ? dress(m, d.tex ?? what, d) : Promise.resolve(m); set?.mats.push(m); return m;
+  }
+
+  function hash(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+  const caps = Array.from({ length: NCAP }, () => null);
+  /** moving figures throw soft shadows from every candle: capsule i from a to b (world), radius r; core < 1 makes the middle darker */
+  const capsule = (i, a, b, r, core = 0.7) => { G.uCapA.value[i].set(a.x, a.y, a.z, r); G.uCapB.value[i].set(b.x, b.y, b.z, core); caps[i] = 1; };
+  const noCapsule = (i) => { G.uCapA.value[i].w = 0; };
+  return { env, actor, lightSet, patch, capsule, noCapsule, sets, G, NF, NS, DEF, pmrem, blackEnv, ENVSIZE, black, base, dress, update(t) { G.uTime.value = t; } };
+}
