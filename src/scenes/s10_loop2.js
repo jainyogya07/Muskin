@@ -12,6 +12,6 @@ export default {
     const lb = paper(ctx, 0.105, 0.062, label('Umar 7'), { curl: 0.006, seed: 4 }); s.keep(lb); lb.mesh.position.copy(pl.eye).add(v3(0.1, 0.1, -0.5)); ctx.audio?.play?.('paper'); await look(ctx, s, lb, { sec: 2.6, dist: 0.24, back: false }); (ctx.flags.notes ||= []).push?.({ title: 'Jar ka label', body: 'Umar 7', hand: 'muskin' }); await s.say('s10_02'); await R.stand(); await s.wait(0.3); await R.owner('s10_03');
     // the yard, and the axe in the stump
     s.goal('Khidki se dekho.', { quiet: true }); await s.until(() => pl.pos.z > -2.5 && s.isLooking([-5.37, 0, 1.6], 40), 40); pl.lock('look'); await pl.turnTo(v3(-6.3, -8, 1.0), 0.9); pl.fovAdd = -16; R.night.flash(1.1); await s.wait(1.9); R.night.flash(0.9); await s.say('s10_04'); pl.fovAdd = 0; pl.lock('none'); s.goal('Yard se axe lao. Uski nazar mein mat aana.'); s.keep(() => { pl.fovAdd = 0; });
-    await s.use(D.node, 'Darwaza', { r: 2.0, ang: 34, when: () => pl.pos.x > -4.4 }); await D.open(R); await s.until(() => pl.pos.x > -1.7); s.keep(() => { D.set(false); }); return 's11';
+    await s.use(D.node, 'Darwaza', { r: 2.0, ang: 34, when: () => pl.pos.x > -4.4 }); await D.open(R); await s.until(() => pl.pos.x > -1.7); s.keep(() => { D.set(false); }); return 's10b';
   },
 };
