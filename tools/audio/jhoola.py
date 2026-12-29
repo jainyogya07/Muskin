@@ -76,6 +76,12 @@ def _(r, i): d = 1.0; return mix((sweep(noise(d, r, -2, 60, 6000), [(0, 200), (.
 def _(r, i): return mix((boom(r, 34, .7), 0, 0), (big(r, 1.2, .8, .008).hit(2), 0, -5), (splash(.8, r, 1.0), .01, -6), (scatter(.8, env([(0, 300), (.8, 6)], .8), "gravel", r, 1.6), .01, -9), (clank(r).hit(.6), .08, -10))
 
 
+@sound("stone_grind", 1, level=-20, near=2.5, far=30)
+def _(r, i):  # one block pushes up under the other: sand between them, the weight under it
+    d = 1.5; e = np.interp(T(d), [0, .08, 1.15, 1.35, d], [0, 1, .8, .1, 0]); w = .6 + .4 * wander(d, r, 9)
+    return mix((noise(d, r, -4, 35, 420) * e * w, 0, 0), (scatter(d, env([(0, 40), (.1, 520), (1.1, 420), (d, 5)], d), "gravel", r, 1.1), 0, -7), (bp(noise(d, r, 0, 300, 5000), 900, 2600) * e * w ** 2, 0, -13), (boom(r, 42, .3), 1.22, -5))
+
+
 @sound("hedge_move", 3, level=-22, near=3, far=40)
 def _(r, i):
     d = 1.7; a = env([(0, 0), (.15, 1), (1.1, .7), (d, 0)], d); return mix((rustle(d, a * 1.0, r, "wool"), 0, -3), (shaped(d, r, [(80, -26), (400, -14), (1800, -2), (5200, 0), (11000, -12)]) * a * (.55 + .45 * wander(d, r, 22)), 0, 0), (noise(d, r, -4, 30, 180) * a, 0, -3), (creak(d, 20 + 40 * a, body("floorboard", r), r, .5), 0, -13), (squelch(d, r, .8, 150, 1200), .05, -11))

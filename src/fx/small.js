@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, rand } from '../core/space.js';
 const NS = 130, ND = 150, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3();
-const KIND = { wood: [[0.30, 0.17, 0.08], 0.034, 0.006], gold: [[0.50, 0.32, 0.12], 0.020, 0.009], canvas: [[0.20, 0.15, 0.10], 0.020, 0.012], glass: [[0.75, 0.85, 0.85], 0.03, 0.02], plaster: [[0.5, 0.47, 0.4], 0.02, 0.018], salt: [[0.95, 0.95, 0.95], 0.007, 0.007], flower: [[0.7, 0.2, 0.25], 0.03, 0.03] };
+const KIND = { wood: [[0.30, 0.17, 0.08], 0.034, 0.006], gold: [[0.50, 0.32, 0.12], 0.020, 0.009], canvas: [[0.20, 0.15, 0.10], 0.020, 0.012], glass: [[0.75, 0.85, 0.85], 0.03, 0.02], plaster: [[0.5, 0.47, 0.4], 0.02, 0.018], salt: [[0.95, 0.95, 0.95], 0.007, 0.007], flower: [[0.7, 0.2, 0.25], 0.03, 0.03], leaf: [[0.055, 0.085, 0.030], 0.030, 0.022], mud: [[0.060, 0.042, 0.028], 0.040, 0.036] };
 
 export function createSmall(ctx) {
   const { mats, scene, world } = ctx, holder = new THREE.Object3D(); scene.add(holder); const set = mats.lightSet(holder, { h: 0.2, wrap: 0.4 });

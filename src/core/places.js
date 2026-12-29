@@ -30,7 +30,7 @@ export function createPlaces(ctx) {
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
-    const P = { name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+    const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     P.node = (n) => g.nodes.get(n) ?? null;
     P.u = { uLp: { value: arr4(NF) }, uLd: { value: arr4(NF) }, uLg: { value: arr4(NF) }, uLh: { value: arr4(NF) }, uLc: { value: arr3(NF) }, uGc: { value: arr3(6) }, tLm0: { value: mats.black }, tLm1: { value: mats.black },
@@ -117,7 +117,7 @@ export function createPlaces(ctx) {
   function lightSet(s, dt) {
     if (s.fix) { s.fix(s.u, dt); return; } s.object.getWorldPosition(s.p); s.p.y += s.h; const P = placeAt(s.p) ?? s.place; if (!P) return; if (P !== s.place) { s.place = P; s.slot = new Int16Array(3).fill(-1); s.w = new Float32Array(3); s.fresh = true; if (P.env) for (const m of s.mats) m.envMap = P.env; }
     s.u.uEnvK.value.copy(P.envK); B.fill(0);
-    if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > 9) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else B.fill(0.004); }
+    if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > P.reach2) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else B.fill(0.004); }
     else for (let k = 0; k < 36; k++) B[k] = P.used[k % 6] ? 0.012 : 0;
     const L = P.lights, n = L.length; let a = -1, b = -1, c = -1; // three strongest lamps here
     for (let i = 0; i < n; i++) { const l = L[i]; dir.subVectors(l.pos, s.p); const d2 = Math.max(dir.lengthSq(), 0.09); dir.multiplyScalar(1 / Math.sqrt(d2)); l.e = l.k / d2 * Math.max(l.point, -dir.dot(l.dir)) * P.level[l.g] * P.flick[l.g]; l.s3 = l.e * (s.slot[0] === i || s.slot[1] === i || s.slot[2] === i ? 1.35 : 1); if (l.s3 <= 0) continue; if (a < 0 || l.s3 > L[a].s3) { c = b; b = a; a = i; } else if (b < 0 || l.s3 > L[b].s3) { c = b; b = i; } else if (c < 0 || l.s3 > L[c].s3) c = i; }

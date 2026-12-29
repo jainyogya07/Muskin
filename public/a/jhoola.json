@@ -18,6 +18,7 @@
  "pram_squeak": {"f": "pram_squeak.mp3", "n": 4, "v": 0.234, "near": 1.5, "far": 26, "cat": "sfx"},
  "rain_brolly": {"f": "rain_brolly.mp3", "loop": true, "v": 0.527, "near": 1, "far": 10, "cat": "amb"},
  "roof_tear": {"f": "roof_tear.mp3", "v": 1.326, "near": 1.5, "far": 50, "cat": "scare"},
+ "stone_grind": {"f": "stone_grind.mp3", "v": 0.53, "near": 2.5, "far": 30, "cat": "sfx"},
  "tiny_grip": {"f": "tiny_grip.mp3", "v": 0.579, "near": 0.6, "far": 8, "cat": "scare"},
  "windshield": {"f": "windshield.mp3", "v": 1.79, "near": 1.5, "far": 50, "cat": "scare"}
 }
