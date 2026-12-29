@@ -4,7 +4,7 @@ import { BASE } from './assets.js';
 import { clamp, lerp, smooth, damp } from './space.js';
 import { Vector3 } from 'three';
 
-const FAM = ['house', 'outside', 'framehead', 'fight', 'score', 'voices'];
+const FAM = ['house', 'outside', 'framehead', 'fight', 'score', 'voices', 'tele'];
 const ROOMS = { hall: [1.7, 0.34, 0.020, 5200], bedroom: [0.45, 0.16, 0.006, 3800], corridor: [0.5, 0.24, 0.005, 2600], stairs: [2.4, 0.42, 0.03, 4200], out: [0.5, 0.05, 0.05, 2400], car: [0.12, 0.14, 0.002, 2400], none: [0.1, 0, 0.002, 4000] };
 const MUTE = { length: 0, stop() {}, vol() {}, rate() {}, level: () => 0, done: Promise.resolve(), playing: false };
 const STEP = { marble: 'st_marble', carpet: 'st_carpet', wood: 'st_wood', stone: 'st_stone', dirt: 'st_dirt', grass: 'st_grass', gravel: 'st_gravel' };
@@ -69,7 +69,7 @@ export function createAudio(ctx) {
     man, load, play, room, bed, music, layer, heart, breath, bpm, get ready() { return on; }, get ac() { return ac; }, live, S, M, ids: () => Object.keys(M), has: (id) => !!M[id], buses: B,
     async init() { if (!AC) return; await man; if (!ac) { try { build(); } catch (e) { console.warn('no audio', e); return; } } await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]); if (S.want) { const w = S.want; S.want = null; load(w); } if (S.bedId) { const b = S.bedId; S.bedId = null; bed(b, 2); } },
     voice(id, { at, ...o } = {}) { const h = play(id, { at, bus: 'voice', vary: false, wet: at ? 0.7 : 0.05, ...o }); if (h.length) S.talk = Math.max(S.talk, h.length + 0.15); return h; },
-    step(mat, { at, run = false, soft = false, who, v = 1 } = {}) { const id = who === 'framehead' ? 'fh_step' : who === 'guest' ? 'gu_step' : STEP[mat] ?? 'st_marble'; play(id, { at: who && who !== 'muskin' ? at.clone?.() ?? at : null, v: v * (soft ? 0.28 : run ? 1.25 : 0.7), rate: run ? 1.05 : 1, wet: 0.35 }); },
+    step(mat, { at, run = false, soft = false, who, v = 1 } = {}) { const id = who === 'framehead' ? 'fh_step' : who === 'furnace' ? 'fu_step' : who === 'guest' ? 'gu_step' : STEP[mat] ?? 'st_marble'; play(id, { at: who && who !== 'muskin' ? at.clone?.() ?? at : null, v: v * (soft ? 0.28 : run ? 1.25 : 0.7), rate: run ? 1.05 : 1, wet: 0.35 }); },
     /** jumpscare: loud, dry, on its own bus; then the house holds its breath */
     scare(id, { v = 1, quiet = 1.2, at } = {}) { S.scare = quiet + 0.3; const h = play(id, { bus: 'scare', v, vary: false, at }); return h; },
     hush(sec = 3, fade = 0.4) { S.hush = sec; S.hushF = fade; }, muffle(k) { S.muffle = k; }, duck(sec = 1) { S.duck = Math.max(S.duck, sec); }, shush(cat) { for (const h of [...live]) if (h.cat === cat) h.stop(0.1); },

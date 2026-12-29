@@ -49,7 +49,7 @@ def face(i, tex, eyes):
     parts.append(out(skin, i, 0.)); 
     if len(teeth.Q): parts.append(out(teeth, 14, 0.))
     for nme in ("eyeL", "eyeR"):
-        m = eye.pick(nme); m = H.decimate(m, 240) if m.tris > 260 else m; V, F, N, U, *_ = out(m, 15, 1.); u = m.UV.copy(); U = cell(np.c_[u[:, 0], u[:, 1]], 15); parts.append((V, F, N, U, (V - h.J[nme]) , np.zeros_like(V), np.zeros_like(V), np.ones(len(V))))
+        m = eye.pick(nme); m = H.decimate(m, 240) if m.tris > 260 else m; V, F, N, U, *_ = out(m, 15, 1.); mid = (V.min(0) + V.max(0)) / 2; F, N = (F[:, ::-1], -N) if ((V - mid) * N).sum(1).mean() < 0 else (F, N); u = m.UV.copy(); U = cell(np.c_[u[:, 0], u[:, 1]], 15); parts.append((V, F, N, U, (V - h.J[nme]) , np.zeros_like(V), np.zeros_like(V), np.ones(len(V))))
     R_ = rnd(seed); sc = k * 1.2 / s; M = H.rot((R_.uniform(-9, 9), R_.uniform(-17, 17), np.clip(-x * 70, -16, 16) + R_.uniform(-7, 7))) * sc; o = np.array([x * .97, .004 + .026 * (i % 3) + (.034 if i == 6 else 0) - .02 * (abs(x) > .2), z * .98 + .012]); O = []
     for V, F, N, U, J_, B_, S_, fl in parts: O.append(((V - e - [0, -.02, -.035]) @ M.T + o, F, N @ (M / sc).T, U, J_ @ M.T, B_ @ M.T, S_ @ M.T, np.stack([np.full(len(V), i / 16), fl], 1)))
     print("face", i, sum(len(q[1]) for q in O), flush=True); return O, (a, n, r) if tex else None

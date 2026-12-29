@@ -1,247 +1,84 @@
 {
-"s01_01": {
-"who": "RADIO",
-"t": "...aur ab raat ke do baj ke pandrah minute hue hain. Jo jaag rahe hain, unke liye ek gaana. Jo so rahe hain..."
-},
-"s01_02": {
-"who": "RADIO",
-"t": "...wo so hi rahen."
-},
-"s01_03": {
-"who": "MUSKIN",
-"t": "Do pandrah? Bhai, abhi to baara bhi nahi baje."
-},
-"s01_04": {
-"who": "MUSKIN",
-"t": "Haan Maa, bas do ghante. Baarish bahut hai."
-},
-"s01_05": {
-"who": "MAA",
-"t": "Sun raha hai na? Bas saans leta reh.",
-"fx": "phone, breaking up"
-},
-"s01_06": {
-"who": "MUSKIN",
-"t": "...Maa, main gaadi chala raha hoon. Saans apne aap aa rahi hai."
-},
-"s01_07": {
-"who": "MAA",
-"t": "Himmat mat haarna, beta. Hum yahin hain.",
-"fx": "phone"
-},
-"s01_08": {
-"who": "MUSKIN",
-"t": "Nahi. Nahi nahi nahi."
-},
-"s01_09": {
-"who": "MUSKIN",
-"t": "...Theek hai. Haan."
-},
-"s02_01": {
-"who": "MUSKIN",
-"t": "Koi hai? Gaadi kharab ho gayi hai!",
-"fx": "shout, porch"
-},
-"s02_02": {
-"who": "MUSKIN",
-"t": "Main andar aa raha hoon! Chor nahi hoon. Bas bheega hua hoon.",
-"fx": "shout, hall"
-},
-"s02_03": {
-"who": "MUSKIN",
-"t": "Paanch sau. Ek raat ka kaafi hona chahiye."
-},
-"s02_04": {
-"who": "CARD",
-"t": "Shukriya. Ab aap mehmaan hain.",
-"silent": true
-},
-"s03_01": {
-"who": "MAA",
-"t": "Uth.",
-"fx": "whisper at the ear"
-},
-"s04_01": {
-"who": "MUSKIN",
-"t": "Chhe baje itna andhera? Suraj ne bhi chhutti le li."
-},
-"s04_02": {
-"who": "MUSKIN",
-"t": "Namak. Poora namak. Ye kal tak biscuit tha."
-},
-"s05_01": {
-"who": "MUSKIN",
-"t": "Owner log ghoomne gaye hain. Aur ticket yahan bhool gaye. Rich people."
-},
-"s05_02": {
-"who": "AWAAZ",
-"t": "Muskin?",
-"fx": "sweet, from upstairs"
-},
-"s05_03": {
-"who": "AWAAZ",
-"t": "Muskin?",
-"fx": "sweet, a little closer"
-},
-"s05_04": {
-"who": "OWNER",
-"t": "Neend achhi aayi?",
-"fx": "intercom"
-},
-"s05_05": {
-"who": "MUSKIN",
-"t": "Aap... owner hain? Sorry, main bina pooche ruk gaya. Paise plate mein rakhe the."
-},
-"s05_06": {
-"who": "OWNER",
-"t": "Bhookh lagi hogi. Kitchen upar hai.",
-"fx": "intercom"
-},
-"s05_07": {
-"who": "MUSKIN",
-"t": "Haan, ji. Wo upar se koi mera naam le raha tha."
-},
-"s05_08": {
-"who": "OWNER",
-"t": "Upar to koi nahi hai.",
-"fx": "intercom"
-},
-"s06_01": {
-"who": "MUSKIN",
-"t": "...Aap pehle jaaiye.",
-"fx": "whisper, frozen"
-},
-"s10_01": {
-"who": "MUSKIN",
-"t": "Sapna tha. Sapna tha. Sap..."
-},
-"s10_02": {
-"who": "MUSKIN",
-"t": "Mujhe bahar jaana hai. Abhi."
-},
-"s10_03": {
-"who": "OWNER",
-"t": "Front door ab nahi khulega. Baarish tez hai. Aap bheeg jaayenge.",
-"fx": "intercom"
-},
-"s10_04": {
-"who": "MUSKIN",
-"t": "Bheegna chalega.",
-"fx": "low"
-},
-"s11_01": {
-"who": "FRAMEHEAD",
-"t": "Jagah.",
-"fx": "13 voices"
-},
-"s11_02": {
-"who": "FRAMEHEAD",
-"t": "Khaali.",
-"fx": "13 voices"
-},
-"s11_03": {
-"who": "FRAMEHEAD",
-"t": "Hai.",
-"fx": "13 voices"
-},
-"s11_04": {
-"who": "BACHCHE",
-"t": "Shhh. Wo aankh se nahi, tasveer se dekhta hai.",
-"fx": "whisper, inside the wall"
-},
-"s11_05": {
-"who": "BACHCHE",
-"t": "Teen hain. Ek jaagta hai to do sote hain. Ek saath kabhi nahi aate.",
-"fx": "whisper, inside the wall"
-},
-"s11_06": {
-"who": "MUSKIN",
-"t": "Aur agar aa gaye to?",
-"fx": "whisper"
-},
-"s13_01": {
-"who": "MEHMAAN",
-"t": "Baith jao. Bahut thake hue ho. Baith jao."
-},
-"s13_02": {
-"who": "MUSKIN",
-"t": "Aap... pehle... aap baitho!",
-"fx": "effort"
-},
-"s13_03": {
-"who": "MEHMAAN",
-"t": "Baith jao."
-},
-"s13_04": {
-"who": "MEHMAAN",
-"t": "Kursi khaali hai."
-},
-"s13_05": {
-"who": "MEHMAAN",
-"t": "Bas do minute. Phir hamesha."
-},
-"s14_01": {
-"who": "BACHCHE",
-"t": "Upar mat ja.",
-"fx": "inside the wall"
-},
-"s14_02": {
-"who": "MUSKIN",
-"t": "Kyun?",
-"fx": "whisper"
-},
-"s14_03": {
-"who": "BACHCHE",
-"t": "Kyunki tu jaayega.",
-"fx": "inside the wall"
-},
-"s22_01": {
-"who": "OWNER",
-"t": "Kahan ja rahe hain, mehmaan?",
-"fx": "intercom"
-},
-"s22_02": {
-"who": "MUSKIN",
-"t": "Aapka hallway saaf karne."
-},
-"s26_01": {
-"who": "MUSKIN10",
-"t": "Bhaiya, meri ball andar reh gayi. Nikaal doge?"
-},
-"s26_02": {
-"who": "MUSKIN30",
-"t": "Meri beti ne aaj pehla kadam rakha. Dekhoge?"
-},
-"s26_03": {
-"who": "MUSKIN70",
-"t": "Ruk."
-},
-"s26_04": {
-"who": "MUSKIN",
-"t": "Tum log asli nahi ho."
-},
-"s26_05": {
-"who": "MUSKIN70",
-"t": "Abhi nahi hain. Mujhe toh jeene de."
-},
-"s26_06": {
-"who": "FRAMEHEAD",
-"t": "Jagah do.",
-"fx": "13 voices"
-},
-"s26_07": {
-"who": "FRAMEHEAD",
-"t": "Tumhara frame taiyaar hai.",
-"fx": "13 voices, bark"
-},
-"s27_01": {
-"who": "OWNER",
-"t": "Sab jhooth tha. Dil pe mat lijiye.",
-"fx": "intercom"
-},
-"s27_02": {
-"who": "BOODHA",
-"t": "Jhooth nahi. Adhoora.",
-"fx": "from the balcony"
-}
+ "s01_01": {"who": "RADIO", "t": "...aur ab raat ke do baj ke pandrah minute hue hain. Jo jaag rahe hain, unke liye ek gaana. Jo so rahe hain..."},
+ "s01_02": {"who": "RADIO", "t": "...wo so hi rahen."},
+ "s01_03": {"who": "MUSKIN", "t": "Do pandrah? Bhai, abhi to baara bhi nahi baje."},
+ "s01_04": {"who": "MUSKIN", "t": "Haan Maa, bas do ghante. Baarish bahut hai."},
+ "s01_05": {"who": "MAA", "t": "Sun raha hai na? Bas saans leta reh.", "fx": "phone, breaking up"},
+ "s01_06": {"who": "MUSKIN", "t": "...Maa, main gaadi chala raha hoon. Saans apne aap aa rahi hai."},
+ "s01_07": {"who": "MAA", "t": "Himmat mat haarna, beta. Hum yahin hain.", "fx": "phone"},
+ "s01_08": {"who": "MUSKIN", "t": "Nahi. Nahi nahi nahi."},
+ "s01_09": {"who": "MUSKIN", "t": "...Theek hai. Haan."},
+ "s02_01": {"who": "MUSKIN", "t": "Koi hai? Gaadi kharab ho gayi hai!", "fx": "shout, porch"},
+ "s02_02": {"who": "MUSKIN", "t": "Main andar aa raha hoon! Chor nahi hoon. Bas bheega hua hoon.", "fx": "shout, hall"},
+ "s02_03": {"who": "MUSKIN", "t": "Paanch sau. Ek raat ka kaafi hona chahiye."},
+ "s02_04": {"who": "CARD", "t": "Shukriya. Ab aap mehmaan hain.", "silent": true},
+ "s02_10": {"who": "MUSKIN", "t": "Khud khul gaya. Automatic hoga. Ameer log."},
+ "s02_11": {"who": "MUSKIN", "t": "Baap re. Ye ghar hai ya hotel?"},
+ "s02_12": {"who": "MUSKIN", "t": "Bas do minute. Phir uth jaunga."},
+ "s02_13": {"who": "RADIO", "t": "Highway do baje tak band hai. Jo jahan hai, wahin rahe."},
+ "s02_14": {"who": "MUSKIN", "t": "Ye toh yahi hallway hai. CCTV bhi hai. Achha hai. Safe hai."},
+ "s02_15": {"who": "MUSKIN", "t": "Itna hi aata hai. Maa ne sikhaya tha."},
+ "s02_16": {"who": "MUSKIN", "t": "Chai garam hai. Kisi ne abhi banayi hai."},
+ "s02_17": {"who": "MUSKIN", "t": "Kal subah gaadi theek karwaunga. Phir seedha ghar."},
+ "s02_18": {"who": "MUSKIN", "t": "Paint abhi tak geela hai."},
+ "s02_19": {"who": "MUSKIN", "t": "Samajh gaya. Sone ka time ho gaya."},
+ "s02_20": {"who": "MUSKIN", "t": "Maine toh naam bataya hi nahi."},
+ "s03_01": {"who": "MAA", "t": "Uth.", "fx": "whisper at the ear"},
+ "s04_01": {"who": "MUSKIN", "t": "Chhe baje itna andhera? Suraj ne bhi chhutti le li."},
+ "s04_02": {"who": "MUSKIN", "t": "Namak. Poora namak. Ye kal tak biscuit tha."},
+ "s05_01": {"who": "MUSKIN", "t": "Owner log ghoomne gaye hain. Aur ticket yahan bhool gaye. Rich people."},
+ "s05_02": {"who": "AWAAZ", "t": "Muskin?", "fx": "sweet, from upstairs"},
+ "s05_03": {"who": "AWAAZ", "t": "Muskin?", "fx": "sweet, a little closer"},
+ "s05_04": {"who": "OWNER", "t": "Neend achhi aayi?", "fx": "intercom"},
+ "s05_05": {"who": "MUSKIN", "t": "Aap... owner hain? Sorry, main bina pooche ruk gaya. Paise plate mein rakhe the."},
+ "s05_06": {"who": "OWNER", "t": "Bhookh lagi hogi. Kitchen upar hai.", "fx": "intercom"},
+ "s05_07": {"who": "MUSKIN", "t": "Haan, ji. Wo upar se koi mera naam le raha tha."},
+ "s05_08": {"who": "OWNER", "t": "Upar to koi nahi hai.", "fx": "intercom"},
+ "s06_01": {"who": "MUSKIN", "t": "...Aap pehle jaaiye.", "fx": "whisper, frozen"},
+ "s10_01": {"who": "MUSKIN", "t": "Sapna tha. Sapna tha. Sap..."},
+ "s10_02": {"who": "MUSKIN", "t": "Mujhe bahar jaana hai. Abhi."},
+ "s10_03": {"who": "OWNER", "t": "Front door ab nahi khulega. Baarish tez hai. Aap bheeg jaayenge.", "fx": "intercom"},
+ "s10_04": {"who": "MUSKIN", "t": "Bheegna chalega.", "fx": "low"},
+ "s10_05": {"who": "OWNER", "t": "Kisi ne TV khula chhod diya hai. Band kar dijiye. Bijli ka bill mehmaan bharte hain."},
+ "s10_06": {"who": "MUSKIN", "t": "Kal tak ye kamra sundar tha."},
+ "s10_07": {"who": "MUSKIN", "t": "Ruko. Ye toh... main hoon."},
+ "s10_08": {"who": "MUSKIN", "t": "Peeche kuch nahi hai. Peeche kuch nahi hai.", "fx": "whisper"},
+ "s10_09": {"who": "MUSKIN", "t": "...Kuch nahi hai.", "fx": "whisper"},
+ "s10_10": {"who": "MUSKIN", "t": "Khatam. Ho gaya khatam."},
+ "s10_11": {"who": "FRAMEHEAD", "t": "Muskin."},
+ "s10_12": {"who": "OWNER", "t": "Shukriya. Ab woh bhi TV nahi dekhega."},
+ "s11_01": {"who": "FRAMEHEAD", "t": "Jagah.", "fx": "13 voices"},
+ "s11_02": {"who": "FRAMEHEAD", "t": "Khaali.", "fx": "13 voices"},
+ "s11_03": {"who": "FRAMEHEAD", "t": "Hai.", "fx": "13 voices"},
+ "s11_04": {"who": "BACHCHE", "t": "Shhh. Wo aankh se nahi, tasveer se dekhta hai.", "fx": "whisper, inside the wall"},
+ "s11_05": {"who": "BACHCHE", "t": "Teen hain. Ek jaagta hai to do sote hain. Ek saath kabhi nahi aate.", "fx": "whisper, inside the wall"},
+ "s11_06": {"who": "MUSKIN", "t": "Aur agar aa gaye to?", "fx": "whisper"},
+ "s13_01": {"who": "MEHMAAN", "t": "Baith jao. Bahut thake hue ho. Baith jao."},
+ "s13_02": {"who": "MUSKIN", "t": "Aap... pehle... aap baitho!", "fx": "effort"},
+ "s13_03": {"who": "MEHMAAN", "t": "Baith jao."},
+ "s13_04": {"who": "MEHMAAN", "t": "Kursi khaali hai."},
+ "s13_05": {"who": "MEHMAAN", "t": "Bas do minute. Phir hamesha."},
+ "s14_01": {"who": "BACHCHE", "t": "Upar mat ja.", "fx": "inside the wall"},
+ "s14_02": {"who": "MUSKIN", "t": "Kyun?", "fx": "whisper"},
+ "s14_03": {"who": "BACHCHE", "t": "Kyunki tu jaayega.", "fx": "inside the wall"},
+ "s22_01": {"who": "OWNER", "t": "Kahan ja rahe hain, mehmaan?", "fx": "intercom"},
+ "s22_02": {"who": "MUSKIN", "t": "Aapka hallway saaf karne."},
+ "s26_01": {"who": "MUSKIN10", "t": "Bhaiya, meri ball andar reh gayi. Nikaal doge?"},
+ "s26_02": {"who": "MUSKIN30", "t": "Meri beti ne aaj pehla kadam rakha. Dekhoge?"},
+ "s26_03": {"who": "MUSKIN70", "t": "Ruk."},
+ "s26_04": {"who": "MUSKIN", "t": "Tum log asli nahi ho."},
+ "s26_05": {"who": "MUSKIN70", "t": "Abhi nahi hain. Mujhe toh jeene de."},
+ "s26_06": {"who": "FRAMEHEAD", "t": "Jagah do.", "fx": "13 voices"},
+ "s26_07": {"who": "FRAMEHEAD", "t": "Tumhara frame taiyaar hai.", "fx": "13 voices, bark"},
+ "s26_10": {"who": "OWNER", "t": "Ek minute. Boiler wale ne galat darwaza khol diya."},
+ "s26_11": {"who": "MUSKIN", "t": "Kaun sa boiler?"},
+ "s26_12": {"who": "BHATTI", "t": "Thand lag rahi hai."},
+ "s26_13": {"who": "MUSKIN", "t": "Aag mein khada hai. Aur thand lag rahi hai."},
+ "s26_14": {"who": "BHATTI", "t": "Lakdi do."},
+ "s26_15": {"who": "OWNER", "t": "Maaf kijiye. Aap apni ladai jaari rakhiye."},
+ "s27_01": {"who": "OWNER", "t": "Sab jhooth tha. Dil pe mat lijiye.", "fx": "intercom"},
+ "s27_02": {"who": "BOODHA", "t": "Jhooth nahi. Adhoora.", "fx": "from the balcony"},
+ "s27_10": {"who": "OWNER", "t": "Aap bahut achhe mehmaan hain, Muskin."},
+ "s27_11": {"who": "OWNER", "t": "Itne achhe, ki aapko jaane dena galat hoga."},
+ "s27_12": {"who": "AWAAZ", "t": "Muskin? Andar aa ja."}
 }

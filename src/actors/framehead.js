@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Rig, Gait, Skirt, POSES, EASE } from '../core/rig.js';
 import { clamp, damp, lerp, smooth, wrap, yawTo, rand } from '../core/space.js';
 import { PARS, EYES } from '../fx/paintglsl.js';
+import { hang, hold } from './walker.js';
 
 const NFACE = 13, WINKER = 5, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion();
 
@@ -24,8 +25,9 @@ export async function createFrameHead(ctx) {
     fh_paint: { uniforms: { uCoat, uEyes: { value: EYES }, tPaint2: { value: null } }, fpars: PARS + 'uniform vec4 uCoat;',
       fcolor: `{ vec2 g = vUv0 * vec2( 4.0, 5.0 ); vec2 id = floor( g ); float c = id.y * 4.0 + id.x; vec3 e = pEyes( g - id, c, uCoat.xy ); vec2 u = pCell( c, e.xy ); vec3 a = texture2D( map, u ).rgb; a = mix( a, texture2D( tPaint2, pCell( c, g - id ) ).rgb, uCoat.z ); diffuseColor.rgb = a * 1.25; }`, frough: 'metalnessFactor = 0.0;' },
   };
+  const close = (a, b) => `outgoingLight -= reflectedLight.directDiffuse * ${a} + reflectedLight.directSpecular * ${b};`; patches.fh_flesh.fout = '{ float l = dot( reflectedLight.directDiffuse, vec3( 0.33 ) ); outgoingLight -= reflectedLight.directDiffuse * ( 0.40 + 0.55 * l / ( l + 0.030 ) ) + reflectedLight.directSpecular * 0.75; }'; patches.coat = { fout: close('0.66', '0.88') }; patches.suit = { fout: close('0.66', '0.88') }; patches.linen = { fout: close('0.72', '0.85') }; patches.fh_paint.fout = close('0.60', '0.80'); patches.cart_gold = patches.trim_gold = { fout: close('0.35', '0.45') }; // he comes close: a torch in his face must not turn him white
   const meshes = []; holder.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  for (const m of meshes) { const n = m.material.name, old = m.material; m.material = mats.actor(n, set, { patch: patches[n] ?? null, key: n }); jobs.push(m.material.userData.ready); old.dispose(); m.castShadow = n !== 'linen'; m.receiveShadow = true; m.name = n; if (n === 'coat') { m.material.color.setRGB(2.9, 2.55, 2.3); jobs.push(m.material.userData.ready.then(() => { m.material.roughness = 0.72; })); } if (n === 'suit') m.material.color.setRGB(1.8, 1.8, 1.8); if (n === 'fh_flesh') m.material.normalScale.set(1.35, 1.35); }
+  for (const m of meshes) { const n = m.material.name, old = m.material; m.material = mats.actor(n, set, { patch: patches[n] ?? null, key: n }); jobs.push(m.material.userData.ready); old.dispose(); m.castShadow = n !== 'linen'; m.receiveShadow = true; m.name = n; if (n === 'coat') { m.material.color.setRGB(2.9, 2.55, 2.3); jobs.push(m.material.userData.ready.then(() => { m.material.roughness = 0.72; })); } if (n === 'suit') m.material.color.setRGB(1.1, 1.08, 1.05); if (n === 'fh_flesh') m.material.normalScale.set(1.35, 1.35); }
   await Promise.all(jobs); const p2 = await paint2; for (const m of meshes) if (m.name === 'fh_paint') { m.material.userData.u.tPaint2.value = p2 ?? m.material.map; }
   const rig = new Rig(holder), steps = [], gait = new Gait(rig, { floor: world.floor, width: 0.10, lift: 0.055, onStep: (j, f, sp) => fh.onStep?.(j, f, sp) }), skirt = new Skirt(rig); rig.home(POSES.fhStand);
 
@@ -70,11 +72,11 @@ export async function createFrameHead(ctx) {
   function sim(dt, player) {
     let sp = 0; if (fh.goal) { v.subVectors(fh.goal, fh.pos); v.y = 0; const d = v.length(); if (d < 0.05 + fh.want * dt) { fh.goal = null; fh.onArrive?.(); } else { const y = yawTo(fh.pos, fh.goal), dy = wrap(y - fh.yaw); fh.yaw = wrap(fh.yaw + clamp(dy, -fh.turn * dt, fh.turn * dt)); sp = fh.want * smooth(1.6, 0.4, Math.abs(dy)); } }
     else if (fh.face) { const dy = wrap(yawTo(fh.pos, fh.face) - fh.yaw); fh.yaw = wrap(fh.yaw + clamp(dy * 6, -fh.turn, fh.turn) * dt); }
-    fh.speed = damp(fh.speed, sp, sp > fh.speed ? 5 : 9, dt); if (fh.speed > 0.01) { fh.pos.x += Math.sin(fh.yaw) * fh.speed * dt; fh.pos.z -= Math.cos(fh.yaw) * fh.speed * dt; } if (fh.solid !== false) world.move(fh.pos, 0, 0, fh.radius, 2.6); fh.pos.y = world.floor(fh.pos.x, fh.pos.z, fh.pos.y).y;
+    fh.speed = damp(fh.speed, sp, sp > fh.speed ? 5 : 9, dt); if (fh.speed > 0.01) { fh.pos.x += Math.sin(fh.yaw) * fh.speed * dt; fh.pos.z -= Math.cos(fh.yaw) * fh.speed * dt; } if (!fh.hang) { if (fh.solid !== false) world.move(fh.pos, 0, 0, fh.radius, 2.6); fh.pos.y = world.floor(fh.pos.x, fh.pos.z, fh.pos.y).y; }
     // pose first (it is what the frame starts from), then the feet on top
     if (fh.clip) { const c = fh.clip; c.t += dt; if (rig.play(c.c, c.t)) { fh.pose = c.c[c.c.length - 1][1]; fh.clip = null; fh.bt = fh.bT = 1; c.done?.(); } }
     else { fh.bt = Math.min(fh.bt + dt, fh.bT); const k = EASE.inOut(fh.bT ? fh.bt / fh.bT : 1), wk = smooth(0.05, 0.5, fh.speed), base = fh.speed > 2.0 ? 'fhHunt' : fh.walkPose; if (k < 1) rig.blend(fh.from, fh.pose, k); else rig.pose(fh.pose); if (wk > 0 && fh.pose === 'fhStand') rig.pose(base, wk); else if (wk > 0 && fh.pose === 'fhHunt') rig.add(SWAY, wk * Math.sin(ctx.clock.t * 5)); }
-    gait.update(dt, fh.pos, fh.yaw); rig.breathe(1, 9, 1.3); if (fh.look && player) rig.look(player, LOOK, fh.lookK ?? 1); else rig.look(null); skirt.update(dt); rig.commit();
+    if (fh.hang) hang(rig, fh, dt); else gait.update(dt, fh.pos, fh.yaw); rig.breathe(1, 9, 1.3); if (fh.look && player) rig.look(player, LOOK, fh.lookK ?? 1); else rig.look(null); if (fh.hang) hold(rig, fh); skirt.update(dt); rig.commit();
   }
   const SWAY = { chest: { turn: 5 }, armL: { fwd: 8 }, armR: { fwd: -8 } };
   const LOOK = { head: 0.62, neck: 0.22, chest: 0.12, eyes: 0, max: 82 };

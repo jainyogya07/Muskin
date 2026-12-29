@@ -1,0 +1,58 @@
+// First night, the living room. The most beautiful room he has ever stood in: fire, crystal, a warm cup of tea. Nobody is there. Somebody has made the tea.
+import { dressLounge, LOUNGE_SOUNDS, at } from './loungekit.js';
+import { look } from './roomkit.js';
+import { createHearth } from '../fx/hearth.js';
+import { createSteam } from '../fx/steam.js';
+import { CARDS, TVL } from '../fx/tv.js';
+import { paper, dice } from '../fx/papers.js';
+import { v3, rad } from '../core/space.js';
+
+const GUESTS = [['R. Sinha', 'Bahut aaram mila.'], ['Neha aur Kabir', 'Chai kamaal ki thi.'], ['Dr. Farida', 'Neend achhi aayi.'], ['R. Sinha', 'Phir se aana pada.'], ['Imran', 'Do din aur ruk raha hoon.'], ['Neha', 'Kabir kahan hai?'], ['R. Sinha', '.'], ['Muskin', '2:15']];
+const book = (g, W, H) => { g.fillStyle = '#efe6d0'; g.fillRect(0, 0, W, H); const r = dice(9); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(120,90,50,${0.02 + r() * 0.03})`; g.fillRect(r() * W, r() * H, 2 + r() * 5, 1); } g.fillStyle = '#5b2a20'; g.textAlign = 'center'; g.font = `600 ${W * 0.062}px Georgia,serif`; g.fillText('Hamare Mehmaan', W / 2, H * 0.10); g.strokeStyle = '#a08a62'; g.lineWidth = 1.5; g.textAlign = 'left';
+  GUESTS.forEach(([n, t], i) => { const y = H * (0.20 + i * 0.094); g.beginPath(); g.moveTo(W * 0.07, y + H * 0.022); g.lineTo(W * 0.93, y + H * 0.022); g.stroke(); const me = i === GUESTS.length - 1; g.fillStyle = me ? '#7d1a1a' : '#26304f'; g.font = `italic ${W * (me ? 0.056 : 0.047)}px "Segoe Script","Bradley Hand",Georgia,cursive`; g.fillText(n, W * 0.09, y); g.fillText(t, W * 0.48, y); }); };
+
+export default {
+  id: 's02b', title: 'Baithak', places: ['hall_a', 'baithak_a'], show: ['hall_a'], exposure: 17, fog: { d: 0.007, c: 0x000000 }, sounds: [...LOUNGE_SOUNDS, 's02_1*', 's02_2*', 'bed_hall', 'clock_tick', 'intercom_on', 'intercom_off'],
+  async run(ctx, s) {
+    const pl = ctx.player, A = ctx.audio, K = await dressLounge(ctx, s), { P, H, tv } = K; for (let i = 0; i < 4; i++) H.setLight(i, 1); H.setLight(5, 0); ctx.places.show('hall_a', true); A?.room?.('hall'); A?.bed?.('bed_hall', 1.5); ctx.flags.torch = true; pl.canRun = false; s.keep(() => { pl.canRun = true; });
+    const cont = !s.from && pl.pos.x > -1.9 && pl.pos.x < 1.9 && -pl.pos.z < 4.6; if (!cont) { s.put([0.4, 1.2, 0, 20]); s.fade(1, 0); s.fade(0, 0.9); } s.checkpoint('s02b'); const rain = s.sound('rain_far', { loop: true, v: 0.6 }); void rain;
+    // ---- a double door that was shut a moment ago
+    const fire = s.fx(createHearth(ctx, P, { level: 0.9 })), cup = K.pt('cup'), steam = s.fx(createSteam(ctx, v3(cup[0], cup[1], cup[2] + 0.05), { n: 9, r: 0.035, h: 0.30, wind: [0.02, 0.01] })); steam.on?.(0.5); s.loop(() => { if (steam.object) steam.object.visible = P.group.visible; });
+    await s.wait(1.0); A?.play?.('handle', { at: K.mid, v: 1.2 }); await s.wait(0.5); if (pl.locked === 'none') { pl.lock('look'); await pl.turnTo(K.mid, 0.9); } K.lights({ 2: 0.75, 0: 0.05 }, 0); H.lightTo(5, 0.85, 2.6); await K.door.open(3.2, { rate: 1.12, v: 0.55 }); pl.lock('none'); await s.say('s02_10'); s.goal('Andar dekho.');
+    await s.until(() => K.inside() && pl.pos.x > 2.9);
+    // ---- the room wakes up for him: fire, strips of light, and then the chandelier, ring by ring
+    pl.lock('look'); A?.room?.('hall', 1.2); A?.play?.('fire_gas_on', { at: at(7.2, 12.9, 0.5), v: 1.2 }); s.after(0.45, () => fire.on(1)); const fb = s.sound('fire_bed', { at: at(7.2, 12.8, 0.5), loop: true, v: 1 }); void fb; pl.turnTo(at(7.2, 11.5, 2.4), 1.5); await s.wait(1.3); K.lights({ 0: 0.32 }, 1.6); await s.wait(0.8); pl.turnTo(at(7.2, 7.6, 5.1), 1.6); await s.wait(0.6);
+    for (let i = 0; i < 3; i++) { A?.play?.('lamp_click', { at: at(7.2, 7.4, 5.4), v: 0.8 }); A?.play?.('crystal', { at: at(7.2, 7.4, 5.4), v: 0.8 + 0.3 * i }); P.lightTo(1, [0.12, 0.27, 0.46][i], 0.5); await s.wait(0.62); } P.lightTo(2, 1, 1); await s.wait(0.5); s.say('s02_11', { wait: false }); await pl.turnTo(at(7.2, 11, 1.7), 1.6); pl.lock('none'); s.goal('Ghar dekho.'); s.checkpoint('baithak');
+    s.until(() => K.inside() && pl.pos.x > 4.6).then(async () => { if (K.shut) return; H.lightTo(5, 0, 1); await K.door.shut(2.2, { v: 0.35, hide: 'hall_a' }); K.shut = true; });
+
+    // ---- things to do. Three of them, or two minutes, and the house wants him in bed
+    let seen = 0, busy = false; const did = new Set(), done = (k) => { if (!did.has(k)) { did.add(k); seen++; } }, guard = (fn) => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } }, free = () => !busy, act = (p, label, o, fn) => { const g = guard(fn), loop = async () => { for (;;) { await s.use(p, label, { ...o, when: () => free() && (!o.when || o.when()) }); await g(); if (o.times && (o.times -= 1) <= 0) return; } }; loop(); };
+    act(at(7.2, 7.75, 0.62), 'Baitho', { r: 1.75, ang: 34, times: 1 }, async () => { // the softest sofa of his life. "Bas do minute"
+      pl.lock('all'); const e0 = pl.eye.clone(), e1 = at(7.2, 7.72, 1.13), y0 = pl.yaw, p0 = pl.pitch, e = e0.clone(), dy = Math.atan2(Math.sin(-y0), Math.cos(-y0)), hv = ctx.hands?.object; if (hv) hv.visible = false; A?.play?.('cloth', { v: 0.7 }); A?.play?.('blanket', { delay: 0.7 }); await s.tween(1.5, (k) => { e.lerpVectors(e0, e1, k); e.y += 0.10 * Math.sin(k * 3.14); pl.hidden = { eye: e }; pl.yaw = y0 + dy * k; pl.pitch = p0 * (1 - k) + 0.06 * k; }); s.keep(() => { pl.hidden = null; }); await s.say('s02_12'); pl.lock('look'); await s.wait(2.8); pl.lock('all'); const f1 = at(7.2, 8.55, 1.65), y1 = pl.yaw; A?.play?.('blanket'); await s.tween(1.2, (k) => { e.lerpVectors(e1, f1, k); pl.hidden = { eye: e }; pl.yaw = y1 * (1 - k * 0.2); }); const yaw = pl.yaw, pt = pl.pitch; pl.teleport(at(7.2, 8.55), yaw * 180 / Math.PI); pl.pitch = pt; pl.hidden = null; pl.height = 1.65; if (hv) hv.visible = true; pl.lock('none'); done('sofa'); });
+    // the remote: weather, a song, a fire that burns for nobody, and the hallway he has just come from
+    let ch = 0, song = null, stat = null; const chan = ['weather', 'song', 'fire', 'cctv', 'off']; let kt = 0, clk = 0; s.loop((dt, t) => { if (tv.power <= 0) return; kt -= dt; if (kt < 0) { kt = 1 / 12; if (tv.now === 'weather') tv.draw(CARDS.weather(t)); else if (tv.now === 'song') tv.draw(CARDS.song(t)); else if (tv.now === 'cctv' && Math.floor(t) !== clk) { clk = Math.floor(t); tv.draw(CARDS.cctv('CAM 01  HALLWAY', 23, 41, 8 + (clk % 50))); } } });
+    act(tv.centre, 'TV', { r: 5.6, ang: 15 }, async () => {
+      const c = chan[ch % chan.length]; ch++; ctx.hands?.play?.([[0.3, 'take', 'out'], [0.5, 'take'], [0.9, 'idle', 'inOut']]); A?.play?.('remote_click', { v: 1.2 }); await s.wait(0.2); song?.stop?.(0.2); song = null; tv.film(H, 'off'); tv.shoot(null); tv.glitch = 0.06; if (c === 'off') { A?.play?.('tv_off', { at: tv.centre }); tv.off(); tv.now = null; stat?.stop?.(0.2); stat = null; done('tv'); return; }
+      if (!tv.now) { tv.show({ noise: 1 }, 0); tv.on(0.5); A?.play?.('tv_on', { at: tv.centre }); stat = s.sound('tv_static', { at: tv.centre, loop: true, v: 0.10 }); if (Math.abs(pl.yaw) > 0.4 || pl.pitch < -0.2) { pl.lock('look'); pl.turnTo(tv.centre, 0.8).then(() => pl.lock('none')); } await s.wait(0.5); } tv.now = c; tv.hit(0.8); A?.play?.('tv_glitch', { at: tv.centre, v: 0.5 });
+      if (c === 'weather') { tv.show({ card: 1, mono: 0, tint: [1, 1, 1] }, 0.15); await s.say('s02_13', { at: tv.centre }); }
+      if (c === 'song') { tv.show({ card: 1 }, 0.15); song = s.sound('tv_song', { at: tv.centre, loop: true, v: 1.1 }); await s.wait(1); }
+      if (c === 'fire') { tv.show({ fire: 1 }, 0.3); tv.U.uBurn.value = -0.5; await s.wait(1.2); }
+      if (c === 'cctv') { ctx.places.show('hall_a', true); H.setLight(5, 0); tv.film(H, 'only'); for (let i = 0; i < 4; i++) H.setLight(i, 0.5); clk = 0; tv.bg = null; tv.shoot({ p: [1.35, 0.5, 3.7], to: [-0.7, 7.5, 0.7], fov: 68 }, 12); tv.show({ live: 1, card: 1, mono: 0.9, exp: 26 }, 0.15); await s.wait(1.2); await s.say('s02_14'); done('cctv'); }
+    });
+    void TVL;
+    act(at(...cup), 'Chai', { r: 1.75, ang: 22, times: 1 }, async () => { ctx.hands?.stand?.('take'); A?.play?.('plate', { at: at(...cup), v: 0.5 }); await s.say('s02_16'); ctx.hands?.stand?.('idle'); done('chai'); });
+    act(at(...K.pt('piano')), 'Bajao', { r: 1.6, ang: 36, times: 1 }, async () => { // four notes his mother taught him. The fifth is not his
+      const c = K.pt('piano'); pl.lock('look'); await pl.turnTo(at(c[0], c[1], c[2] - 0.05), 0.6); const h = A?.play?.('piano_lori', { at: at(...c) }); void h; const keys = [0, 1, 2, 3].map((i) => K.n('keys' + i)).filter(Boolean), T = [[0, 0], [1.53, 1], [2.04, 2], [4.08, 3], [6.54, 1]]; for (const [t, i] of T) s.after(t, () => { const q = keys[i % keys.length]; if (!q) return; const x0 = q.userData.rx ??= q.rotation.x; s.tween(0.9, (k) => { q.rotation.x = x0 + 0.05 * Math.sin(Math.min(k * 3, 1) * Math.PI); }); }); await s.wait(5.4); await s.wait(1.6); K.lights({ 1: 0.30 }, 0.1); s.after(0.35, () => K.lights({ 1: 0.46 }, 0.5)); await s.wait(1.4); pl.lock('none'); await s.say('s02_15'); done('piano'); });
+    act(at(7.2, 0.35, 1.6), 'Bahar dekho', { r: 2.2, ang: 55, times: 1 }, async () => { K.night.flash(1); await s.wait(0.8); await s.say('s02_17'); done('window'); });
+    act(at(12.1, 9.6, 2.2), 'Painting', { r: 2.4, ang: 34, times: 1 }, async () => { ctx.hands?.stand?.('take'); await s.wait(0.6); A?.play?.('cloth', { v: 0.4 }); await s.say('s02_18'); ctx.hands?.stand?.('idle'); done('painting'); });
+    const bk = paper(ctx, 0.24, 0.32, book, { seed: 6, curl: 0.004, rough: 0.7 }); bk.mesh.children[0].material.color.setScalar(0.42); s.keep(bk); bk.at(10.52, 4.8, 1.112, -84); s.loop(() => { bk.mesh.visible = P.group.visible || bk.held; });
+    act(at(10.52, 4.8, 1.12), 'Guest book', { r: 1.7, ang: 28, times: 1 }, async () => { A?.play?.('paper', { v: 1 }); await look(ctx, s, bk, { sec: 5.2, dist: 0.36 }); pl.lock('none'); (ctx.flags.notes ||= []).push?.({ title: 'Guest book', body: GUESTS.map((g) => g.join(': ')).join('\n'), hand: 'owner' }); await s.wait(0.3); A?.hush?.(3, 0.3); await s.say('s02_20'); done('book'); });
+
+    s.after(9, () => ctx.ui?.notice?.('Jo mann kare dekho. TV, piano, guest book, sofa.', 4.5)); await s.until((dt) => (K.t = (K.t ?? 0) + dt) > 150 || (seen >= 3 && K.t > 30) || (seen >= 5)); await s.until(() => !busy && pl.locked === 'none');
+    // ---- the lights go out one after the other, politely, from the far end of the room to the door
+    s.unuse(); busy = true; if (tv.power > 0) { A?.play?.('tv_off', { at: tv.centre }); tv.off(); song?.stop?.(0.3); stat?.stop?.(0.3); tv.now = null; await s.wait(1.2); } tv.film(H, 'off'); tv.shoot(null); for (let i = 0; i < 4; i++) H.setLight(i, 1); ctx.places.show('hall_a', true); fire.on(0); A?.play?.('lamp_click', { at: at(7.2, 12.8, 1) }); await s.wait(1.4); A?.play?.('crystal', { at: at(7.2, 7.4, 5.4), v: 0.7 }); A?.play?.('lamp_click', { at: at(7.2, 7.4, 5) }); P.lightTo(1, 0, 0.7); await s.wait(1.3); A?.play?.('lamp_click', { at: at(9, 5, 3) }); P.lightTo(0, 0.05, 0.6); await s.wait(0.9); s.say('s02_19', { wait: false }); H.lightTo(5, 0, 0.1); await K.door.open(2.4, { v: 0.45 }); s.goal('So jao.');
+    P.lightTo(2, 0.35, 3); await s.until(() => K.inHall()); K.door.shut(1.5, { v: 0.5, lock: true, hide: 'baithak_a' }); await s.wait(0.9);
+    // ---- one more door stands open
+    const bd = H.node('door_bed'); s.keep(() => { bd.rotation.y = 0; }); pl.lock('none'); await s.door(bd, 28, 2.4, { sound: 'door_creak' }); ctx.ui?.notice?.('Baayein taraf ka kamra.', 3.2); await s.use(v3(-1.95, 2.75, 1.1), 'Andar jao', { r: 1.8, ang: 45 }); s.fade(1, 0.8); await s.wait(1.0); void rad; return 's03';
+  },
+};

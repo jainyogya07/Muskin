@@ -6,6 +6,10 @@ import { clamp, damp, smooth, wrap, yawTo } from '../core/space.js';
 const v = new THREE.Vector3(), w = new THREE.Vector3();
 export const NOISE = 'float fH( vec3 p ){ p = fract( p * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); } float fN( vec3 p ){ vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( fH( i ), fH( i + vec3( 1, 0, 0 ) ), f.x ), mix( fH( i + vec3( 0, 1, 0 ) ), fH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( fH( i + vec3( 0, 0, 1 ) ), fH( i + vec3( 1, 0, 1 ) ), f.x ), mix( fH( i + vec3( 0, 1, 1 ) ), fH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }';
 
+/** off his feet: a.hang = { p: where his soles would be, yaw, pitch, roll, L, R: world points for the hands, kL, kR } */
+export function hang(rig, a, dt) { const h = a.hang, o = rig.object; a.pos.copy(h.p); a.yaw = h.yaw; o.position.copy(h.p); o.rotation.set(-(h.pitch ?? 0), -h.yaw, h.roll ?? 0, 'YXZ'); o.updateMatrixWorld(); rig.tick(dt); }
+export function hold(rig, a) { const h = a.hang; if (h.L) rig.ik('armL', 'foreL', 'handL', h.L, null, h.kL ?? 1); if (h.R) rig.ik('armR', 'foreR', 'handR', h.R, null, h.kR ?? 1); }
+
 /** o: { scale, stand, walk (pose names), patches: {material: patch}, own: {material: (mesh) => THREE.Material}, shadow: [materials], radius, width, lift, skirt, look, extra(rig, a) } */
 export async function createWalker(ctx, name, o) {
   const { assets, mats, scene, world } = ctx, g = await assets.glb(name), root = new THREE.Group(), holder = g.scene, meshes = [], jobs = []; root.name = name; root.visible = false; holder.scale.setScalar(o.scale ?? 1); root.add(holder); scene.add(root);
@@ -29,10 +33,10 @@ export async function createWalker(ctx, name, o) {
   function sim(dt, player) {
     let sp = 0; if (a.goal) { v.subVectors(a.goal, a.pos); v.y = 0; const d = v.length(); if (d < 0.05 + a.want * dt) { a.goal = null; a.onArrive?.(); } else { const dy = wrap(yawTo(a.pos, a.goal) - a.yaw); a.yaw = wrap(a.yaw + clamp(dy, -a.turn * dt, a.turn * dt)); sp = a.want * smooth(1.6, 0.4, Math.abs(dy)); } }
     else if (a.face) { const dy = wrap(yawTo(a.pos, a.face) - a.yaw); a.yaw = wrap(a.yaw + clamp(dy * 6, -a.turn, a.turn) * dt); }
-    a.speed = damp(a.speed, sp, sp > a.speed ? 4 : 8, dt); if (a.speed > 0.01) { a.pos.x += Math.sin(a.yaw) * a.speed * dt; a.pos.z -= Math.cos(a.yaw) * a.speed * dt; } if (a.solid) world.move(a.pos, 0, 0, a.radius, 2.5); if (a.solid) a.pos.y = world.floor(a.pos.x, a.pos.z, a.pos.y).y;
+    a.speed = damp(a.speed, sp, sp > a.speed ? 4 : 8, dt); if (a.speed > 0.01) { a.pos.x += Math.sin(a.yaw) * a.speed * dt; a.pos.z -= Math.cos(a.yaw) * a.speed * dt; } if (a.solid && !a.hang) world.move(a.pos, 0, 0, a.radius, 2.5); if (a.solid && !a.hang) a.pos.y = world.floor(a.pos.x, a.pos.z, a.pos.y).y;
     if (a.clip) { const c = a.clip; c.t += dt; if (rig.play(c.c, c.t)) { a.pose = c.c[c.c.length - 1][1]; a.clip = null; a.bt = a.bT = 1; c.done?.(); } }
     else { a.bt = Math.min(a.bt + dt, a.bT); const k = EASE.inOut(a.bT ? a.bt / a.bT : 1), wk = smooth(0.05, 0.4, a.speed); if (k < 1) rig.blend(a.from, a.pose, k); else rig.pose(a.pose); if (wk > 0 && a.pose === o.stand) rig.pose(a.walkPose, wk); }
-    gait.update(dt, a.pos, a.yaw); o.extra?.(rig, a, dt); rig.breathe(...(o.breathe ?? [1, 13, 1])); if (a.look && player) rig.look(player, LOOK, a.lookK); else rig.look(null); skirt?.update(dt); rig.commit();
+    if (a.hang) hang(rig, a, dt); else gait.update(dt, a.pos, a.yaw); o.extra?.(rig, a, dt); rig.breathe(...(o.breathe ?? [1, 13, 1])); if (a.look && player) rig.look(player, LOOK, a.lookK); else rig.look(null); if (a.hang) hold(rig, a); skirt?.update(dt); rig.commit();
   }
   return a;
 }

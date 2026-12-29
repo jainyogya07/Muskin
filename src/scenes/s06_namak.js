@@ -5,7 +5,7 @@ import { v3, rad, clamp, damp } from '../core/space.js';
 export default {
   id: 's06', title: 'Namak', places: ['hall_a'], exposure: 17, fog: { d: 0.014, c: 0x020202 }, sounds: [...HALL_SOUNDS, 's06_*', 'shoe_marble', 'salt_crunch', 'salt_pour', 'biscuit_bite', 'gate_iron', 'door_lock'],
   async run(ctx, s) {
-    const pl = ctx.player, { P } = await dressHall(ctx, s, { hall: 'hall_a', monster: false }); for (let i = 0; i < 4; i++) P.setLight(i, 1); P.setLight(5, 0.6); const cont = !s.from && pl.pos.x > -1.9 && -pl.pos.z > 0 && -pl.pos.z < 7; if (!cont) { s.fade(1, 0); s.put([0, 3.2, 0, 0]); s.fade(0, 1); } s.checkpoint('s06'); s.goal('Seedhi tak pahuncho.');
+    const pl = ctx.player, { P } = await dressHall(ctx, s, { hall: 'hall_a', monster: false }); for (let i = 0; i < 4; i++) P.setLight(i, 1); P.setLight(5, 0); const cont = !s.from && pl.pos.x > -1.9 && -pl.pos.z > 0 && -pl.pos.z < 7; if (!cont) { s.fade(1, 0); s.put([0, 3.2, 0, 0]); s.fade(0, 1); } s.checkpoint('s06'); s.goal('Seedhi tak pahuncho.');
     const salt = createSalt(ctx, { x: 0, y: 6.6, w: 3.7, l: 4.6 }); s.keep(salt); const Y = 6.75, W = { x: 1.4, y: Y, dir: -1, foot: 0, side: 1, rest: 0, on: true, sp: 1.25, yaw: rad(270), v: new Float32Array(2) }, wp = v3(1.4, Y, 1.0);
     const stepSound = (x, y, k = 1) => { ctx.audio?.play?.(salt.covers(x, y) ? 'salt_crunch' : 'shoe_marble', { at: at(x, y, 0.1), v: k }); }; const put = (x, y, yaw) => { const s0 = W.side = -W.side, px = x + Math.cos(yaw) * 0.10 * s0, py = y - Math.sin(yaw) * 0.10 * s0; salt.print(px, py, yaw); stepSound(px, py, 1.2); };
     // he walks across the hall, turns at the wall, walks back. The player can stand in his way, but not for long
@@ -21,7 +21,7 @@ export default {
     ctx.audio?.hush?.(5, 0.8); const face = at(px, py, 1.7).add(back.sub(at(px, py, 1.7)).setY(0).normalize().multiplyScalar(0.35)); for (let i = 0; i < 2; i++) { ctx.audio?.play?.('br_out', { at: face, v: 1.7, rate: 0.72 }); await s.wait(1.5); } await s.say('s06_01'); await s.wait(1.2);
     // and he goes first
     let x = px, y2 = py; const g = P.at('gate') ?? [-1.45, 8.11]; for (let i = 0; i < 6; i++) { const a = Math.atan2(g[0] - 0.6 - x, g[1] - y2); x += Math.sin(a) * 0.6; y2 += Math.cos(a) * 0.6; put(x, y2, a); if (x < -1.5) break; await s.wait(0.55); } pl.lock('none'); s.goal('Uske peeche jao.', { quiet: true });
-    const gate = P.node('gate'); await s.wait(0.6); ctx.audio?.play?.('gate_iron', { at: gate }); await s.wait(0.4); await s.until(() => s.isNear(gate, 1.9)); pl.lock('all'); await pl.turnTo(at(-3.2, 8.11, 1.5), 0.8); P.lightTo(5, 0.15, 1.2); await s.wait(1.6); ctx.audio?.hush?.(3, 0.9); ctx.audio?.play?.('floor_creak', { at: at(-4, 8.1, 1.5) }); await s.wait(1.4); void damp;
+    const gate = P.node('gate'); await s.wait(0.6); ctx.audio?.play?.('gate_iron', { at: gate }); await s.wait(0.4); await s.until(() => s.isNear(gate, 1.9)); pl.lock('all'); await pl.turnTo(at(-3.2, 8.11, 1.5), 0.8); P.lightTo(2, 0.15, 1.2); await s.wait(1.6); ctx.audio?.hush?.(3, 0.9); ctx.audio?.play?.('floor_creak', { at: at(-4, 8.1, 1.5) }); await s.wait(1.4); void damp;
     for (let i = 0; i < 6; i++) P.lightTo(i, 0, 0.08); ctx.audio?.play?.('candle_out'); await s.wait(0.5); ctx.audio?.scare?.('door_shut'); s.fade(1, 0.05); await s.wait(1.6); await s.card('2:15', 'Loop 2. Hamshakl', 3.6); return 's10';
   },
 };

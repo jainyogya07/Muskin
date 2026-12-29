@@ -102,7 +102,7 @@ export function createPlaces(ctx) {
   // ---- moving things ------------------------------------------------------------------------------------------------------------
   const B = new Float32Array(36), S = new Float32Array(36), vg = new Float32Array(6), AX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], dir = new THREE.Vector3();
   function lightSet(s, dt) {
-    s.object.getWorldPosition(s.p); s.p.y += s.h; const P = placeAt(s.p) ?? s.place; if (!P) return; if (P !== s.place) { s.place = P; s.slot = new Int16Array(3).fill(-1); s.w = new Float32Array(3); s.fresh = true; if (P.env) for (const m of s.mats) m.envMap = P.env; }
+    if (s.fix) { s.fix(s.u, dt); return; } s.object.getWorldPosition(s.p); s.p.y += s.h; const P = placeAt(s.p) ?? s.place; if (!P) return; if (P !== s.place) { s.place = P; s.slot = new Int16Array(3).fill(-1); s.w = new Float32Array(3); s.fresh = true; if (P.env) for (const m of s.mats) m.envMap = P.env; }
     s.u.uEnvK.value.copy(P.envK); B.fill(0);
     if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > 9) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else B.fill(0.004); }
     else for (let k = 0; k < 36; k++) B[k] = P.used[k % 6] ? 0.012 : 0;
