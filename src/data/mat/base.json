@@ -608,5 +608,86 @@
   ],
   "glowK": 0.16,
   "group": 2
+ },
+ "studio_art": {
+  "repeat": false
+ },
+ "splat": {
+  "kind": "decal"
+ },
+ "rag": {
+  "color": "#5f574b",
+  "rough": 0.95,
+  "side": 2
+ },
+ "lay": {
+  "color": "#a07a48",
+  "rough": 0.42
+ },
+ "pnt_w": {
+  "color": "#c4bba8",
+  "rough": 0.35
+ },
+ "pnt_r": {
+  "color": "#6d1512",
+  "rough": 0.32
+ },
+ "pnt_b": {
+  "color": "#1a2c4e",
+  "rough": 0.32
+ },
+ "pnt_y": {
+  "color": "#8f6d23",
+  "rough": 0.35
+ },
+ "pnt_k": {
+  "color": "#121214",
+  "rough": 0.35
+ },
+ "juice_b": {
+  "color": "#1c1510",
+  "rough": 0.12
+ },
+ "seatcloth": {
+  "color": "#39474a",
+  "rough": 0.95
+ },
+ "wool_r": {
+  "color": "#a00e0c",
+  "rough": 0.95
+ },
+ "leaf_dry": {
+  "color": "#33220f",
+  "rough": 0.9,
+  "side": 2
+ },
+ "leaf_live": {
+  "color": "#3a7a28",
+  "rough": 0.5,
+  "side": 2
+ },
+ "stem_live": {
+  "color": "#4e7d2a",
+  "rough": 0.6,
+  "side": 2
+ },
+ "aparajita": {
+  "color": "#ffffff",
+  "rough": 0.62,
+  "side": 2
+ },
+ "needle": {
+  "color": "#8d9094",
+  "rough": 0.24,
+  "metal": 1
+ },
+ "steel_k": {
+  "color": "#6e6a62",
+  "rough": 0.34,
+  "metal": 1
+ },
+ "tag": {
+  "color": "#4a2612",
+  "rough": 0.6
  }
 }

@@ -16,6 +16,6 @@ export default {
     // very long nothing: glass, leaves, light
     pl.lock('look'); pl.turnTo(v3(0.1, 2.6, 2.7), 3.4); await s.wait(9.5); A?.hush?.(0.1, 1); A?.play?.('blanket', { v: 0.35 }); await s.say('s21_02', { gap: 1.6 });
     // the watch runs again, and his heart has found a beat
-    const tick = s.sound('clock_tick', { loop: true, v: 0.9 }); void tick; s.after(1.2, () => s.sound('score_fight_a', { loop: true, v: 0.55, fade: 3 })); await s.wait(3.2); pl.lock('all'); await s.fade(1, 1.6); await s.card('2:15', 'Loop 4. Umeed', 4.2); void THREE; return 's26';
+    const tick = s.sound('clock_tick', { loop: true, v: 0.9 }); void tick; s.after(1.2, () => s.sound('score_fight_a', { loop: true, v: 0.55, fade: 3 })); await s.wait(3.2); pl.lock('all'); await s.fade(1, 1.6); await s.card('2:15', 'Loop 4. Umeed', 4.2); void THREE; return 's22';
   },
 };

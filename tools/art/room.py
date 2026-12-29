@@ -114,7 +114,7 @@ def bake(room, spp=192, quick=False, mid=False):
         u = me.uv_layers.new(name="lm"); u.data.foreach_set("uv", w["L"][li].astype(np.float32).ravel())
         if not lm: me.color_attributes.new("bake", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["bake"]
         me.update(); me.normals_split_custom_set_from_vertices(w["N"]); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
-        if names[0] in ("glass", *CLEAR, "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
+        if names[0] in ("glass", *CLEAR, "splat", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
         objs.append((ob, lm, w, g, names)); return ob
     for n, l in room.L.items(): add("L:" + n, merge(l), True)
     for n, l in room.V.items():                                                           # a jar: its glass is a separate object in the bake, so that light reaches what stands inside

@@ -70,7 +70,7 @@ export const WHO = {
   MUSKIN: ['Muskin', '#d0ba8c'], OWNER: ['Owner', '#cf9a90'], MAA: ['Maa', '#a4b9cd'], PAPA: ['Papa', '#a4b9cd'], CHALNE: ['Chalne wala', '#a4b9cd'], AWAAZ: ['Awaaz', '#bcb1a0'],
   RADIO: ['Radio', '#a9aca0'], BACHCHE: ['Bachche', '#aebd9c'], BACHCHA: ['Bachcha', '#aebd9c'], LADKA: ['Bachcha', '#aebd9c'], DADI: ['Dadi', '#cda286'], NURSE: ['Nurse', '#a9bfbf'], FRAMEHEAD: ['Frame-head', '#bfa569'],
   CAROUSEL: ['Carousel', '#cb9a78'], FURNACE: ['Furnace-head', '#d39a68'], MEHMAAN: ['Mehmaan', '#aca6b4'], HAMSHAKL: ['Hamshakl', '#b7b48f'], AAINE: ['Aaine wala', '#b2b6bb'], FARIDA: ['Farida', '#c2a9b0'],
-  BOODHA: ['Boodha Muskin', '#bcae94'], MUSKIN10: ['Muskin, 10', '#d0ba8c'], MUSKIN30: ['Muskin, 30', '#c9b186'], MUSKIN70: ['Muskin, 70', '#bcae94'], MACHINE: ['Machine', '#c7a06f'], NOTE: ['Note', '#bcb1a0'],
+  BOODHA: ['Boodha Muskin', '#bcae94'], DADI: ['Dadi', '#c98f86'], AAINA: ['Aaine wala', '#a9c0c4'], MUSKIN10: ['Muskin, 10', '#d0ba8c'], MUSKIN30: ['Muskin, 30', '#c9b186'], MUSKIN70: ['Muskin, 70', '#bcae94'], MACHINE: ['Machine', '#c7a06f'], NOTE: ['Note', '#bcb1a0'],
 };
 
 export function keyName(code) {

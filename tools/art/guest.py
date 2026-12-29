@@ -1,4 +1,4 @@
-"""python tools/art/guest.py OUTDIR [tex]   Purana mehmaan: a polite man in an old suit who smiles too long -> guest.glb (skinned), texture set guest_* (head, hand, eye, teeth in one sheet)
+"""python tools/art/guest.py OUTDIR [tex] [double | aaina]   Purana mehmaan: a polite man in an old suit who smiles too long -> guest.glb (skinned), texture set guest_* (head, hand, eye, teeth in one sheet)
 Vertex attributes _JAW _BLK _SML (offsets x20) and _FID (eye flag) drive jaw, lids, smile and gaze in the shader, like the faces of the Frame-head."""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -87,9 +87,10 @@ def suit(h, J, nk, gc, cap=.030):
     return bd, tr
 
 
-# the two men this file makes: the guest who has sat too long, and Muskin's double (jacket, hood down, bag, he is crying)
+# the men this file makes: the guest who has sat too long, Muskin's double (jacket, hood, bag, he is crying), and the one in the mirror, who does not cry
 MEN = dict(guest=dict(h=dict(gender=1, age=54, weight=.50, muscle=.25, height=1.78, seed=31), tone=.46, gray=.22, skin=dict(scalp="short", extra=dict(pale=.45, circles=.75, veins=.25, blush=.35), hair=(.020, .016, .014)), hand=dict(extra=dict(pale=.45, veins=.5)), eye=dict(age=54, red=.45, milky=.12), teeth=dict(age=54, dirt=.12), base={"smile": .92, "wide": .30, "browUp": .22}),
            double=dict(h=dict(gender=1, age=27, weight=.42, muscle=.50, height=1.76, seed=215), tone=.50, gray=0., skin=dict(age=27, beard=.55, scalp="short", extra=dict(circles=.60, blush=.75, veins=.10)), hand=dict(), eye=dict(age=27, red=.95), teeth=dict(age=27, dirt=.0), base={"cry": .62, "browUp": .30, "wide": .12, "jawOpen": .03}))
+MEN["aaina"] = {**MEN["double"], "skin": dict(age=27, beard=.55, scalp="short", extra=dict(circles=.42, blush=.30, veins=.06)), "eye": dict(age=27, red=.35), "base": {"browUp": .06, "wide": .05, "jawOpen": .015}}; OWN = ("double", "aaina")
 
 
 def ribbon(p, up, w, mat):
@@ -138,7 +139,7 @@ def under(V, hg, gap=.005):
 
 
 def main():
-    out = sys.argv[1]; tex = "tex" in sys.argv; NAME = "double" if "double" in sys.argv else "guest"; Q = MEN[NAME]; h = H.Human(**Q["h"]); J = h.J; nk = J["neck"]; prims = []; gc = []
+    out = sys.argv[1]; tex = "tex" in sys.argv; NAME = next((n for n in OWN if n in sys.argv), "guest"); Q = MEN[NAME]; h = H.Human(**Q["h"]); J = h.J; nk = J["neck"]; prims = []; gc = []
     # ---- head, eyes, teeth, hands: one draw call
     hd = H.own_uv(H.part(h, "head")); maps = None
     if tex: maps = [np.zeros((1024, 2048, 3), np.uint8) for _ in range(3)]
@@ -147,7 +148,7 @@ def main():
         for a, i in zip(maps, m): a[int(y * 1024):int((y + q) * 1024), int(x * 2048):int((x + w) * 2048)] = np.asarray(Image.fromarray(i).resize((int(w * 2048), int(q * 1024)), Image.LANCZOS))
     H.grayness = lambda *a: Q["gray"]
     if tex: put("head", H.skin(hd, 1024, tone=Q["tone"], **Q["skin"])); put("teeth", H.teeth_maps(512, **Q["teeth"])); put("eye", H.eye_maps(512, **Q["eye"])); put("hair", hair_maps())
-    base = Q["base"]; P_ = []; hg = hood_out(J) if NAME == "double" else None
+    base = Q["base"]; P_ = []; hg = hood_out(J) if NAME in OWN else None
     drop = [n for n in ("lashes",) if n in hd.gnames]; hd = hd.drop(*drop) if drop else hd; skin = H.decimate(hd.pick("body"), 5200); rest = hd.drop("body"); eye = rest.pick("eyeL", "eyeR"); teeth = rest.drop("eyeL", "eyeR"); teeth = H.decimate(teeth, 1100) if teeth.tris > 1200 else teeth
     if tex and NAME == "double": b_ = hd.pick("body"); tears(maps, b_, H.posed(b_, None, base), J)
     def add(m, k, fl):
@@ -163,11 +164,11 @@ def main():
     n0 = np.cumsum([0] + [len(p["V"]) for p in P_]); cat = lambda k: np.concatenate([p[k] for p in P_]); W = H.max4(cat("W")); o = np.argsort(-W, 1, "stable")[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); w8 = np.floor(w * 255 + .5).astype(int); w8[:, 0] += 255 - w8.sum(1); o = np.where(w8 > 0, o, 0); q20 = lambda a: H._y(np.clip(a * 20, -1, 1)); U = cat("U")
     prims.append(dict(node="body", mat=NAME, idx=np.concatenate([p["F"] + k for p, k in zip(P_, n0)]), attr=dict(POSITION=H._y(cat("V")), NORMAL=H._y(cat("N")), TEXCOORD_0=np.stack([U[:, 0], 1 - U[:, 1]], -1), JOINTS_0=o.astype(np.uint8), WEIGHTS_0=w8.astype(np.uint8), _JAW=q20(cat("J")), _BLK=q20(cat("B")), _SML=q20(cat("S")), _FID=np.stack([0 * cat("I"), cat("I")], 1))))
     print("face and hands", len(prims[0]["idx"]), {k: v.round(3).tolist() for k, v in J.items() if k in ("neck", "hips", "chest", "armL", "handL", "thighL", "head")})
-    bd, tr = suit(h, J, nk, gc); gc = streetwear(gc, J) if NAME == "double" else gc
+    bd, tr = suit(h, J, nk, gc); gc = streetwear(gc, J) if NAME in OWN else gc
     def wb(p):
         d_, k = tr.query(p, 6); w = 1 / (d_ + .004) ** 2; W = (bd.W[k] * w[..., None]).sum(1) / w.sum(1)[:, None]; return wide(W)
     prims += geo_prims(merge(gc), wb); merged = {}
-    if NAME == "double":
+    if NAME in OWN:
         def wh(p): k = np.clip((p[:, 2] - J["neck"][2] - .005) / .075, 0, 1); k = k * k * (3 - 2 * k); W = np.zeros((len(p), len(H.BONES))); W[:, H.BONES.index("head")] = k; W[:, H.BONES.index("chest")] = 1 - k; return wide(W)
         prims += geo_prims(hg, wh)
     for p in prims:
