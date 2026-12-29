@@ -8,7 +8,7 @@ const COLORS = {
   hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, TUNGSTEN, TUNGSTEN, CANDLE, CYAN, MOON],
   out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
 };
-const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground)/.test(n) ? 'out' : 'other');
+const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground|maze)/.test(n) ? 'out' : 'other');
 /** the wooden lining of the living room door: the wall is thick, the leaves hang at its far side */
 function lining(g) {
   if (g.lined) return; g.lined = true; let leaf = null; g.nodes.get('door_lounge_l').traverse((o) => { if (o.isMesh && /oak|wood/.test(o.material.name) && (!leaf || o.geometry.attributes.position.count > leaf.geometry.attributes.position.count)) leaf = o; }); if (!leaf) return;

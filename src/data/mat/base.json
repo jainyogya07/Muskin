@@ -457,5 +457,10 @@
  "own_hall": {
   "color": "#000000",
   "rough": 0.9
- }
+ },
+ "bigleaf": {
+  "side": 2,
+  "normalK": 0.8
+ },
+ "terracotta": {}
 }
