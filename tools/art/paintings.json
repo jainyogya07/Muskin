@@ -1,0 +1,268 @@
+{
+"sleep": {
+"sheet": "art1",
+"uv": [
+0.0029296875,
+0.67724609375,
+0.2587890625,
+0.9970703125
+],
+"ratio": 0.8,
+"id": "SAAM-1988.7_1",
+"title": "Night and Her Daughter Sleep",
+"by": "Mary L. Macomber",
+"date": "1902"
+},
+"horseman": {
+"sheet": "art1",
+"uv": [
+0.2646484375,
+0.6884765625,
+0.65966796875,
+0.9970703125
+],
+"ratio": 1.2801,
+"id": "SAAM-1994.120_1",
+"title": "The Headless Horseman Pursuing Ichabod Crane",
+"by": "John Quidor",
+"date": "1858"
+},
+"mill": {
+"sheet": "art1",
+"uv": [
+0.0029296875,
+0.39404296875,
+0.3603515625,
+0.67138671875
+],
+"ratio": 1.2887,
+"id": "SAAM-1976.30_1",
+"title": "Mill on a Torrent",
+"by": "Hermann Herzog",
+"date": "1871"
+},
+"eagle": {
+"sheet": "art1",
+"uv": [
+0.66552734375,
+0.73388671875,
+0.853515625,
+0.9970703125
+],
+"ratio": 0.7143,
+"id": "SAAM-1994.121_2",
+"title": "Washington Sea Eagle",
+"by": "John James Audubon",
+"date": "ca. 1836-1839"
+},
+"oysters": {
+"sheet": "art1",
+"uv": [
+0.3662109375,
+0.4228515625,
+0.6669921875,
+0.67138671875
+],
+"ratio": 1.2102,
+"id": "SAAM-1952.13.83A_1",
+"title": "Still Life with Fruit, Oysters, and Wine",
+"by": "Everhart Kuhn",
+"date": "ca. 1865"
+},
+"moon": {
+"sheet": "art1",
+"uv": [
+0.6728515625,
+0.44873046875,
+0.9736328125,
+0.67138671875
+],
+"ratio": 1.3509,
+"id": "SAAM-1909.7.71_1",
+"title": "Sheepyard, Moonlight",
+"by": "Horatio Walker",
+"date": "1906"
+},
+"sea": {
+"sheet": "art1",
+"uv": [
+0.0029296875,
+0.1669921875,
+0.37890625,
+0.38818359375
+],
+"ratio": 1.6998,
+"id": "SAAM-1925.12.2_1",
+"title": "The Sea",
+"by": "Edward Moran",
+"date": "1870"
+},
+"twilight": {
+"sheet": "art1",
+"uv": [
+0.384765625,
+0.16845703125,
+0.685546875,
+0.38818359375
+],
+"ratio": 1.3689,
+"id": "SAAM-1992.35_1",
+"title": "Edge of the Forest, Twilight",
+"by": "Charles H. Davis",
+"date": "ca. 1890"
+},
+"ship": {
+"sheet": "art1",
+"uv": [
+0.69140625,
+0.17822265625,
+0.9921875,
+0.38818359375
+],
+"ratio": 1.4326,
+"id": "SAAM-1982.1.33_1",
+"title": "Sailing Ship, off Coast of Maine",
+"by": "William E. Norton",
+"date": "1876"
+},
+"interior": {
+"sheet": "art2",
+"uv": [
+0.0029296875,
+0.68701171875,
+0.2294921875,
+0.9970703125
+],
+"ratio": 0.7307,
+"id": "SAAM-1982.46_1",
+"title": "De Forest Interior",
+"by": "Walter L. Palmer",
+"date": "1878"
+},
+"wood": {
+"sheet": "art2",
+"uv": [
+0.2353515625,
+0.7255859375,
+0.45458984375,
+0.9970703125
+],
+"ratio": 0.8076,
+"id": "SAAM-1973.155_1",
+"title": "Forest Interior with Stream",
+"by": "John Frederick Kensett",
+"date": "ca. 1860-1870"
+},
+"lane": {
+"sheet": "art2",
+"uv": [
+0.46044921875,
+0.7255859375,
+0.6806640625,
+0.9970703125
+],
+"ratio": 0.8112,
+"id": "SAAM-1913.3.3_2",
+"title": "Twilight after the Rain",
+"by": "Norwood MacGilvary",
+"date": "1906"
+},
+"grapes": {
+"sheet": "art2",
+"uv": [
+0.0029296875,
+0.416015625,
+0.35205078125,
+0.68115234375
+],
+"ratio": 1.3168,
+"id": "SAAM-1981.114_1",
+"title": "Still Life with Fruit",
+"by": "Severin Roesen",
+"date": "1852"
+},
+"winter": {
+"sheet": "art2",
+"uv": [
+0.35791015625,
+0.435546875,
+0.6875,
+0.68115234375
+],
+"ratio": 1.3419,
+"id": "SAAM-1978.124_1",
+"title": "Winter Scene in New Haven, Connecticut",
+"by": "George Henry Durrie",
+"date": "ca. 1858"
+},
+"castle": {
+"sheet": "art2",
+"uv": [
+0.0029296875,
+0.16943359375,
+0.33251953125,
+0.41015625
+],
+"ratio": 1.3692,
+"id": "SAAM-1986.65.116_1",
+"title": "Landscape with Castles and Deer",
+"by": "M. A. Hall",
+"date": "1875"
+},
+"champagne": {
+"sheet": "art2",
+"uv": [
+0.6865234375,
+0.767578125,
+0.9775390625,
+0.9970703125
+],
+"ratio": 1.2681,
+"id": "SAAM-1983.69_1",
+"title": "Still Life with Fruit and Champagne",
+"by": "Helen Searle",
+"date": "1869"
+},
+"coach": {
+"sheet": "art2",
+"uv": [
+0.33837890625,
+0.19140625,
+0.66796875,
+0.41015625
+],
+"ratio": 1.5067,
+"id": "SAAM-1958.9.1_1",
+"title": "Landscape with Stagecoach",
+"by": "Henry Boese",
+"date": "1856"
+},
+"storm": {
+"sheet": "art2",
+"uv": [
+0.673828125,
+0.22021484375,
+0.98388671875,
+0.41015625
+],
+"ratio": 1.6324,
+"id": "SAAM-1983.95.88_2",
+"title": "The Storm",
+"by": "Edward Mitchell Bannister",
+"date": "1881"
+},
+"rocks": {
+"sheet": "art2",
+"uv": [
+0.0029296875,
+0.0078125,
+0.31298828125,
+0.16357421875
+],
+"ratio": 1.9906,
+"id": "SAAM-1976.118_1",
+"title": "Castle Rock, Marblehead",
+"by": "Alfred Thompson Bricher",
+"date": "1878"
+}
+}

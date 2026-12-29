@@ -5,8 +5,8 @@ os.environ.setdefault("TEXDIR", "/tmp/claude-0/s/544605272764/scratchpad/tex")
 import numpy as np
 from kit import *
 from room import *
-import props as P, props_bedroom as B, house as H, lux as X, room as RM
-RM.ALB.update(plaster_w=.62, brass_p=.35, lacquer=.02, crystal=.6, led=.6, bulb0=.6, bulb1=.6, bulb2=.6, drape=.10, boucle=.45, leather_t=.10, steel_b=.03, ivory=.5, tea=.08, bottle_g=.05, bottle_a=.08, bottle_c=.3, tv_screen=.01, gasflame=.1)
+import props as P, props_hall as PH, props_bedroom as B, house as H, lux as X, room as RM, lounge_dress as DR
+RM.ALB.update(plaster_g=.155, plaster_w=.62, brass_p=.35, lacquer=.02, crystal=.6, led=.6, bulb0=.6, bulb1=.6, bulb2=.6, drape=.10, boucle=.45, leather_t=.10, steel_b=.03, ivory=.5, tea=.08, bottle_g=.05, bottle_a=.08, bottle_c=.3, tv_screen=.01, gasflame=.1)
 TILE.update(plaster_w=2.0, marble_black=2.6)
 X0, X1, L, Z, GX, GZ = 2.2, 12.2, 13.0, 6.8, 4.5, 3.25                                      # room, gallery edge, gallery underside
 TV = (7.2, 13.0 - .115, 2.02, 2.30, 1.294)                                                  # centre x, plane y, centre z, w, h
@@ -38,14 +38,14 @@ def window(w, h, sill=.08):
 def baithak(state):
     b = state == "b"; R = Room("baithak_" + state, 2048); rn = np.random.default_rng(11); D = X1 - X0; gs = []
     N, S = Wall([X0, L, 0], [1, 0, 0], [0, -1, 0]), Wall([X1, 0, 0], [-1, 0, 0], [0, 1, 0]); W, E = Wall([X0, 0, 0], [0, 1, 0], [1, 0, 0]), Wall([X1, L, 0], [0, -1, 0], [-1, 0, 0])
-    door = (2.3, 3.7, 0, 2.4); PW = "plaster+lath" if b else "plaster_w"
+    door = (2.3, 3.7, 0, 2.4); PW = "plaster+lath" if b else "plaster_g"; CW = "plaster+lath" if b else "plaster_w"
     # ---- shell
     R.lmap(fl(quad([X0, 0, 0], [X1, 0, 0], [X1, L, 0], [X0, L, 0], "marble", 10, 13), 0))
-    for i in range(1, 7): x = X0 + i * D / 7; R.vert(fine(rbox(.008, L, .003, .0008, "brass_p", "y").mv(x, L / 2, .0012), .7))
-    for j in range(1, 9): y = j * L / 9; R.vert(fine(rbox(D, .008, .003, .0008, "brass_p", "x").mv(X0 + D / 2, y, .0012), .7))
+    for i in range(1, 7): x = X0 + i * D / 7; R.vert(quad([x - .004, 0, .0022], [x + .004, 0, .0022], [x + .004, L, .0022], [x - .004, L, .0022], "brass_p", 1, 26))
+    for j in range(1, 9): y = j * L / 9; R.vert(quad([X0, y - .004, .0022], [X1, y - .004, .0022], [X1, y + .004, .0022], [X0, y + .004, .0022], "brass_p", 20, 1))
     wn = [(D - 9.55, D - 6.95), (D - 6.45, D - 3.85), (D - 3.35, D - .75)]; wn = [(X1 - x1, X1 - x0) for x0, x1 in ((4.95, 7.15), (7.40, 9.60), (9.85, 12.05))]; WH = 5.35
     H.field(R, S, 1, D, 0, Z, [(q0, q1, .08, WH) for q0, q1 in wn], PW)
-    H.field(R, W, 2, L, GZ + .35, Z, [], "damask_red" if b else "damask_cream"); H.field(R, W, 2, L, 2.95, GZ, [], "oak_dark")
+    H.field(R, W, 2, L, GZ + .35, Z, [], "wp_lounge_old+plaster" if b else "wp_lounge"); H.field(R, W, 2, L, 2.95, GZ, [], "oak_dark")
     k = .155
     for a, c, sd in ((0, door[0] - k, 1), (door[1] + k, L, 2)): H.wainscot(R, W, 2, a, c, h=2.95, seed=sd, ends=(False, False))
     H.field(R, W, 2, L, 2.4, 2.95, [(0, door[0] - k, 0, 9), (door[1] + k, L, 0, 9)], "oak_dark")
@@ -84,11 +84,10 @@ def baithak(state):
             n += 1; gs.append(E(g.rot("x", -90).mv(x, z + .013, .18 + rn.uniform(-.03, .03))))
     gs.append(E(fine(rbox(e1 - e0 - .2, .92, .50, .01, "wood_dark", "x").mv((e0 + e1) / 2, .46, .32), .3))); gs.append(E(fine(rbox(e1 - e0 - .16, .035, .54, .008, "marble_black", "x").mv((e0 + e1) / 2, .94, .33), .3)))
     bx = 10.75; fr1 = Wall([bx - .30, by1, 0], [0, -1, 0], [-1, 0, 0]); BL = by1 - by0; R.vert(slats(R, fr1, .0, BL, .10, 1.03, seed=5, broken=br * .6), "bar"); gs += [fine(X.box(bx - .30, bx + .30, by0, by1, .0, 1.04, "wood_dark", .004, "y"), .3), fine(X.box(bx - .42, bx + .36, by0 - .06, by1 + .06, 1.05, 1.11, "marble", .010, "y"), .22), fine(X.box(bx - .345, bx - .33, by0 + .05, by1 - .05, 1.030, 1.042, "led" if not b else "ledoff", .002, "y"), .4)]
-    for i, y in enumerate(np.linspace(by0 + .45, by1 - .45, 4)): g = X.stool().rot("z", -90 + rn.uniform(-12, 12)); g = g.rot("x", 90).mv(0, 0, .2) if b and i == 1 else g; R.vert(g.mv(bx - .78, y, 0), "bar")
     for i, y in enumerate((by0 + .6, by0 + 1.8, by0 + 3.0)): z = 2.05 + .16 * (i % 2); gs += [tube([[bx, y, z + .10], [bx, y, Z - .02]], .003, 5, "plastic", caps=False), lathe([[0, 0], [.018, 0], [.02, .05], [0, .06]], 12, "brass_p").mv(bx, y, z + .07)]; R.vert(lathe([[0, -.09], [.03, -.082], [.056, -.05], [.062, -.015], [.045, .03], [.02, .068], [0, .07]], 18, "bulb2").mv(bx, y, z), "bulbs2")
     prof = np.array([[0, 0], [.004, .012], [.016, .018], [.026, .012], [.032, .020], [.044, .016], [.050, 0]])
     for a_, b_, h0_, h1_ in ((.35, 1.95, .35, 5.9), (2.15, 4.65, .35, 1.15), (2.15, 4.65, 3.95, 5.9), (4.95 + .9, 9.9 + .45, 3.45, 5.9), (10.6, 12.6, .35, 5.9)):
-        pt_ = np.array([[a_, h0_], [b_, h0_], [b_, h1_], [a_, h1_]]); pt_ = np.concatenate([np.linspace(pt_[i], pt_[(i + 1) % 4], max(2, int(np.abs(pt_[(i + 1) % 4] - pt_[i]).max() / .5)) + 1)[:-1] for i in range(4)]); m_ = sweep(prof, np.c_[pt_, np.zeros(len(pt_))], "plaster_w", up=(0, 0, 1), closed=True); gs.append(E(X.tufted_check(m_, np.array([(a_ + b_) / 2, (h0_ + h1_) / 2, -5.]))))
+        pt_ = np.array([[a_, h0_], [b_, h0_], [b_, h1_], [a_, h1_]]); pt_ = np.concatenate([np.linspace(pt_[i], pt_[(i + 1) % 4], max(2, int(np.abs(pt_[(i + 1) % 4] - pt_[i]).max() / .5)) + 1)[:-1] for i in range(4)]); m_ = sweep(prof, np.c_[pt_, np.zeros(len(pt_))], "plaster_g", up=(0, 0, 1), closed=True); gs.append(E(X.tufted_check(m_, np.array([(a_ + b_) / 2, (h0_ + h1_) / 2, -5.]))))
     for y_ in (1.15, 11.6):                                                                    # long brass wall lamps in the two tall panels
         gs += [E(rbox(.09, 1.10, .018, .006, "brass_p", "y").mv(y_, 2.35, .012)), E(lathe([[0, 0], [.022, 0], [.022, .92], [0, .92]], 14, "led" if not b else "ledoff").mv(0, 0, 0).rot("x", -90).mv(y_, 1.89, .062)), E(lathe([[0, 0], [.03, 0], [.03, .02], [0, .02]], 14, "brass_p").rot("x", -90).mv(y_, 1.87, .062)), E(lathe([[0, 0], [.03, 0], [.03, .02], [0, .02]], 14, "brass_p").rot("x", -90).mv(y_, 2.81, .062))]
         if not b: R.light("point", E(Geo([[y_, 2.35, .12]], [[0, 0, 0]], [[0, 0]])).V[0], 9, 0, r=.05)
@@ -99,26 +98,20 @@ def baithak(state):
     R.vert(quad([GX - .06, .1, GZ + .45], [GX - .06, L - .1, GZ + .45], [GX - .06, L - .1, GZ + 1.32], [GX - .06, .1, GZ + 1.32], "glass", 24, 2), "rail_glass")
     for y in (1.25, 5.1, 8.95, 12.4):
         sh = [[0, 0], [.21, 0], [.21, .06], [.19, .075], [.195, .10], [.175, .12], [.165, .14], *[[.160 - .018 * t, .14 + t * (GZ - .30)] for t in np.linspace(0, 1, 8)], [.155, GZ - .15], [.16, GZ - .13], [.185, GZ - .10], [.20, GZ - .06], [.21, GZ - .05], [.21, GZ]]; g = lathe(sh, 36, "marble"); g.UV = np.stack([np.arctan2(g.V[:, 1], g.V[:, 0]) * .16 / 1.5 + y, g.V[:, 2] / 1.5], -1); gs.append(g.mv(GX - .22, y, 0)); gs += [lathe([[.176, .125], [.182, .132], [.176, .140]], 36, "brass_p").mv(GX - .22, y, 0), lathe([[.150, GZ - .165], [.166, GZ - .155], [.150, GZ - .145]], 36, "brass_p").mv(GX - .22, y, 0)]
-    for y in (1.6, 4.2, 6.9, 9.6): fr_ = P.picture_frame(.95, 1.25, 1, step=.09, seed=int(y * 10)); gs.append(W(fr_.mv(y, 5.35, .01))); q = quad([y - .48, 5.35 - .63, .016], [y + .48, 5.35 - .63, .016], [y + .48, 5.35 + .63, .016], [y - .48, 5.35 + .63, .016], "art_gold", 4, 5); q.UV = np.stack([(q.V[:, 0] - y) / 1.3 + y * .37, (q.V[:, 1] - 5.35) / 1.3 + .5], -1); gs.append(W(q))
     # door casing (the leaves belong to the hall; here is their inner face)
     R.vert(W(P.casing(door[0], door[1], 2.4))); hw = Wall([1.9, 6., 0], [0, -1, 0], [-1, 0, 0]); w = 1.4
     for s in (0, 1):                                                                           # hinges on the far sides, they swing in here
-        o_ = [6. - door[1] + .002 if s == 0 else 6. - door[0] - .002, .006, -.2765]; lf = P.door_leaf(w / 2 - .003, 2.39, P.two_panel(w / 2, 2.4), handle="right", off=(s * .4 + .7, .2)); lf = lf if s == 0 else lf.sc(-1, 1, 1); lf.keep(lf.V[lf.F][:, :, 2].mean(1) < .010); R.vert(hw(fine(lf, .25).mv(*o_)), f"door_in_{'lr'[s]}", hw(Geo([o_], [[0, 0, 0]], [[0, 0]])).V[0])
+        o_ = [6. - door[1] + .002 if s == 0 else 6. - door[0] - .002, .006, -.2765]; lf = PH.leaf(w / 2 - .003, 2.39, P.two_panel(w / 2, 2.4), off=(s * .4 + .7, .2), mat="oak_dark" if b else "mahog").mv(0, 0, .0225); lf = lf if s == 0 else lf.sc(-1, 1, 1); lf.keep(lf.V[lf.F][:, :, 2].mean(1) < .010); R.vert(hw(fine(lf, .25).mv(*o_)), f"door_in_{'lr'[s]}", hw(Geo([o_], [[0, 0, 0]], [[0, 0]])).V[0])
     # ---- ceiling: a tray with a hidden light strip
-    c0, c1, d0, d1 = GX + .55, X1 - .8, 1.2, L - 1.1; zt = Z - .30; R.lmap(fl(merge([quad([x1, y0, zt], [x0, y0, zt], [x0, y1, zt], [x1, y1, zt], PW, max(1, int((x1 - x0) / 1.2)), max(1, int((y1 - y0) / 1.2))) for x0, x1, y0, y1 in ((X0, X1, 0, d0), (X0, X1, d1, L), (X0, c0, d0, d1), (c1, X1, d0, d1))]), 10)); R.lmap(fl(quad([c1 + .25, d0 - .25, Z], [c0 - .25, d0 - .25, Z], [c0 - .25, d1 + .25, Z], [c1 + .25, d1 + .25, Z], PW, 6, 9), 11))
+    c0, c1, d0, d1 = GX + .55, X1 - .8, 1.2, L - 1.1; zt = Z - .30; R.lmap(fl(merge([quad([x1, y0, zt], [x0, y0, zt], [x0, y1, zt], [x1, y1, zt], CW, max(1, int((x1 - x0) / 1.2)), max(1, int((y1 - y0) / 1.2))) for x0, x1, y0, y1 in ((X0, X1, 0, d0), (X0, X1, d1, L), (X0, c0, d0, d1), (c1, X1, d0, d1))]), 10)); R.lmap(fl(quad([c1 + .25, d0 - .25, Z], [c0 - .25, d0 - .25, Z], [c0 - .25, d1 + .25, Z], [c1 + .25, d1 + .25, Z], CW, 6, 9), 11))
     r0, r1, s0_, s1_ = c0 - .25, c1 + .25, d0 - .25, d1 + .25; R.vert(merge([quad([r0, s0_, zt], [r1, s0_, zt], [r1, s0_, Z], [r0, s0_, Z], "plaster_w", 12, 1).flip(), quad([r1, s1_, zt], [r0, s1_, zt], [r0, s1_, Z], [r1, s1_, Z], "plaster_w", 12, 1).flip(), quad([r1, s0_, zt], [r1, s1_, zt], [r1, s1_, Z], [r1, s0_, Z], "plaster_w", 16, 1).flip(), quad([r0, s1_, zt], [r0, s0_, zt], [r0, s0_, Z], [r0, s1_, Z], "plaster_w", 16, 1).flip()]), "fix_up")   # outer side of the tray
     lip = np.array([[c0, d0], [c1, d0], [c1, d1], [c0, d1]]); pth = np.concatenate([np.linspace(lip[i], lip[(i + 1) % 4], 12)[:-1] for i in range(4)]); g = sweep(np.array([[0, 0], [0, -.03], [-.05, -.03], [-.05, .0], [-.04, .07], [.0, .08], [0, .0]]), np.c_[pth, np.full(len(pth), zt)], "plaster_w", up=(0, 0, 1), closed=True); gs += [g, g.copy().flip()]
     for x, y in [(x, y) for x in (c0 - .3, c1 + .4) for y in np.linspace(1.6, L - 1.6, 6)] + [(x, y) for x in (6.4, 8.0, 9.6) for y in (.6, L - .55)] + [(3.35, y) for y in (3.0, 6.9, 10.8)]: z = GZ if x < GX and (x, y) in [(3.35, q) for q in (3.0, 6.9, 10.8)] else zt; gs += [lathe([[.052, 0], [.058, -.004], [.046, -.008], [.040, .0]], 20, "brass_p").mv(x, y, z), lathe([[.040, -.003], [0, -.003]], 14, "led" if not b else "ledoff").mv(x, y, z)]
     # ---- chandelier
     cx, cy = 7.2, 7.35; m1, cr, pt = X.crystal_chandelier(.95, 3, 1.75, .62, broken=.35 if b else 0, seed=2); org = [cx, cy, Z]
     for g, nn in ((m1, "chandelier"), (cr, "crystals")): g = g.rot("x", 5).rot("y", -7) if b else g; R.vert(g.mv(*org), nn, org)
-    # ---- the seats
-    rug = quad([-2.7, -2.0, .012], [2.7, -2.0, .012], [2.7, 2.0, .012], [-2.7, 2.0, .012], "rug_m", 18, 14); rug.UV = np.stack([rug.V[:, 0] / 5.4 + .5, rug.V[:, 1] / 4 + .5], -1); R.lmap(fl(rug.rot("z", 0 if not b else 3).mv(7.2, 9.35, 0), 12)); ed = [[-2.7, -2], [2.7, -2], [2.7, 2], [-2.7, 2], [-2.7, -2]]; ed = np.concatenate([np.linspace(ed[i], ed[i + 1], 14)[:-1] for i in range(4)] + [np.array([[-2.7, -2.]])]); gs.append(tube(np.c_[ed, np.full(len(ed), .006)], .008, 6, "rug_m", caps=False).rot("z", 0 if not b else 3).mv(7.2, 9.35, 0))
-    R.vert(X.sofa(3.3, 1.06, 3, seed=1).rot("z", 180).mv(7.2, 7.55, 0), "sofa")
-    if not b:
-        R.vert(X.sofa(2.3, 1.02, 2, seed=9).rot("z", -90).mv(10.35, 9.55, 0), "sofa2"); R.vert(X.wingchair(seed=5).rot("z", 68).mv(5.05, 10.25, 0), "wing1"); R.vert(X.wingchair(seed=6).rot("z", 112).mv(5.0, 8.75, 0), "wing2")
-    else:
-        R.vert(X.sofa_sheet().rot("z", -90).mv(10.35, 9.55, 0), "sheet_sofa"); R.vert(X.seated_sheet().rot("z", 68).mv(5.05, 10.25, 0), "sheet_man", [5.05, 10.25, 0]); R.vert(X.wingchair(seed=6).rot("y", 84).mv(-.35, 0, .40).rot("z", 100).mv(5.2, 8.55, 0), "wing2")
+    # ---- the seats (furniture, pictures, plants: lounge_dress.py)
+    dcol, dgs = DR.dress(R, W, E, S, N, b, (e0, e1, bx, by0, by1), TV); gs += dgs; R.lmap(DR.scans().flat("rug", 5.2, 3.9, .010).rot("z", 0 if not b else 3).mv(7.2, 9.35, 0).chart(12, lambda V: V[:, :2]))
     R.vert(X.oval_table().mv(7.2, 9.5, 0), "table"); tray, cup = X.teaset(); R.vert(tray.rot("z", 20).mv(7.45, 9.50, .40), "teaset"); R.vert(cup.mv(7.02, 9.30, .408), "cup", [7.02, 9.30, .40]); R.vert(X.remote().rot("z", 24).mv(7.24, 9.17, .400), "remote", [7.24, 9.17, .40])
     if not b: R.vert(P.vase(.26).mv(6.62, 9.58, .40), "table"); R.vert(P.bouquet(seed=8).mv(6.62, 9.58, .658), "table"); R.vert(merge([rbox(.30, .22, .035, .003, "leather_t").rot("z", 8).mv(6.80, 9.86, .418), rbox(.27, .20, .028, .003, "linen").rot("z", -4).mv(6.80, 9.86, .450)]), "table")
     # console behind the sofa with two lamps
@@ -133,9 +126,6 @@ def baithak(state):
     R.vert(tr(kb), "piano")
     if not b: lid.V = lid.V - np.array(hg, np.float32); lid.rot("y", -36).mv(*hg); R.vert(tr(lid), "piano"); R.vert(tr(st), "piano")
     else: R.vert(tr(lid), "piano")
-    # art on the east wall, plants
-    f_ = P.picture_frame(2.2, 2.2, 0, step=.10, seed=77); y_ = L - 9.6; gs.append(E(f_.mv(y_ , 2.55, .012))); q = quad([y_ - 1.11, 1.44, .02], [y_ + 1.11, 1.44, .02], [y_ + 1.11, 3.66, .02], [y_ - 1.11, 3.66, .02], "art_gold", 8, 8); q.UV = (q.V[:, :2] - [y_ - 1.11, 1.44]) / 2.22; gs.append(E(q))
-    for i, (x, y, h) in enumerate(((11.45, 12.1, 2.9), (2.95, 12.2, 2.3), (11.5, 1.0, 2.6))): R.vert(X.plant(h, i, b, 300).mv(x, y, 0), "plants")
     if b:
         cs = [];                                                                          # what fell down
         for i in range(70): a_ = rn.uniform(0, 6.28); r = abs(rn.normal(0, .8)); s_ = rn.uniform(.008, .017); cs.append(lathe([[0, -1.1 * s_], [s_, 0], [.6 * s_, .55 * s_], [0, .8 * s_]], 5, "crystal").rot("x", rn.uniform(0, 180)).mv(cx + .4 + r * np.cos(a_), cy + 1.0 + r * np.sin(a_), .02 + (.012 if y > 7.35 else 0)))
@@ -158,13 +148,12 @@ def baithak(state):
     R.light("area", [TV[0], TV[1] - .06, TV[2]], 95, 3, dir=[0, -1, 0], size=(TV[3], TV[4]))
     for q0_, q1_ in wn: R.light("area", [X1 - (q0_ + q1_) / 2, -1.1, 3.6], 330, 4, dir=[0, 1, -.35], size=(q1_ - q0_, 4.4))
     for x in (-.85, 0, .85): R.light("area", [TV[0] + x, L - dp + .02, .56], 17, 5, dir=[0, -1, .12], size=(.8, .34))
+    for l in R.lights: l["power"] *= (.34, .50, .85, 1, 1, 1)[l["group"]]                     # darker than a show room: the lamps make pools of light
     # ---- what the game needs
     bs = lambda x0, y0, x1, y1, z1=Z, z0=0, **q: dict(b=[x0, y0, x1, y1], z=[z0, z1], **q)
-    col = [bs(X0 - .3, -.4, X0, door[0]), bs(X0 - .3, door[1], X0, L + .4), bs(X0 - .3, L - .12, X1 + .3, L + .4), bs(X0 - .3, -.4, X1 + .3, .02), bs(X1 - .02, -.4, X1 + .3, L + .4), bs(X1 - .62, L - e1, X1, L - e0, 1.0), bs(bx - .42, by0 - .06, bx + .36, by1 + .06, 1.1, id="bar"), bs(5.52, 7.0, 8.88, 8.08, .80, id="sofa"), bs(5.75, 6.60, 8.65, 6.98, .8), dict(c=[7.2, 9.5, .60], z=[0, .4], id="table"), dict(c=[6.72, 9.5, .54], z=[0, .4]), dict(c=[7.68, 9.5, .54], z=[0, .4]),
-           bs(9.84, 8.40, 10.90, 10.72, .8), dict(c=[5.05, 10.25, .45], z=[0, 1.1], id="wing1"), dict(c=[5.05, 8.70, .45], z=[0, 1.1])] + [dict(c=[GX - .22, y, .21], z=[0, GZ]) for y in (1.25, 5.1, 8.95, 12.4)] + [dict(c=[x, y, .28], z=[0, 1.6]) for x, y in ((11.45, 12.1), (2.95, 12.2), (11.5, 1.0))]
+    col = [bs(X0 - .3, -.4, X0, door[0]), bs(X0 - .3, door[1], X0, L + .4), bs(X0 - .3, L - .12, X1 + .3, L + .4), bs(X0 - .3, -.4, X1 + .3, .02), bs(X1 - .02, -.4, X1 + .3, L + .4), bs(X1 - .62, L - e1, X1, L - e0, 1.0), bs(bx - .42, by0 - .06, bx + .36, by1 + .06, 1.1, id="bar"), bs(5.75, 6.60, 8.65, 6.98, .8), dict(c=[7.2, 9.5, .60], z=[0, .4], id="table"), dict(c=[6.72, 9.5, .54], z=[0, .4]), dict(c=[7.68, 9.5, .54], z=[0, .4])] + dcol + [dict(c=[GX - .22, y, .21], z=[0, GZ]) for y in (1.25, 5.1, 8.95, 12.4)]
     ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); R_ = lambda x, y: [px_ + x * ca - y * sa, py_ + x * sa + y * ca]
     for x, y, r in ((-.35, -.2, .5), (.35, -.2, .5), (-.3, .45, .52), (.15, .4, .5), (-.35, 1.0, .5), (0, -1.12, .30)): col.append(dict(c=[*[round(float(q), 3) for q in R_(x, y)], r], z=[0, 1.0]))
-    col += [bs(bx - 1.0, y - .22, bx - .56, y + .22, .8) for y in np.linspace(by0 + .45, by1 - .45, 4)]
     K = R_(0, -.42); R.meta.update(box=[X0, 0, 0, X1, L, Z], col=col, floor=[dict(b=[X0, 0, X1, L], z=0, m="marble"), dict(b=[4.5, 7.35, 9.9, 11.35], z=.012, m="carpet"), dict(b=[1.85, door[0], X0, door[1]], z=0, m="wood")], bulbs=[[round(float(q), 3) for q in p + np.array([cx, cy, Z])] for p in pt], tv=[TV[0], TV[1], TV[2], TV[3], TV[4]], fire=[TV[0], L - .02, fz[0], fz[2] * 2, fz[1] - fz[0]],
                   pt=dict(door=[2.7, 3.0, 0, 90], tv=[TV[0], TV[1], TV[2], 180], tv_front=[TV[0], 11.3, 0, 0], plug=[X0 + px - .03, L - .05, .34, 0], sofa=[7.2, 8.0, .50, 0], sit=[7.2, 7.72, 1.16, 0], remote=[7.24, 9.17, .42, 0], cup=[7.02, 9.30, .45, 0], piano=[*K, .85, 0], piano_front=[*R_(0, -1.0), 0, float(-a)], window=[7.2, .9, 0, 180], bar=[bx - 1.4, 4.8, 0, 90], sheet=[5.05, 10.25, 1.2, 0]),
                   colors=[[1, .62, .33], [1, .66, .36], [1, .52, .22], [.50, .70, 1.0], [.60, .76, 1.0], [1, .34, .07]])

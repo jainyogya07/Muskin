@@ -11,7 +11,7 @@ First person web 3D horror game. Hero: Muskin, 27. A stranded traveller sleeps i
 1. **One agent, one set of files.** Edit only files your job owns. Need a change elsewhere? Say so in your report. Never run git. Never delete what you did not create.
 2. The machine has 4 cores shared by many agents. Run every heavy command (Blender, Chromium, encoders, anything over ~5 s) through `tools/slot CMD…`. Keep test renders small (960x540, 24 to 32 spp). Bakes: `--quick` while working, one `--mid` at the end. The lead runs final bakes. No command longer than ~4 minutes; no `sleep` polling loops.
 3. Python: `. /tmp/claude-0/s/544605272764/scratchpad/venv/bin/activate` (bpy 5.3, numpy, scipy, skimage, pillow). Node 22. Put scratch files in `/tmp/claude-0/s/544605272764/scratchpad/work/<your-job>/`.
-4. All art, sound and code is made by us, procedurally. The only outside data allowed: MakeHuman core body (CC0), Piper voices (prototype only). No downloads without asking the lead.
+4. Outside data only with a clear free licence: CC0, CC BY (with credit), MIT. Never share-alike, non-commercial or "free for personal use". Whatever goes in is named in the art script, so that `python tools/credits.py` puts it into `CREDITS.md`. No downloads without asking the lead. (Voices: Piper prototype only.)
 5. **Look at your own work.** Render it, open the picture with Read, fix what looks wrong, repeat until it would pass the 10 questions below. First render is never final. Look from the front, from 30 cm, and by torch light.
 6. Report in under 250 words: files, triangle/size numbers you measured, what you checked, what is still weak. Be exact: say what was not tested.
 

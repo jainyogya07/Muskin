@@ -171,4 +171,6 @@ def make(name):
     return R
 
 
-if __name__ == "__main__": H.main(make)
+if __name__ == "__main__":
+    import dressing as DM
+    H.main(lambda n: DM.studio(make(n)))

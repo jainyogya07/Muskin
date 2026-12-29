@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import SAME from '../data/same.json';
 
 export const BASE = import.meta.env?.BASE_URL ?? './';
 const url = (p) => new URL(BASE + p, document.baseURI).href;
@@ -17,7 +18,8 @@ export function createAssets(renderer, q) {
   const bin = (p) => once('b:' + p, async () => { const r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.arrayBuffer(); });
   const index = json('tex/index.json').then((l) => new Set(l), () => new Set());
 
-  async function tex(name, { srgb = name.endsWith('_a'), repeat = true } = {}) {
+  async function tex(want, { srgb = want.endsWith('_a'), repeat = true } = {}) {
+    const name = SAME[want] ?? want;                 // files with the same content exist only once (tools/same.mjs)
     return once(`t:${name}`, async () => {
       const t = await ktx.loadAsync(url(`tex/${name}.ktx2`)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.name = name; t.needsUpdate = true; return t;

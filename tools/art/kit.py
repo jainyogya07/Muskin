@@ -3,8 +3,9 @@ Units are metres, Z up (converted to three.js Y up on export). UVs are in metres
 import numpy as np
 
 TILE = dict(stonecut=1.6, paint_old=1.0, flag=2.0, hedge=1.1, oak_dark=1.2, oak_floor=2.0, damask_teal=1.95, damask_red=1.95, damask_cream=1.95, marble_floor=1.8, marble=1.5, marble_black=1.5, plaster=2.2, lath=1.5,
-            wood_raw=1.0, wall_nursery=1.8, limestone=1.8, slate=2.4, cobble=2.6, ground=3.0, asphalt=3.0, leaves=.9, bark=1.0, brass=.5, iron=.6, linen=1.0, velvet=.8,
+            wood_raw=1.0, limestone=1.8, slate=2.4, cobble=2.6, ground=3.0, asphalt=3.0, leaves=.9, bark=1.0, brass=.5, iron=.6, linen=1.0, velvet=.8,
             leather=.7, runner=1.6, metal_car=1.6, metal_red=1.2, metal_white=1.2, coat=.8, suit=.8)
+TILE.update(wp_bed=1.35, wp_bed_old=1.35, wp_hall=1.6, wp_hall_old=1.6, wp_suite=1.3, wp_lounge=1.25, wp_lounge_old=1.25, wp_dining=1.0, wp_library=1.1, wp_landing=1.4, wp_cinema=1.4, wp_smoke=1.0, cp_gold=1.4, cp_rose=1.3, cp_white=1.4, silk_gold=0.9, silk_blue=1.3, silk_green=1.3, silk_red=1.0, velvet_cut=1.3, flock_red=1.15, mahog=1.2, walnut=1.2, ebony=1.2, oak_h=1.2, paintwood=1.2, parquet=1.68, parquet_old=1.68, planks=2.0, plaster_g=1.6, plaster_d=1.6, plaster_n=1.6, gilt=0.5, silver_p=0.5, marble_top=1.2, bricks=1.3, slab=1.8, tile_terra=1.6, sheet_w=0.8, velvet_g=0.7, velvet_r=0.7, velvet_b=0.7, knit=0.5, carpet_w=0.8, lawn=2.0, mud=2.2, sand=2.4, pave=2.0, rock=1.6, trail=2.2, wall_nursery=1.1)
 
 
 class Geo:
@@ -18,19 +19,24 @@ class Geo:
     def copy(s):
         g = Geo.__new__(Geo); g.__dict__.update({k: (v.copy() if hasattr(v, "copy") else v) for k, v in s.__dict__.items()}); return g
 
+    N = None                                                                          # own normals per vertex (scanned models bring theirs); zero = work them out from the faces
+
     def mv(s, x=0, y=0, z=0):
         s.V = s.V + np.array([x, y, z], np.float32); return s
 
     def sc(s, x=1, y=None, z=None):
         y = x if y is None else y; z = x if z is None else z
         s.V = s.V * np.array([x, y, z], np.float32)
+        if s.N is not None: n = s.N / np.array([x, y, z], np.float32); s.N = (n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12) * (np.linalg.norm(s.N, axis=1)[:, None] > .5)).astype(np.float32)
         if x * y * z < 0: s.F = s.F[:, ::-1]
         return s
 
     def rot(s, ax, deg):
         a = np.radians(deg); c, n = np.cos(a), np.sin(a)
         R = {"x": [[1, 0, 0], [0, c, -n], [0, n, c]], "y": [[c, 0, n], [0, 1, 0], [-n, 0, c]], "z": [[c, -n, 0], [n, c, 0], [0, 0, 1]]}[ax]
-        s.V = s.V @ np.array(R, np.float32).T; return s
+        s.V = s.V @ np.array(R, np.float32).T
+        if s.N is not None: s.N = s.N @ np.array(R, np.float32).T
+        return s
 
     def mat(s, m):
         s.M[:] = m; return s
@@ -46,7 +52,9 @@ class Geo:
         s.crease = np.broadcast_to(s.crease, (len(s.F),))[m]; s.F = s.F[m]; s.M = s.M[m]; return s
 
     def flip(s):
-        s.F = s.F[:, ::-1]; return s
+        s.F = s.F[:, ::-1]
+        if s.N is not None: s.N = -s.N
+        return s
 
     @property
     def tris(s): return len(s.F)
@@ -58,18 +66,33 @@ def merge(gs):
     o.V = np.concatenate([g.V for g in gs]); o.UV = np.concatenate([g.UV for g in gs]); o.L = np.concatenate([g.L for g in gs]); o.C = np.concatenate([g.C for g in gs])
     o.F = np.concatenate([g.F + k for g, k in zip(gs, n)]); o.M = np.concatenate([g.M for g in gs])
     o.crease = np.concatenate([np.broadcast_to(g.crease, (len(g.F),)) for g in gs])
+    if any(g.N is not None for g in gs): o.N = np.concatenate([np.zeros((len(g.V), 3), np.float32) if g.N is None else g.N for g in gs])
     return o
 
 
 def fine(g, m=.24):
     """cut long triangles (longest edge first) so that light per vertex has somewhere to live"""
-    V, F, UV, M, C = g.V.astype(np.float64), np.asarray(g.F), g.UV.astype(np.float64), np.array(g.M), np.array(np.broadcast_to(g.crease, (len(g.F),)))
+    V, F, UV, M, C = g.V.astype(np.float64), np.asarray(g.F), g.UV.astype(np.float64), np.array(g.M), np.array(np.broadcast_to(g.crease, (len(g.F),))); N = None if g.N is None else g.N.astype(np.float64)
     for _ in range(14):
         P = V[F]; e = np.stack([np.linalg.norm(P[:, (k + 1) % 3] - P[:, k], axis=1) for k in range(3)], 1); k = e.argmax(1); do = e[np.arange(len(F)), k] > m
         if not do.any(): break
         i = np.where(do)[0]; a, b, c = F[i, k[i]], F[i, (k[i] + 1) % 3], F[i, (k[i] + 2) % 3]; key = np.sort(np.stack([a, b], 1), 1); u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); n = len(V) + inv
-        V = np.r_[V, V[u].mean(1)]; UV = np.r_[UV, UV[u].mean(1)]; F = np.r_[F[~do], np.stack([a, n, c], 1), np.stack([n, b, c], 1)]; M = np.r_[M[~do], M[i], M[i]]; C = np.r_[C[~do], C[i], C[i]]
-    o = Geo(V, F, UV); o.M = M; o.crease = C; return o
+        N = None if N is None else np.r_[N, N[u].mean(1)]; V = np.r_[V, V[u].mean(1)]; UV = np.r_[UV, UV[u].mean(1)]; F = np.r_[F[~do], np.stack([a, n, c], 1), np.stack([n, b, c], 1)]; M = np.r_[M[~do], M[i], M[i]]; C = np.r_[C[~do], C[i], C[i]]
+    o = Geo(V, F, UV); o.M = M; o.crease = C
+    if N is not None: o.N = (N / (np.linalg.norm(N, axis=1)[:, None] + 1e-12) * (np.linalg.norm(N, axis=1)[:, None] > .3)).astype(np.float32)
+    return o
+
+
+def less(g, n):
+    """fewer triangles (about n), same outline, uv seams stay (Blender collapse)"""
+    if len(g.F) <= n: return g
+    import bpy
+    from room import weld
+    o = []
+    for m in dict.fromkeys(g.M.tolist()):
+        h = g.copy(); h.keep(g.M == m); w = weld(h); me = bpy.data.meshes.new("less"); me.from_pydata([tuple(map(float, v)) for v in w["P"]], [], [tuple(map(int, f)) for f in w["F"]]); uv = me.uv_layers.new(); uv.data.foreach_set("uv", w["UV"][w["F"]].astype(np.float32).ravel()); ob = bpy.data.objects.new("less", me); bpy.context.scene.collection.objects.link(ob); d = ob.modifiers.new("d", "DECIMATE"); d.ratio = n / len(g.F); d.delimit = {"UV"}; q = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); q.calc_loop_triangles(); T = len(q.loop_triangles); li = np.zeros(T * 3, np.int32); q.loop_triangles.foreach_get("loops", li); vi = np.zeros(len(q.loops), np.int32); q.loops.foreach_get("vertex_index", vi); V = np.zeros(len(q.vertices) * 3, np.float32); q.vertices.foreach_get("co", V); U = np.zeros(len(q.loops) * 2, np.float32); q.uv_layers[0].data.foreach_get("uv", U); V, U = V.reshape(-1, 3), U.reshape(-1, 2)
+        o.append(Geo(V[vi[li]], np.arange(T * 3).reshape(-1, 3), U[li], m, float(np.max(np.broadcast_to(h.crease, (len(h.F),)))))); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    return merge(o)
 
 
 def grid_faces(nu, nv, closeu=False, closev=False):

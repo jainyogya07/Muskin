@@ -143,4 +143,6 @@ def corridor():
     return R
 
 
-if __name__ == "__main__": H.main(lambda n: corridor())
+if __name__ == "__main__":
+    import dressing as DM
+    H.main(lambda n: DM.corridor(corridor()))

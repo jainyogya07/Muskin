@@ -22,13 +22,16 @@ def rbx(n, i=3):
     x0, y0, x1, y1 = REG[n]; k = 0 if x1 - x0 == AT else i; return (x0 + k) / AT, 1 - (y1 - i) / AT, (x1 - k) / AT, 1 - (y0 + i) / AT
 
 
+SM = dict(table="oak", silver="silver", porc="porc_w", brass="brass", cloth="linen", back="paper_o", canvas="linen", raw="oak", lacq="lac_k")      # regions of 'hallset' -> cells of smalls_tex
 def into(g, n, mat, q=None):
     """0..1 uv squeezed into a region"""
+    if mat == "hallset": from smalls import img; g.UV = np.clip(g.UV if q is None else q, 0, 1); return img(g, SM[n])
     u0, v0, u1, v1 = rbx(n); q = np.clip(g.UV if q is None else q, 0, 1); g.UV = np.stack([u0 + (u1 - u0) * q[:, 0], v0 + (v1 - v0) * q[:, 1]], -1).astype(np.float32); g.M[:] = mat; return g
 
 
 def swatch(g, n, mat="hallset", ppm=1700, seed=0):
     """metric uv (built with uvs=1) laid into a swatch without repeating; shrinks only when the part is bigger than the swatch"""
+    if mat == "hallset": from smalls import sw; return sw(g, SM[n], .2 if n not in ("raw", "table") else .4, seed)
     x0, y0, x1, y1 = REG[n]; q = g.UV - g.UV.min(0); e = q.max(0) + 1e-6; w, h = x1 - x0 - 8, y1 - y0 - 8; s = min(ppm, w / e[0], h / e[1]); r = rnd(seed + len(g.V)).random(2) * np.maximum([w, h] - e * s, 0)
     g.UV = np.stack([(x0 + 4 + r[0] + q[:, 0] * s) / AT, 1 - (y1 - 4 - r[1] - q[:, 1] * s) / AT], -1).astype(np.float32); g.M[:] = mat; return g
 
@@ -267,10 +270,11 @@ def chandelier(arms=8, R=.46, seed=3):
     return merge(gs)
 
 
+PAPER = ["wp_hall_old"]            # the wall paper that hangs in strips
 # ------------------------------------------------------------------ age: peeled paper, cobwebs, crumbs ----------------------------------------
 def _two(V, UV, seed):
     """thin sheet from a grid (nu, nv, 3): printed front, old paper back 0.9 mm behind"""
-    nu, nv = V.shape[:2]; a = np.gradient(V, axis=0); b = np.gradient(V, axis=1); n = np.cross(a, b); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9; f = grid_faces(nu, nv); front = Geo(V, f, UV, "damask_teal", 70); m = np.stack(np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"), -1); r = rnd(seed).random(2) * .3
+    nu, nv = V.shape[:2]; a = np.gradient(V, axis=0); b = np.gradient(V, axis=1); n = np.cross(a, b); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9; f = grid_faces(nu, nv); front = Geo(V, f, UV, PAPER[0], 70); m = np.stack(np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"), -1); r = rnd(seed).random(2) * .3
     return front, into(Geo(V - n * .0009, f, m * .7 + r, "hallset", 70).flip(), "back", "hallset")
 
 
@@ -285,15 +289,15 @@ def flap(x0, x1, z0, z1, seed, off=0.0, rho=.045, keep=.85, twist=.05):
     pt, X, Y = patch(x0, x1, z0, z1, seed); rn = rnd(seed + 3); L = (z1 - z0) * keep; ns = 20; s = np.linspace(0, L, ns + 1); s1 = 3.05 * rho; l2 = min(.16, L * .4); th = 3.05 * np.clip(s / s1, 0, 1) ** .9 + (3.4 + 1.6 * rn.random()) * np.clip((s - L + l2) / l2, 0, 1) ** 1.5
     ds = np.diff(s); y = np.r_[0, np.cumsum(np.cos((th[1:] + th[:-1]) / 2) * ds)]; o = np.r_[0, np.cumsum(np.sin((th[1:] + th[:-1]) / 2) * ds)]; nu = 6; u = np.linspace(0, 1, nu + 1)
     c, w = (x0 + x1) / 2, (x1 - x0) / 2; k = .8 + .2 * s / L; jl, jr = (np.interp(s, np.linspace(0, L, 9), rn.normal(size=9)) * w * .10 for _ in (0, 1)); l, r = c - w * k + jl, c + w * k + jr; U = u[:, None]; X = l[None] * (1 - U) + r[None] * U; tw = twist * (U - .5) * (s / L)[None]; V = np.stack([X + .03 * np.sin(s * 5 + seed)[None] * (s / L)[None], z0 + y[None] + tw * .6, .0035 + o[None] + tw + .006 * np.sin(U * 6 + s[None] * 9)], -1); V[..., 2] = np.maximum(V[..., 2], .0035)
-    UV = np.stack([X + off, z0 + np.repeat(s[None], nu + 1, 0)], -1) / TILE["damask_teal"]; return (pt,) + _two(V, UV, seed)
+    UV = np.stack([X + off, z0 + np.repeat(s[None], nu + 1, 0)], -1) / TILE[PAPER[0]]; return (pt,) + _two(V, UV, seed)
 
 
 def lift(x, z0, z1, w, side, seed, off=0.0, turn=3.6):
     """long edge of a paper sheet lifting off at a seam and rolling back. side +1: free edge points to +x"""
-    rn = rnd(seed); nz = 16; t = np.linspace(0, 1, nz + 1); k = np.sin(np.pi * t) ** .55 * (.75 + .25 * np.sin(t * 9 + seed)); ns = 9; s = np.linspace(0, 1, ns + 1); V = np.zeros((ns + 1, nz + 1, 3)); UV = np.zeros((ns + 1, nz + 1, 2))
+    rn = rnd(seed); nz = 16; t = np.linspace(0, 1, nz + 1); k = np.clip(np.sin(np.pi * t), 0, 1) ** .55 * (.75 + .25 * np.sin(t * 9 + seed)); ns = 9; s = np.linspace(0, 1, ns + 1); V = np.zeros((ns + 1, nz + 1, 3)); UV = np.zeros((ns + 1, nz + 1, 2))
     for j in range(nz + 1):
-        ww = w * (.35 + .65 * k[j]); th = turn * k[j] * s ** 1.5; d = ww / ns; m = (th[1:] + th[:-1]) / 2; X = np.r_[0, np.cumsum(np.cos(m) * d)]; O = np.r_[0, np.cumsum(np.sin(m) * d)]; V[:, j] = np.stack([x + side * X, np.full(ns + 1, z0 + (z1 - z0) * t[j]), .003 + O], -1); UV[:, j] = np.stack([x + side * s * ww + off, np.full(ns + 1, z0 + (z1 - z0) * t[j])], -1) / TILE["damask_teal"]
-    a, b = _two(V if side > 0 else V[::-1], UV if side > 0 else UV[::-1], seed); e = w * 1.02 * side; pt, _, _ = patch(min(x, x + e), max(x, x + e), z0, z1, seed + 1, 3, 12, 1.0); q = np.sin(np.pi * np.clip((pt.V[:, 1] - z0) / (z1 - z0), 0, 1)) ** .5; pt.V[:, 0] = x + (pt.V[:, 0] - x) * (.15 + .85 * q); return pt, a, b
+        ww = w * (.35 + .65 * k[j]); th = turn * k[j] * s ** 1.5; d = ww / ns; m = (th[1:] + th[:-1]) / 2; X = np.r_[0, np.cumsum(np.cos(m) * d)]; O = np.r_[0, np.cumsum(np.sin(m) * d)]; V[:, j] = np.stack([x + side * X, np.full(ns + 1, z0 + (z1 - z0) * t[j]), .003 + O], -1); UV[:, j] = np.stack([x + side * s * ww + off, np.full(ns + 1, z0 + (z1 - z0) * t[j])], -1) / TILE[PAPER[0]]
+    a, b = _two(V if side > 0 else V[::-1], UV if side > 0 else UV[::-1], seed); e = w * 1.02 * side; pt, _, _ = patch(min(x, x + e), max(x, x + e), z0, z1, seed + 1, 3, 12, 1.0); q = np.clip(np.sin(np.pi * np.clip((pt.V[:, 1] - z0) / (z1 - z0), 0, 1)), 0, 1) ** .5; pt.V[:, 0] = x + (pt.V[:, 0] - x) * (.15 + .85 * q); return pt, a, b
 
 
 def web(p, a, b, kind="corner", sag=.06, n=3):

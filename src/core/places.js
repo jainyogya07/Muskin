@@ -32,7 +32,7 @@ export function createPlaces(ctx) {
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
-    const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+    const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: meta.peel ?? 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     if (name === 'carin') P.pane = { uPo: { value: new THREE.Vector3() }, uPu: { value: new THREE.Vector3(1, 0, 0) }, uPv: { value: new THREE.Vector3(0, 1, 0) }, uPl: { value: new THREE.Vector3(0, 1, 0) }, uPk: { value: new THREE.Vector4() } }; // the light in the car comes through a wet windscreen
     P.node = (n) => g.nodes.get(n) ?? null;

@@ -1,0 +1,23 @@
+{
+ "carve_gold_n": "carve_oak_n",
+ "carve_mahog_n": "carve_oak_n",
+ "carve_mahog_r": "carve_oak_r",
+ "carve_white_n": "carve_oak_n",
+ "damask_cream_n": "damask_red_n",
+ "damask_cream_r": "damask_red_r",
+ "mahog_n": "ebony_n",
+ "oak_h_n": "ebony_n",
+ "parquet_old_n": "parquet_n",
+ "rock_r": "mud_r",
+ "s_bed_old_n": "s_bed_n",
+ "s_hall_old_n": "s_hall_n",
+ "s_lounge_old_n": "s_lounge_n",
+ "sand_r": "lawn_r",
+ "silk_green_n": "silk_blue_n",
+ "smalls_old_n": "smalls_n",
+ "trail_r": "mud_r",
+ "velvet_g_r": "velvet_b_r",
+ "velvet_r_n": "velvet_g_n",
+ "velvet_r_r": "velvet_b_r",
+ "walnut_n": "ebony_n"
+}

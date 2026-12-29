@@ -5,10 +5,11 @@ import numpy as np
 from scipy import ndimage as nd
 from kit import *
 from room import *
-import props as P, props_bedroom as B, house as H
+import props as P, props_bedroom as B, props_hall as PH, house as H, smalls as SM, furnish as FU, lux as LX, paintings as PT, cloth
+from scan import Set, grime, tint, lum
 from windows import bed_window
 
-TILE.update(quilt=1.4, sheet=.8, plaster=2.2, bedprops=1.0, bedwin=1.0)
+TILE.update(sheet=.8, plaster=2.2, bedprops=1.0, bedwin=1.0)
 X0, X1, L, Z = -7.33, -3.17, 4.4, 3.4
 
 
@@ -16,45 +17,6 @@ def fbm(shape, lo, hi, seed, ridge=False):
     r = np.random.default_rng(seed); o = np.zeros(shape); s = hi; a = 1.0
     while s >= lo: n = nd.gaussian_filter(r.normal(size=shape), s, mode="nearest"); n /= n.std() + 1e-9; o += a * (1 - np.abs(n) if ridge else n); a *= .55; s /= 2
     return o / max(1e-9, np.abs(o).max())
-
-
-def quilt(made, l=2.05, hw=.90, top=.655, seed=3):
-    """patchwork quilt as a hanging cloth. made: laid flat, turned back at the pillows. slept: pushed to the foot and one side"""
-    nu, nv = 96, 90; hang = .34; s = np.linspace(-(hw + hang), hw + hang, nu); t = np.linspace(0, 1, nv); S, T = np.meshgrid(s, t, indexing="ij"); a = np.abs(S)
-    f = fbm((nu, nv), 2, 9, seed); rg = fbm((nu, nv), 1.5, 7, seed + 1, True); over = np.clip(a - hw, 0, None); k = over / hang; sg = np.sign(S)
-    y0, y1 = -1.06, .30 if made else -.12; y = y0 + (y1 - y0) * T; amp = .010 if made else .034
-    z = top + amp * (f + .9 * rg) * (1 - .6 * k) + .012 * np.exp(-((a - hw * .55) / .22) ** 2) - over * .985
-    wave = .030 * np.sin(T * 21 + 2.4 * f + sg) + .020 * np.sin(T * 47 + 3 * f); x = np.where(a < hw, S, sg * (hw + .030 + (k ** .7) * (.030 + wave)))
-    if not made:                                                                     # rolled heaps near the free edge, one side dragged down
-        r = np.exp(-((T - .86) / .11) ** 2) * (.085 + .05 * np.sin(S * 5 + 1.3)) + np.exp(-((T - .62) / .10) ** 2) * (.045 + .035 * np.sin(S * 7.3)); z += r * (1 - k); y += .16 * np.sin(S * 2.1 + .6) * T ** 2 - .05 * f * T; x += .05 * T * (1 - k)
-    foot = np.clip((.10 - T) / .10, 0, 1); z -= foot ** 1.6 * .30 * (1 - k); y = y + foot * .015
-    e = np.clip((T - .94) / .06, 0, 1); z -= e ** 2 * .022
-    V = nd.gaussian_filter(np.stack([x, y, z], -1), (1.1, .7, 0)); d = np.linalg.norm(np.diff(V[:, nv // 2], axis=0), axis=-1); uu = np.r_[0, np.cumsum(d)]
-    g = Geo(V, grid_faces(nu, nv), np.stack([np.repeat(uu[:, None], nv, 1) / 1.4, (y - y0) / 1.4], -1), "quilt", 80); gs = [g]
-    if made:                                                                         # sheet turned back over the quilt
-        i = np.arange(nu); q = np.linspace(0, 1, 9); W = V[i, -1][:, None] + 0; o = np.zeros((nu, 9, 3)); o[..., 0] = W[..., 0]; o[..., 1] = V[:, -1, 1][:, None] + .015 * np.sin(q * np.pi) - .30 * np.clip(q - .25, 0, 1); o[..., 2] = W[..., 2] + .020 * np.sin(np.minimum(q * 2, 1) * np.pi / 2) - .005 + .007 * fbm((nu, 9), 1, 4, 9) + .006
-        row = np.clip((o[..., 1] - y0) / (y1 - y0) * (nv - 1), 0, nv - 1).astype(int); o[..., 2] = np.maximum(o[..., 2] * 0 + V[np.arange(nu)[:, None], row, 2] + .016 + .006 * fbm((nu, 9), 1, 4, 9), 0); o[:, 0, 2] -= .02
-        o[..., 0] += np.sign(o[..., 0]) * .012 * (np.abs(o[..., 0]) > hw); gs.append(Geo(o, grid_faces(nu, 9), np.stack([np.repeat(uu[:, None], 9, 1), np.repeat(q[None] * .4, nu, 0)], -1) / .8, "sheet", 80).flip())
-    return merge(gs)
-
-
-def pillow(w=.70, d=.46, h=.19, dent=0.0, seed=0):
-    n, m = 34, 26; u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij"); e = (1 - np.abs(u) ** 3.2) * (1 - np.abs(v) ** 3.2); body = np.clip(e, 0, 1) ** .55; pinch = 1 - .07 * (np.abs(u) ** 6 * (1 - v ** 2) + 0) ; q = 1 - .07 * np.abs(v) ** 6 * (1 - u ** 2)
-    f = fbm((n, m), 1, 5, seed, True) * .010; gs = []
-    for s in (1, -1):
-        z = s * h / 2 * body * (1 + (.0 if s < 0 else 0)) + (f * body if s > 0 else 0); z = z - (dent * np.exp(-((u - .05) / .42) ** 2 - ((v + .1) / .48) ** 2) if s > 0 else 0)
-        g = Geo(np.stack([u * w / 2 * q, v * d / 2 * pinch, z + h / 2], -1), grid_faces(n, m), np.stack([u * w / 2, v * d / 2], -1) / .8 + [.3 * seed, .1], "sheet", 80); gs.append(g if s > 0 else g.flip())
-    return merge(gs)
-
-
-def bedding(made, seed=0):
-    """mattress in its sheet, two pillows"""
-    n, m = 60, 76; hw, l = .84, 1.03; u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij"); r = fbm((n, m), 1.2, 6, 5 + seed, True); a = .004 if made else .016
-    sq = lambda q: np.sign(q) * np.minimum(np.abs(q) * 1.16, 1); k = np.maximum(np.clip(np.abs(u) * 1.16 - 1, 0, 1), np.clip(np.abs(v) * 1.16 - 1, 0, 1)) / .16; z = .62 - k ** 1.4 * .27 + a * r * (1 - k)
-    if not made: z -= .030 * np.exp(-((u + .38) / .34) ** 2 - ((v - .25) / .75) ** 2)
-    g = Geo(np.stack([sq(u) * hw, sq(v) * l, z], -1), grid_faces(n, m), np.stack([u * hw, v * l], -1) / .8, "sheet", 60)
-    p = [pillow(dent=.0 if made else .055, seed=1).rot("x", 14).rot("z", 3).mv(-.40, .76, .615), pillow(seed=2).rot("x", 16).rot("z", -4).mv(.41, .78, .615)] if made else [pillow(dent=.06, seed=1).rot("x", 5).rot("z", -9).mv(-.40, .74, .610), pillow(seed=2).rot("x", 20).rot("z", 12).mv(.43, .80, .615)]
-    return merge([g] + p)
 
 
 def label(g, ax, reg, sgn=1, px=400.0, turn=False):
@@ -72,16 +34,6 @@ def sheet3(V, uv, mat, th, up, crease=70):
     return merge([g, Geo(V - n * th, grid_faces(a, b), uv, mat, crease) if s < 0 else Geo(V - n * th, grid_faces(a, b), uv, mat, crease).flip()])
 
 
-def jacket():
-    """wet jacket thrown over the back of the chair (chair frame, back at y=.20, top at z=.98)"""
-    nu, nv = 44, 56; f = fbm((nu, nv), 1.5, 8, 21); rg = fbm((nu, nv), 1.5, 6, 22, True); U, T = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv), indexing="ij"); s = T * .98 - .30; r = .035       # s < 0 front side, s > 0 back side, over the rail
-    a = np.clip((s + r * 1.57) / (r * 3.14), 0, 1) * np.pi; y = .20 - r * np.cos(a); z = .985 + r * np.sin(a) - np.clip(-s - r * 1.57, 0, None) - np.clip(s - r * 1.57, 0, None); out = np.where(a < np.pi / 2, -1, 1); hw = .235 + .035 * np.abs(s) + .012 * np.sin(T * 9 + U * 3); sh = -.055 * np.abs(U) ** 2.5 * np.exp(-(s / .18) ** 2)
-    d = (.016 * f + .020 * rg + .014 * np.sin(U * 13 + 3 * f) * np.clip(np.abs(s) * 3, 0, 1)); V = np.stack([U * hw, y + out * d * (np.abs(s) > .04), z + sh + .006 * rg], -1); gs = [sheet3(V, np.stack([U * hw, s], -1), "jacket_wet", .006, (0, 0, 1))]
-    for sg, l in ((-1, .56), (1, .60)):
-        q = catmull([[sg * .215, .20, .985], [sg * .270, .215, .90], [sg * .285, .245, .72], [sg * .270, .255, .55], [sg * .280, .25, .985 - l]], 7); k = np.linspace(0, 1, len(q)); gs.append(tube(q, .062 - .018 * k + .005 * np.sin(k * 26), 14, "jacket_wet"))
-    return merge(gs)
-
-
 def slippers():
     gs = []
     for x, y, a, sx in ((-.075, 0, 6, 1), (.085, .035, -11, -1)):
@@ -92,20 +44,6 @@ def slippers():
     return merge(gs)
 
 
-def frame(sh=0.0):
-    """old oak bed: turned posts, carved head board, panelled foot board. front (foot) looks to -y"""
-    l, w = 2.25 - sh, 1.83; y1, y0 = l / 2 - .055, -l / 2 + .055; gs = []; d = np.load(os.environ["TEXDIR"] + "/bed_crest_h.npz"); hx = w / 2 - .045
-    def post(x, y, h):
-        p = [[.030, 0], [.036, .03], [.046, .05], [.046, .07], [.034, .10], [.045, .16], [.045, .52], [.036, .56], [.030, .60], [.041, .66], [.046, .74], [.040, h - .30], [.030, h - .18], [.034, h - .15], [.034, h - .13], [.020, h - .11], [.026, h - .085], [.044, h - .05], [.040, h - .015], [.020, h - .002], [0, h]]; return lathe([q for q in p if q[1] <= h], 14, "oak_dark").mv(x, y, 0)
-    gs += [post(x, y1, 1.56) for x in (-hx, hx)] + [post(x, y0, .98) for x in (-hx, hx)]
-    def board(h0, h1, y, n):
-        W_ = 2 * hx - .06; lay = [(.06 + i * (W_ - .06) / n, .06, (i + 1) * (W_ - .06) / n, h1 - h0 - .06) for i in range(n)]; g = P.leaf_panels(W_, h1 - h0, .034, lay); b = g.copy(); b.V[:, 0] = W_ - b.V[:, 0]; b.V[:, 2] *= -1; e = rbox(W_, .03, .05, .008, "oak_dark", "x").mv(W_ / 2, h1 - h0, 0); return merge([g, b, e]).rot("x", 90).mv(-W_ / 2, y, h0)
-    gs += [board(.30, .84, y1, 3), board(.30, .78, y0, 3)]; W_, H_ = 2 * hx - .05, .555; ny, nx = d["H"].shape
-    cr = relief(W_, H_, d["H"].astype(np.float32)[::-1] if False else d["H"].astype(np.float32), .020, 130, 42, "bedprops", mask=d["M"].astype(np.float32)); cr.UV = np.stack([cr.V[:, 0] / W_ + .5, (cr.V[:, 1] / H_ + .5) * .3125], -1); b = cr.copy(); b.V[:, 2] = -.012; gs += [cr.rot("x", 90).mv(0, y1 - .012, .855 + H_ / 2), b.flip().rot("x", 90).mv(0, y1 + .0, .855 + H_ / 2)]
-    for s in (-1, 1): gs.append(rbox(.034, l - .16, .17, .006, "oak_dark", "y").mv(s * (hx - .005), 0, .37))
-    return fine(merge(gs), .20)
-
-
 def curls(R, wl, spots, seed):
     """strips of wallpaper that hang off the wall: paper outside, pale back inside"""
     rn = np.random.default_rng(seed); gs = []
@@ -113,75 +51,117 @@ def curls(R, wl, spots, seed):
         n, m = 26, 7; t = np.linspace(0, 1, n); rr = .035 + .03 * rn.random(); turns = 1.1 + rn.random() * 1.2; th = np.clip((t - .25) / .75, 0, 1) ** 1.5 * turns * np.pi; ds = l / (n - 1); py = [0.0]; pz = [.004]
         for q in th[1:]: py.append(py[-1] - ds * np.cos(q)); pz.append(pz[-1] + ds * np.sin(q) * (.8 if q < np.pi else 1) + .0012)
         py, pz = np.array(py), np.maximum(np.array(pz), .003); u = np.linspace(-.5, .5, m); jag = nd.gaussian_filter1d(rn.normal(0, 1, (n, 2)), 1.2, axis=0) * .05; wd = w * (1 - .45 * t ** 2)
-        A = np.stack([x + wd[:, None] * u + (jag[:, :1] * (u < 0) + jag[:, 1:] * (u > 0)) * w * np.abs(u) * 2 + .03 * t[:, None] ** 2 * (rn.random() - .5), y1 + np.repeat(py[:, None], m, 1), np.repeat(pz[:, None], m, 1) + .012 * (u ** 2) * t[:, None]], -1); uv = np.stack([A[..., 0], np.repeat((y1 - t * l)[:, None], m, 1)], -1) / 1.95
-        g = Geo(A, grid_faces(n, m), uv, "damask_cream", 80); gs += [g.flip() if False else g, Geo(A - [0, 0, .0008], grid_faces(n, m), uv, "paper", 80).flip()]
+        A = np.stack([x + wd[:, None] * u + (jag[:, :1] * (u < 0) + jag[:, 1:] * (u > 0)) * w * np.abs(u) * 2 + .03 * t[:, None] ** 2 * (rn.random() - .5), y1 + np.repeat(py[:, None], m, 1), np.repeat(pz[:, None], m, 1) + .012 * (u ** 2) * t[:, None]], -1); uv = np.stack([A[..., 0], np.repeat((y1 - t * l)[:, None], m, 1)], -1) / TILE["wp_bed"]
+        g = Geo(A, grid_faces(n, m), uv, "wp_bed_old", 80); gs += [g.flip() if False else g, Geo(A - [0, 0, .0008], grid_faces(n, m), uv, "paper", 80).flip()]
     return wl(merge(gs))
 
 
+def navy(a):
+    """the chest is blue: blue becomes black wood, its gold rings stay"""
+    k = np.clip((a[..., 2:] - a[..., :1] * .95) / (a.max(-1, keepdims=True) + 1e-4) * 6, 0, 1); return a * (1 - k) + lum(a) * k * np.array([1.25, .92, .66], np.float32) * 1.15
+
+
+def scans():
+    return Set("s_bed", dict(bed=("B075QDXFV5", 2048, dict(sc=.92)), stand=("B07DBB7FVP", 900), lamp=("B07DBCN4C2", 600, dict(sc=.85)), bench=("B07DBHPK22", 1024, dict(tone=tint((.40, .235, .075), .88, 1.25))), chest=("B07B4VXZZC", 1400, dict(tone=navy)), chair=("B07DBHCKHY", 1200), rug=("B079KLHJWR", 1800),
+                             art1=("B073P15RLT", 512), art2=("B073NZGLGM", 512), art3=("B075YLQTNP", 512), art4=("B073NZT5JX", 512), jewel=("B07B8PXQ49", 400)), 4096)
+
+
+def stand(SB):
+    """nightstand of the scan with a real top drawer: node drawer slides to -y, dark box behind it"""
+    f = lambda lo, hi: lo[0] > -.166 and hi[0] < .166 and hi[1] < -.12 and lo[2] > .485 and hi[2] < .645
+    g = SB.geo("stand", drop=f); d = SB.geo("stand", only=f); y0, y1, z0, z1, w = -.150, .12, .492, .640, .158; q = lambda *p: quad(*p, "walnut", 1, 1)
+    inn = [q([-w, y0, z0], [w, y0, z0], [w, y1, z0], [-w, y1, z0]), q([-w, y1, z0], [w, y1, z0], [w, y1, z1], [-w, y1, z1]), q([-w, y0, z0], [-w, y1, z0], [-w, y1, z1], [-w, y0, z1]), q([w, y1, z0], [w, y0, z0], [w, y0, z1], [w, y1, z1]), q([w, y0, z1], [-w, y0, z1], [-w, y1, z1], [w, y1, z1])]
+    bx = [quad([-w + .01, -.14, z0 + .012], [w - .01, -.14, z0 + .012], [w - .01, .10, z0 + .012], [-w + .01, .10, z0 + .012], "oak_h", 1, 1)] + [B.box(x - .004, x + .004, -.14, .10, z0 + .004, z1 - .035, "oak_h", .001, "y") for x in (-w + .012, w - .012)] + [B.box(-w + .012, w - .012, .096, .104, z0 + .004, z1 - .035, "oak_h", .001, "x")]
+    return merge([g] + inn), merge([d] + bx)
+
+
+def lampset(SB):
+    """foot of the scan, own shade that light shines through"""
+    b = SB.geo("lamp", drop=lambda lo, hi: hi[0] - lo[0] > .25 and lo[2] > .34); s = lathe([[.162, .354], [.1625, .357], [.1385, .592], [.138, .595]], 44, "shade"); i = lathe([[.1375, .595], [.137, .590], [.1605, .358], [.162, .354]], 44, "shade")
+    return b, merge([s, i, lathe([[0, .40], [.014, .405], [.030, .440], [.028, .470], [0, .492]], 14, "bulb")])
+
+
 def bedroom(state):
-    b = state == "b"; R = Room("bedroom_" + state, 2048); rn = np.random.default_rng(17); paper = "damask_cream+wall_nursery" if b else "damask_cream"; wh = .92
+    b = state == "b"; R = Room("bedroom_" + state, 2048); rn = np.random.default_rng(17); paper = "wp_bed_old+wall_nursery" if b else "wp_bed"; wh = .92; WD, PL = "oak_dark", "plaster"; SB = scans(); SB.build(); s_ = B.box
     N, E = Wall([X0, L, 0], [1, 0, 0], [0, -1, 0]), Wall([X1, L, 0], [0, -1, 0], [-1, 0, 0]); S, W = Wall([X1, 0, 0], [-1, 0, 0], [0, 1, 0]), Wall([X0, 0, 0], [0, 1, 0], [1, 0, 0]); D = X1 - X0
     door = (1.15, 2.15, 0, 2.2); win = (1.47, 2.93, .55, 2.85); pan = (3.2, 3.95, 0, 2.0); k = .155; top = Z - .30
     H.field(R, N, 0, D, wh, top, [], paper); H.field(R, E, 1, L, wh, top, [door], paper, off=.4); H.field(R, S, 2, D, wh, top, [win], paper, off=.9); H.field(R, W, 3, L, wh, top, [pan], paper, off=.2)
     H.field(R, W, 3, L, wh, 2.0, [(0, pan[0] + .002, 0, 9), (pan[1] - .002, L, 0, 9)], paper, "panel_w", off=.2)
-    R.vert(W(quad([pan[0] - .03, 0, -.012], [pan[1] + .03, 0, -.012], [pan[1] + .03, 2.03, -.012], [pan[0] - .03, 2.03, -.012], "oak_dark", 1, 3)), "panel_w")                                        # rebate of the hidden door
+    R.vert(W(quad([pan[0] - .03, 0, -.012], [pan[1] + .03, 0, -.012], [pan[1] + .03, 2.03, -.012], [pan[0] - .03, 2.03, -.012], WD, 1, 3)), "panel_w")                                        # rebate of the hidden door
     w = lambda Wl, c, a, e, node="static", h=wh: H.wainscot(R, Wl, c, a, e, node, h=h, seed=c * 5, ends=(False, False))
     w(N, 0, 0, D); w(E, 1, 0, door[0] - k); w(E, 1, door[1] + k, L); w(S, 2, 0, win[0] - k); w(S, 2, win[1] + k, D); w(W, 3, 0, pan[0]); w(W, 3, pan[0] + .002, pan[1] - .002, "panel_w"); w(W, 3, pan[1], L)
-    g = quad([win[0] - k, .235, .03], [win[1] + k, .235, .03], [win[1] + k, .42, .03], [win[0] - k, .42, .03], "oak_dark"); g.UV = g.V[:, [1, 0]] / 1.2; R.lmap(S(merge([g, sweep(SKIRT + [.026, 0], [[win[0] - k, 0, 0], [win[1] + k, 0, 0]], "oak_dark", up=(0, 1, 0))]).chart(2, lambda V: V[:, :2])))
-    # plaster cornice, picture rail, ceiling with a rose
+    g = quad([win[0] - k, .235, .03], [win[1] + k, .235, .03], [win[1] + k, .42, .03], [win[0] - k, .42, .03], WD); g.UV = g.V[:, [1, 0]] / 1.2; R.lmap(S(merge([g, sweep(SKIRT + [.026, 0], [[win[0] - k, 0, 0], [win[1] + k, 0, 0]], WD, up=(0, 1, 0))]).chart(2, lambda V: V[:, :2])))
+    # plaster cornice, picture rail with a gold bead, ceiling: moulded frame, paper in the field, rose, a small crystal chandelier that nobody lit
     for Wl, ln in ((N, D), (E, L), (S, D), (W, L)):
-        n = max(3, int(ln / .4)); R.vert(Wl(quad([0, top - .03, -.003], [ln, top - .03, -.003], [ln, Z, -.003], [0, Z, -.003], "plaster", 4, 1))); R.vert(Wl(sweep(CORNICE * .62, [[q, Z, 0] for q in np.linspace(0, ln, n + 1)], "plaster", up=(0, 1, 0)))); R.vert(Wl(sweep(RAIL * .8, [[q, top - .02, 0] for q in np.linspace(0, ln, n + 1)], "oak_dark", up=(0, 1, 0))))
-    c = quad([X1, 0, Z], [X0, 0, Z], [X0, L, Z], [X1, L, Z], "plaster", 4, 4, off=(.35, .62)); R.lmap(c.chart(5, lambda V: V[:, :2]))
-    cx, cy = -5.25, 2.2; ro = [lathe([[.36, 0], [.34, .014], [.30, .020], [.27, .012], [.22, .016], [.19, .030], [.15, .034], [.11, .022], [.07, .050], [.03, .066], [0, .068]], 48, "plaster").rot("x", 180).mv(cx, cy, Z)]
-    for i in range(12): ro.append(relief(.115, .115, P.H("cart_h"), .018, 10, 10, "plaster", mask=P.H("cart_m")).rot("x", 180).mv(cx + .245 * np.cos(i * np.pi / 6), cy + .245 * np.sin(i * np.pi / 6), Z - .013))
-    R.vert(merge(ro))
+        n = max(3, int(ln / .3)); ln_ = lambda y, z=0.0: [[q, y, z] for q in np.linspace(0, ln, n + 1)]; R.vert(Wl(quad([0, top - .03, -.003], [ln, top - .03, -.003], [ln, Z, -.003], [0, Z, -.003], PL, 10, 1))); R.vert(Wl(sweep(CORNICE * .74, ln_(Z), PL, up=(0, 1, 0)))); R.vert(Wl(sweep(RAIL * .8, ln_(top - .02), WD, up=(0, 1, 0))))
+        t = np.linspace(-np.pi / 2, np.pi / 2, 6); R.vert(Wl(sweep(np.c_[.004 + .009 * np.cos(t), .009 * np.sin(t)], ln_(top - .052), "gilt", up=(0, 1, 0)))); R.vert(Wl(sweep(np.c_[.030 + .006 * np.cos(t), .006 * np.sin(t)], ln_(wh + .012), "gilt", up=(0, 1, 0)))) if False else None
+    m, fd, bd = FU.ceiling(X0, 0, X1, L, Z, "cp_white", PL, .46); R.vert(m); R.lmap(merge([fd] + bd).chart(5, lambda V: V[:, :2])); cx, cy = -5.25, 2.2
+    ro = [lathe([[.30, 0], [.285, .014], [.25, .020], [.225, .012], [.19, .016], [.16, .030], [.13, .034], [.09, .022], [.06, .045], [.03, .060], [0, .062]], 48, PL).rot("x", 180).mv(cx, cy, Z)] + [PH.carve("rose", .13, .13, .020, 10, 10, "carve_white", skirt=.004).rot("x", 180).mv(cx + .205 * np.cos(i * np.pi / 6), cy + .205 * np.sin(i * np.pi / 6), Z - .010) for i in range(12)]; R.vert(merge(ro))
+    br, cr, _ = LX.crystal_chandelier(R=.27, tiers=2, drop=.52, chain=.36, broken=.35 if b else 0.0, bulb="ivory"); R.vert(br.mv(cx, cy, Z - .05)); R.vert(cr.mv(cx, cy, Z - .05), "crystals")
     # floor, door passage
-    R.lmap(quad([X0, 0, 0], [X1, 0, 0], [X1, L, 0], [X0, L, 0], "oak_floor", 5, 5).chart(4, lambda V: V[:, :2]))
-    f = quad([X1, 2.25, 0], [-1.90, 2.25, 0], [-1.90, 3.25, 0], [X1, 3.25, 0], "oak_floor", 2, 2); R.lmap(f.chart(6, lambda V: V[:, :2])); R.vert(E(P.casing(*door[:2], 2.2))); 
-    pq = [quad([-1.90, 2.25, 0], [X1, 2.25, 0], [X1, 2.25, 2.2], [-1.90, 2.25, 2.2], "oak_dark", 8, 9), quad([X1, 3.25, 0], [-1.90, 3.25, 0], [-1.90, 3.25, 2.2], [X1, 3.25, 2.2], "oak_dark", 8, 9), quad([X1, 2.25, 2.2], [X1, 3.25, 2.2], [-1.90, 3.25, 2.2], [-1.90, 2.25, 2.2], "oak_dark", 6, 8)]     # lining of the passage: 1.27 m of wall
+    fl = "parquet_old" if b else "parquet"; c45 = np.array([[1, 1], [-1, 1]]) / 2 ** .5; f = quad([X0, 0, 0], [X1, 0, 0], [X1, L, 0], [X0, L, 0], fl, 5, 5); f.UV = f.V[:, :2] @ c45 / TILE[fl]; R.lmap(f.chart(4, lambda V: V[:, :2]))
+    f = quad([X1, 2.25, 0], [-1.90, 2.25, 0], [-1.90, 3.25, 0], [X1, 3.25, 0], fl, 2, 2); f.UV = f.V[:, :2] @ c45 / TILE[fl]; R.lmap(f.chart(6, lambda V: V[:, :2])); R.vert(E(P.casing(*door[:2], 2.2)))
+    pq = [quad([-1.90, 2.25, 0], [X1, 2.25, 0], [X1, 2.25, 2.2], [-1.90, 2.25, 2.2], WD, 8, 9), quad([X1, 3.25, 0], [-1.90, 3.25, 0], [-1.90, 3.25, 2.2], [X1, 3.25, 2.2], WD, 8, 9), quad([X1, 2.25, 2.2], [X1, 3.25, 2.2], [-1.90, 3.25, 2.2], [-1.90, 2.25, 2.2], WD, 6, 8)]     # lining of the passage: 1.27 m of wall
     for g, want in zip(pq, ([0, 1, 0], [0, -1, 0], [0, 0, -1])): t = g.V[g.F]; n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]).sum(0); R.vert(g if n @ np.array(want) > 0 else g.flip())
-    wh = Wall([-1.9, 0, 0], [0, 1, 0], [1, 0, 0]); dl = P.door_leaf(.994, 2.19, P.two_panel(1.0, 2.2), handle="right", off=(.9, .1)); dl.keep(dl.V[dl.F][:, :, 2].mean(1) < .010); R.vert(wh(fine(dl, .22).mv(2.253, .006, -.0315)), "door_in", wh(Geo([[2.253, .006, -.030]], [[0, 0, 0]], [[0, 0]])).V[0])
-    # window
+    hw = Wall([-1.9, 0, 0], [0, 1, 0], [1, 0, 0]); dl = PH.leaf(.994, 2.19, P.two_panel(1.0, 2.2), off=(.9, .1), mat="oak_dark" if b else "mahog").mv(0, 0, .0225); dl.keep(dl.V[dl.F][:, :, 2].mean(1) < .010); R.vert(hw(fine(dl, .22).mv(2.253, .006, -.0315)), "door_in", hw(Geo([[2.253, .006, -.030]], [[0, 0, 0]], [[0, 0]])).V[0])
+    # window, radiator under it
     bw = bed_window(); O = [2.2, .55, 0]
     for n in ("frame", "sill", "rod", "tieback"): R.vert(S(bw[n].copy().mv(*O)), "window")
-    R.vert(S(bw["glass"].copy().mv(*O)), "win_glass"); R.vert(S(bw["curtain_l"].copy().mv(*O)), "curtain_l"); R.vert(S(bw["curtain_r"].copy().mv(*O)), "curtain_r")
-    # bed: frame from the props sheet, cloth from here. Loop 2 bed is 6 cm shorter
-    sh = .06 if b else 0.0; bx, by = -7.24 + 1.135 - sh / 2, 1.785; R.vert(frame(sh).rot("z", 90).mv(bx, by, 0), "bed")
-    sq = 1 - sh / 2.1
-    for v, (made, sfx) in enumerate(((True, ""), (False, "_slept"))):
-        if b and made: continue
-        for n, g in (("bedding", bedding(made)), ("quilt", quilt(made))): R.vert(g.sc(1, sq, 1).rot("z", 90).mv(bx, by, 0), n + sfx); R.alt[n + sfx] = 0 if b else v
-    # bedsides, lamp, small things
-    s1, s2 = (X0 + .24, 2.985), (X0 + .24, .42); p = B.bedside(); B.put(R, B.Parts({n: fine(g, .16) for n, g in p.items() if n not in ("candle_stub", "matchbox")}, p.origin), *s1, 0, 90); mb = p["matchbox"]; R.vert(label(label(mb.mat("oak_dark").mat("paper"), "z", (334, 72, 397, 112)), "y", (334, 112, 397, 128), -1).rot("z", 90 + 25).mv(s1[0] + .03, s1[1] - .02, 0), "matchbox"); R.vert(p["candle_stub"].rot("z", 90).mv(*s1, 0), "candle_stub")
-    B.put(R, B.Parts({"bedside2": merge([fine(g, .16) for n, g in B.bedside().items() if n not in ("candle_stub", "matchbox")])}), *s2, 0, 90)
-    lx, ly = s1[0] - .03, s1[1] + .06; B.put(R, B.lamp(), lx, ly, .625, 20)
-    dx, dy = -3.835, .315; d = B.dresser(); B.put(R, B.Parts({n: fine(g) for n, g in d.items()}, d.origin), dx, dy, 0, 180, merge_into="dresser"); W_ = [q for q in R.V.pop("mirror_glass", [])] if "mirror_glass" in R.V else []
-    if W_: R.vert(merge(W_), "mirror_glass")
-    bi = B.biscuits(); pk = label(label(bi["packet"], "z", (231, 72, 331, 112)), "y", (231, 112, 331, 135), -1); px, py, pz = s1[0] + .10, s1[1] - .13, .625
-    R.vert(pk.rot("z", 62).mv(px, py, pz), "packet", [px, py, pz])
-    for n, (ox, oy, a) in dict(biscuit=(.02, .10, 20), biscuit_bitten=(.09, .13, -30)).items(): o = bi.origin[n]; R.vert(label(bi[n], "z", (336, 148, 384, 187)).mv(-o[0], -o[1], 0).rot("z", a).mv(px + ox, py + oy, pz), n, [px + ox, py + oy, pz])
-    gw = B.glass_water(); B.put(R, gw, s1[0] + .02, s1[1] - .02, .625, 0, merge_into="glass_water")
-    en = B.envelopes(); io = p.meta["in_drawer"]; R.vert(merge(list(en.values())).rot("z", 90).mv(s1[0] + .02, s1[1], io[2]), "envelopes", [s1[0], s1[1], io[2]])
-    ch = B.chair(); ch['jacket'] = jacket(); B.put(R, B.Parts({n: fine(g, .16) if n == 'chair' else g for n, g in ch.items()}), -5.75, 3.98, 0, 9)
-    B.put(R, B.bag(), -4.95, 4.10, 0, -14); R.vert(slippers().rot('z', 80).mv(-6.35, 3.05, 0), 'slippers'); 
-    n, m = 25, 37; u, v = np.meshgrid(np.linspace(-.62, .62, n), np.linspace(-.93, .93, m), indexing="ij"); z = .008 + .003 * fbm((n, m), 2, 8, 4) + .02 * np.exp(-((u - .55) / .07) ** 2 - ((v + .84) / .10) ** 2); z[[0, -1]] = .001; z[:, [0, -1]] = .001
-    R.lmap(Geo(np.stack([u, v, z], -1), grid_faces(n, m), np.stack([u / 1.24 + .5, v / 1.86 + .5], -1), "rug", 70).rot("z", 4).mv(-4.35, 2.05, 0).chart(7, lambda V: V[:, :2]))
-    ic = B.intercom(); pl = label(ic["intercom"], "z", (0, 70, 125, 270)); ic["intercom"] = pl; B.hang(R, N, ic, 3.13, 1.55); ck = B.clock(); ck.pop('clock_glass'); ck['hand_h'].rot('z', -67.5); ck['hand_m'].rot('z', -90); B.hang(R, N, ck, 2.35, 2.02)
+    R.vert(S(bw["glass"].copy().mv(*O)), "win_glass"); R.vert(S(bw["curtain_l"].copy().mv(*O)), "curtain_l"); R.vert(S(bw["curtain_r"].copy().mv(*O)), "curtain_r"); R.vert(SM.radiator(13, .46).rot("z", 180).mv(-5.37, .125, 0))
+    # bed: scan, linen from the cloth solver. The bed of loop 2 is 6 cm shorter
+    sh = .06 if b else 0.0; q1 = 1 - sh / 2.1; bx, by = X0 + .045 + 1.079 * q1, 1.735; at = lambda g: g.sc(1, q1, 1).rot("z", 90).mv(bx, by, 0); R.vert(at(SB.geo("bed", drop=cloth.PIL)), "bed")
+    lin = {"bedding": lambda: cloth.bags("pillows_made", ["sheet_w"] * 4 + ["velvet_cut"]), "quilt": lambda: merge([cloth.shell("duvet_made", "silk_green", .010, (.36, .36), .012, "silk_gold", .004), cloth.shell("throw", "knit", .010, rim=.2)]),
+           "bedding_slept": lambda: merge([cloth.shell("sheet_slept", "sheet_w", .004), cloth.bags("pillows_slept", ["sheet_w"])]), "quilt_slept": lambda: cloth.shell("duvet_slept", "silk_green", .010, (.36, .36), .012, "silk_gold", .004)}
+    for n, f in lin.items():
+        sl = n.endswith("_slept")
+        if not b or sl: R.vert(at(f()), n); R.alt[n] = 0 if b else int(sl)
+    # two nightstands, the northern one has everything he needs
+    s1, s2, zt = (X0 + .225, 2.985), (X0 + .225, .425), .681; st, dr = stand(SB); lb, ls = lampset(SB); lx, ly = X0 + .200, s1[1] + .085; l2 = (X0 + .200, s2[1] - .060)
+    for i, q in enumerate((s1, s2)): R.vert(st.copy().rot("z", 90).mv(*q, 0)); R.vert(dr.copy().rot("z", 90).mv(*q, 0), "drawer" if i == 0 else "static", [*q, 0] if i == 0 else None)
+    R.vert(lb.copy().rot("z", 20).mv(lx, ly, zt), "lamp"); R.vert(ls.copy().mv(lx, ly, zt), "lamp"); R.vert(lb.copy().rot("z", 75).mv(*l2, zt)); R.vert(ls.copy().mv(*l2, zt))
+    bi = B.biscuits(); pk = label(label(bi["packet"], "z", (231, 72, 331, 112)), "y", (231, 112, 331, 135), -1); px, py, pz = s1[0] + .105, s1[1] + .035, zt; R.vert(pk.rot("z", 82).mv(px, py, pz), "packet", [px, py, pz])
+    for n, (ox, oy, a) in dict(biscuit=(-.010, -.125, 20), biscuit_bitten=(-.062, -.085, -30)).items(): o = bi.origin[n]; R.vert(label(bi[n], "z", (336, 148, 384, 187)).mv(-o[0], -o[1], 0).rot("z", a).mv(px + ox, py + oy, pz), n, [px + ox, py + oy, pz])
+    p0 = B.bedside(); mb = p0["matchbox"]; mb = label(label(mb.mat("paper"), "z", (334, 72, 397, 112)), "y", (334, 112, 397, 128), -1); mb.mv(-.0465, .102, -.625); R.vert(mb.rot("z", 115).mv(s1[0] + .135, s1[1] - .185, zt), "matchbox"); R.vert(p0["candle_stub"].mv(-.14, .10, -.625 + zt).mv(s1[0] + .06, s1[1] - .185, 0), "candle_stub"); B.put(R, B.glass_water(), s1[0] - .075, s1[1] - .135, zt, 0, merge_into="glass_water")
+    en = B.envelopes(); R.vert(merge(list(en.values())).sc(.86).rot("z", 90).mv(s1[0] + .02, s1[1], .507), "envelopes", [s1[0], s1[1], .507])
+    sm = [SM.stack(3, 5).rot("z", 80).mv(s2[0] + .045, s2[1] + .115, zt), SM.alarm_clock().rot("z", 70).mv(s2[0] + .115, s2[1] - .085, zt)]
+    # black chest with gold rings, over it a gilt mirror
+    cw = Wall([X1 - .050 - .231, .76, 0], [0, -1, 0], [-1, 0, 0]); on = lambda g, x, y, a=0: cw(g.rot("z", a).rot("x", -90).mv(x, .987, y)); R.vert(cw(fine(SB.geo("chest"), .16).rot("x", -90)), "dresser"); gm = FU.gilt_mirror(.60, .92, 0, 3); [R.vert(E(g.copy().mv(L - .76, 1.80, .012)), n) for n, g in gm.items()]       # frame of the chest: X along the wall, Z into the room
+    sm += [on(SM.brushes(), -.06, .03, 8), on(SM.photo(.13, .17, 2), .36, -.06, -14), on(SM.ashtray(), .20, .10)] + [on(SM.perfume(i), x, y, 40 * i) for i, (x, y) in enumerate(((-.20, -.08), (-.27, -.02), (-.13, -.11)))]; cd, _ = SM.candelabra(); sm.append(on(cd, -.40, -.04, 12)); R.vert(on(SB.geo("jewel").sc(1.5), .23, -.06, 20))
+    # wardrobe, bench, chair with the wet jacket, bag, slippers, rug
+    al = FU.almirah(.93, .52, 2.28); ax, ay = X1 - .045 - .26, 3.868; B.put(R, al, ax, ay, 0, -90); R.vert(fine(SB.geo("bench"), .16).rot("z", 90).mv(-4.80, by, 0)); sm += [SM.newspaper().rot("z", 97).mv(-4.80, by + .24, .468), SM.open_book(seed=3).rot("z", 70).mv(-4.79, by - .22, .468)]
+    j = less(cloth.garment("jacket_chair", "jacket_wet", .005, 2.2), 13000); ch = SB.geo("chair"); [R.vert(q.rot("z", 9).mv(-5.75, 3.96, 0), n) for q, n in ((ch, "chair"), (j, "jacket"))]; B.put(R, B.bag(), -4.95, 4.12, 0, -14); R.vert(slippers().rot("z", 80).mv(-6.35, 3.05, 0), "slippers")
+    rg = SB.geo("rug").rot("z", 90); q = rg.V[rg.F]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); rg.keep(n[:, 2] > .25 * np.linalg.norm(n, axis=1)); R.lmap(rg.mv(-4.75, 2.05, .001).chart(7, lambda V: V[:, :2]))
+    # walls: landscape over the bed, four small pictures, bell, switch, sockets, vent
+    R.vert(W(PT.framed("mill", 1.0, 1, seed=5).mv(by, 2.36, .012)))
+    for key, x, y in (("art1", 2.985, 1.72), ("art2", s2[1], 1.72)): R.vert(fine(SB.geo(key), .05).sc(.95).rot("z", 90).mv(X0 + .010, x, y - .18))
+    for key, x, y in (("art3", .42, 1.70), ("art4", .86, 1.76)): R.vert(fine(SB.geo(key), .05).mv(X0 + x, L - .012, y - .2))
+    sm += [E(SM.switch(2).mv(2.45, 1.22, .001)), N(SM.socket().mv(1.72, .30, .031)), W(SM.socket().mv(.14, .30, .031)), W(SM.bell_pull(.75).mv(2.800, 1.93, .002)), E(SM.vent(.34, .20).mv(3.65, 2.80, .001)), SM.top_hat().rot("z", 30).mv(-3.52, 3.62, 2.150)]
+    ic = B.intercom(); pl = label(ic["intercom"], "z", (0, 70, 125, 270)); ic["intercom"] = pl; B.hang(R, N, ic, 3.13, 1.55); ck = B.clock(); ck.pop("clock_glass"); ck["hand_h"].rot("z", -67.5); ck["hand_m"].rot("z", -90); B.hang(R, N, ck, 2.35, 2.02)
     if b:
-        gs = [curls(R, Wl, sp, i) for i, (Wl, sp) in enumerate(((N, [(.52, 2.9, .16, .9), (1.07, 2.6, .13, .6), (1.62, 3.0, .2, 1.1), (3.7, 2.7, .15, .7)]), (E, [(.55, 2.9, .2, 1.0), (2.9, 2.6, .14, .7), (3.6, 3.0, .17, 1.1)]), (W, [(.5, 2.9, .18, .8), (1.6, 3.0, .15, .9), (2.5, 2.8, .2, 1.0)]), (S, [(.6, 2.95, .16, .9), (3.7, 2.8, .17, .8)])))]; R.vert(merge(gs), "curls")
+        gs = [curls(R, Wl, sp, i) for i, (Wl, sp) in enumerate(((N, [(.52, 2.9, .16, .9), (1.07, 2.6, .13, .6), (1.62, 3.0, .2, 1.1)]), (E, [(.55, 2.9, .2, 1.0), (2.9, 2.6, .14, .7), (3.6, 3.0, .17, 1.1)]), (W, [(.12, 2.9, .18, .8), (.75, 3.0, .15, .9), (2.62, 2.8, .2, 1.0)]), (S, [(.12, 2.95, .16, .9), (3.7, 2.8, .17, .8)])))]; R.vert(merge(gs), "curls")
         fl = []
-        for i in range(22): x, y = (rn.uniform(X0 + .3, X1 - .2), rn.choice([rn.uniform(3.9, 4.3), rn.uniform(.1, .5)])) if i % 2 else (rn.choice([rn.uniform(X1 - .45, X1 - .1), rn.uniform(X0 + .1, X0 + .3)]), rn.uniform(.2, 4.2)); q = curls(R, lambda g: g, [(0, 0, rn.uniform(.03, .09), rn.uniform(.08, .22))], 50 + i); fl.append(q.rot("x", 0).rot("z", rn.uniform(0, 360)).mv(x, y, .004))
-        R.vert(merge(fl), "curls")
-    # light
-    lz = .625 + .36; R.light("point", [lx, ly, lz + .02], 24, 0, r=.035)                           # inside the shade: cones up and down; six more just outside: cloth that lets light through
-    for i in range(6): a = i * np.pi / 3 + .3; R.light("point", [max(lx + .20 * np.cos(a), X0 + .05), ly + .20 * np.sin(a), lz], 2.3, 0, r=.07, extra=1)
+        for i in range(22): x, y = (rn.uniform(X0 + .3, X1 - .7), rn.choice([rn.uniform(3.9, 4.3), rn.uniform(.1, .5)])) if i % 2 else (rn.choice([rn.uniform(X1 - .45, X1 - .1), rn.uniform(X0 + .1, X0 + .3)]), rn.uniform(.2, 3.3)); q = curls(R, lambda g: g, [(0, 0, rn.uniform(.03, .09), rn.uniform(.08, .22))], 50 + i); fl.append(q.rot("x", 0).rot("z", rn.uniform(0, 360)).mv(x, y, .004))
+        R.vert(merge(fl), "curls"); pts = np.r_[np.c_[rn.uniform(X0 + .1, X1 - .1, 60), rn.choice([rn.uniform(.06, .5), rn.uniform(3.7, 4.34)], 60) + rn.normal(0, .12, 60)], np.c_[rn.normal(cx, .35, 50), rn.normal(cy, .35, 50)]]; pts = pts[(pts[:, 0] > X0 + .06) & (pts[:, 0] < X1 - .06) & (pts[:, 1] > .06) & (pts[:, 1] < L - .06)]; R.vert(PH.crumbs(pts, 3))
+        wb = [PH.web([X0 + .01, L - .01, Z - .12], [.75, 0, 0], [0, 0, -.7]), PH.web([X1 - .01, L - .01, Z - .12], [0, -.7, 0], [0, 0, -.8]), PH.web([X0 + .01, .01, Z - .12], [0, .8, 0], [0, 0, -.6]), PH.web([X1 - .02, .02, 2.3], [-.45, 0, 0], [0, .0, -.5]), PH.web([ax - .25, ay - .44, 2.28], [0, -.35, .0], [0, 0, -.6]), PH.web([cx - .25, cy, Z - .30], [.5, 0, 0], [0, 0, -.45], "drape")]; R.vert(merge(wb), "webs"); sm += [SM.blocks(2).mv(-3.50, 1.05, 0), SM.ball_toy(.08).mv(-3.62, 1.45, 0), SM.mouse_trap().rot("z", 40).mv(-6.95, .10, 0) if False else SM.mouse_trap().rot("z", 40).mv(-4.55, .30, 0)]
+    R.vert(merge(sm))
+    # light: in each shade one lamp (cones up and down) and six just outside (cloth lets light through)
+    lz = zt + .45
+    for i, (x, y) in enumerate(((lx, ly), l2)):
+        R.light("point", [x, y, lz + .02], (24, 15)[i], 0, r=.035)
+        for q in range(6): a = q * np.pi / 3 + .3; R.light("point", [max(x + .20 * np.cos(a), X0 + .05), y + .20 * np.sin(a), lz], (2.3, 1.5)[i], 0, r=.07, extra=1)
     R.light("area", [-5.37, -1.5, 2.6], 420, 1, dir=[0, 1, -.42], size=(1.8, 2.0)); R.light("area", [-1.1, 2.75, 1.5], 13, 2, dir=[-1, 0, -.10], size=(1.4, 2.0)); R.light("point", [-5.0, 2.1, 2.2], 8.0, 3, r=.5)
     R.block.append(quad([-1.8, 2.0, -.2], [-1.8, 3.5, -.2], [-1.8, 3.5, 2.6], [-1.8, 2.0, 2.6], "black"))
+    ren = {"s_bed": "s_bed_old", "smalls": "smalls_old", "sheet_w": "sheet", "mahog": "oak_dark"} if b else {"oak_dark": "mahog", "plaster": "plaster_n", "paint_old": "paintwood"}
+    for d in (R.L, R.V):
+        for l in d.values():
+            for g in l:
+                for x, y in ren.items(): g.M[g.M == x] = y
+    if b: grime("s_bed"); grime("smalls")
     bxs = lambda x0, y0, x1, y1, z1=3.4, **q: dict(b=[x0, y0, x1, y1], z=[0, z1], **q)
     col = [bxs(X0 - .4, L, X1 + .4, L + .3), bxs(X0 - .4, -.3, X1 + .4, 0), bxs(X0 - .3, -.3, X0, pan[0]), bxs(X0 - .3, *[pan[0]], X0, pan[1], id="panel_w"), bxs(X0 - .3, pan[1], X0, L + .3), bxs(X1, -.3, -1.9, 2.25), bxs(X1, 3.25, -1.9, L + .3),
-           bxs(-7.33, .86, -4.97 - sh, 2.71, .70, id="bed"), bxs(X0, 2.74, X0 + .46, 3.23, .64, id="bedside"), bxs(X0, .17, X0 + .46, .67, .64), bxs(-4.41, 0, -3.26, .60, 1.4, id="dresser"), bxs(-6.0, 3.72, -5.5, 4.22, .95, id="chair"), dict(c=[-4.95, 4.10, .16], z=[0, .45])]
-    R.meta.update(box=[X0, 0, 0, X1, L, Z], col=col, floor=[dict(b=[X0, 0, X1, L], z=0, m="wood"), dict(b=[X1, 2.25, -1.9, 3.25], z=0, m="wood"), dict(b=[-4.98, 1.12, -3.72, 2.98], z=.012, m="carpet")], lamp=[lx, ly, lz], clock=[X0 + 2.35, L, 2.02],
-                  pt=dict(door=[-3.6, 2.75, 0, 270], bed_side=[-5.6, 3.05, 0, 200], lie=[-6.86, 1.60, .86, 90], sit=[-6.0, 2.62, 1.12, 20], window=[-5.37, .75, 0, 180], intercom=[-4.2, 3.95, 0, 0], panel=[-6.75, 3.6, 0, 270], drawer=[s1[0], s1[1], .6, 270], bag=[-4.95, 4.1, .3, 0], win=[-5.37, 0, 1.6, 180], packet=[px, py, pz, 0]))
+           bxs(-7.33, .70, -5.10 - sh, 2.77, .75, id="bed"), bxs(X0, 2.76, X0 + .41, 3.21, .68, id="bedside"), bxs(X0, .19, X0 + .41, .66, .68), bxs(-3.69, .22, X1, 1.30, 1.0, id="dresser"), bxs(-6.03, 3.66, -5.45, 4.25, .75, id="chair"), dict(c=[-4.95, 4.12, .16], z=[0, .45]), bxs(ax - .30, 3.40, X1, L, 2.3, id="almirah"), bxs(-5.02, by - .53, -4.58, by + .53, .47), bxs(-5.95, 0, -4.79, .21, .48)]
+    R.meta.update(box=[X0, 0, 0, X1, L, Z], col=col, floor=[dict(b=[X0, 0, X1, L], z=0, m="wood"), dict(b=[X1, 2.25, -1.9, 3.25], z=0, m="wood"), dict(b=[-5.97, .49, -3.53, 3.61], z=.012, m="carpet")], lamp=[lx, ly, lz], clock=[X0 + 2.35, L, 2.02],
+                  pt=dict(door=[-3.6, 2.75, 0, 270], bed_side=[-5.6, 3.10, 0, 200], lie=[-6.80, 1.42, .93, 90], sit=[-6.0, 2.62, 1.14, 20], window=[-4.62, .98, 0, 215], intercom=[-4.2, 3.95, 0, 0], panel=[-6.75, 3.6, 0, 270], drawer=[s1[0], s1[1], .6, 270], bag=[-4.95, 4.12, .3, 0], win=[-5.37, 0, 1.6, 180], packet=[px, py, pz, 0]))
     return R
 
 

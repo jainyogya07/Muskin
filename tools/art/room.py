@@ -20,7 +20,9 @@ class Wall:
     """local frame: X along the wall, Y up, Z out of the wall"""
     def __init__(s, o, x, n): s.o, s.x, s.n = (np.array(q, np.float32) for q in (o, x, n)); s.up = np.array([0, 0, 1], np.float32)
     def __call__(s, g):
-        g = g.copy(); v = g.V; g.V = s.o + v[:, :1] * s.x + v[:, 1:2] * s.up + v[:, 2:] * s.n; return g
+        g = g.copy(); v = g.V; g.V = s.o + v[:, :1] * s.x + v[:, 1:2] * s.up + v[:, 2:] * s.n
+        if g.N is not None: n = g.N; g.N = n[:, :1] * s.x + n[:, 1:2] * s.up + n[:, 2:] * s.n
+        return g
 
 
 class Room:
@@ -81,6 +83,7 @@ def weld(g):
     """unique (pos, normal, uv, lm) vertices; zero area triangles are dropped (Blender crashes on them)"""
     q = np.round(g.V * 2e4); t = q[g.F]; c = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); g.keep(np.linalg.norm(c, axis=1) > 1e-3)
     N = corner_normals(g.V, g.F, g.crease).reshape(-1, 3); f = g.F.ravel()
+    if g.N is not None: o = g.N[f]; own = np.linalg.norm(o, axis=1) > .5; N[own] = o[own] / np.linalg.norm(o[own], axis=1)[:, None]
     k = np.concatenate([np.round(g.V[f] * 2e4), np.round(N * 200), np.round(g.UV[f] * 8192), np.round(g.L[f] * 65535)], 1).astype(np.int64)
     k = np.ascontiguousarray(k).view(np.dtype((np.void, k.dtype.itemsize * k.shape[1]))).ravel(); _, i, inv = np.unique(k, return_index=True, return_inverse=True)
     return dict(P=g.V[f][i], N=N[i], UV=g.UV[f][i], L=g.L[f][i], F=inv.reshape(-1, 3))
@@ -94,37 +97,51 @@ def part(g, on):
     return o
 
 
-def bake(room, spp=192, quick=False, mid=False):
-    """quick: 1/4 size, 24 spp (about 20 s). mid: half size, 64 spp. final: full size (only the lead runs it)"""
+NOSHADE = ("glass", *CLEAR, "splat", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard", "webcard")                      # light goes through
+def bake(room, spp=48, quick=False, mid=False):
+    """quick: 1/4 size (about 20 s of rays). mid: half size. final: full size. Light maps are denoised (oidn.py); vertex light: every vertex gets one texel, a speck of a triangle 2 mm above its surface and a little inside its faces catches the light for it (Blender itself would bake every corner of every triangle, and from inside the neighbour's wall)"""
     import bpy
-    t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; spp = 24 if quick else 64 if mid else spp; cy.samples = spp
-    cy.use_adaptive_sampling = False; cy.use_denoising = False; cy.max_bounces = cy.diffuse_bounces = 4; cy.glossy_bounces = 0; cy.sample_clamp_indirect = 4; sc.render.threads_mode = "FIXED"; sc.render.threads = int(os.environ.get("THREADS", "2"))
+    t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; spp = 32 if quick else 40 if mid else spp; vspp = 32 if quick else 96 if mid else 192
+    cy.use_adaptive_sampling = False; cy.use_denoising = False; cy.max_bounces = cy.diffuse_bounces = 4; cy.glossy_bounces = 0; cy.sample_clamp_indirect = 4; sc.render.threads_mode = "FIXED"; sc.render.threads = th = int(os.environ.get("THREADS", "2")); sc.render.use_persistent_data = True
     sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    S = pack_charts(room) if room.L else 0; size = room.lm // (4 if quick else 2 if mid else 1); mats = {}; img = bpy.data.images.new("lm", size, size, float_buffer=True) if room.L else None
+    S = pack_charts(room) if room.L else 0; size = room.lm // (4 if quick else 2 if mid else 1); mats = {}; img = bpy.data.images.new("lm", size, size, alpha=True, float_buffer=True) if room.L else None
     def mat(m, lm):
         if (m, lm) in mats: return mats[m, lm]
         M = bpy.data.materials.new(m); M.use_nodes = True; nt = M.node_tree; nt.nodes.clear(); d = nt.nodes.new("ShaderNodeBsdfDiffuse"); a = albedo(m); d.inputs[0].default_value = (a, a, a, 1); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(d.outputs[0], o.inputs[0])
         if lm: t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; nt.nodes.active = t
         mats[m, lm] = M; return M
-    objs = []
-    def add(name, g, lm):
-        w = weld(g); me = bpy.data.meshes.new(name); me.from_pydata(w["P"], [], w["F"]); names = sorted(set(g.M)); me.polygons.foreach_set("material_index", np.array([names.index(q) for q in g.M], np.int32))
-        for n_ in names: me.materials.append(mat(n_, lm))
-        me.polygons.foreach_set("use_smooth", np.ones(len(w["F"]), bool)); li = w["F"].ravel()
-        u = me.uv_layers.new(name="lm"); u.data.foreach_set("uv", w["L"][li].astype(np.float32).ravel())
-        if not lm: me.color_attributes.new("bake", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["bake"]
-        me.update(); me.normals_split_custom_set_from_vertices(w["N"]); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
-        if names[0] in ("glass", *CLEAR, "splat", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
-        objs.append((ob, lm, w, g, names)); return ob
-    for n, l in room.L.items(): add("L:" + n, merge(l), True)
+    parts = []; objs = []                                                                  # parts: what the game gets (one per node); objs: what Blender sees, (object, light map?, alt, [(part, first vertex, count)])
+    def add(name, g, lm, sep=False): parts.append((name, lm, weld(g), g, sorted(set(g.M)))); return len(parts) - 1
+    def build(name, ids, lm, alt=None, clear=False):
+        ws = [parts[i] for i in ids]; off = np.r_[0, np.cumsum([len(q[2]["P"]) for q in ws])].astype(int); cat = lambda k: np.concatenate([q[2][k] for q in ws]); F = np.concatenate([q[2]["F"] + o for q, o in zip(ws, off)]); M = np.concatenate([np.asarray(q[3].M) for q in ws]); names, mi = np.unique(M, return_inverse=True); P_ = cat("P")
+        me = bpy.data.meshes.new(name); me.vertices.add(len(P_)); me.vertices.foreach_set("co", P_.astype(np.float32).ravel()); me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype=np.int32)); me.update(calc_edges=True)
+        for n_ in names: me.materials.append(mat(str(n_), lm))
+        me.polygons.foreach_set("material_index", mi.ravel().astype(np.int32)); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); u = me.uv_layers.new(name="lm"); u.data.foreach_set("uv", (cat("L")[F.ravel()] if lm else np.zeros((F.size, 2))).astype(np.float32).ravel())
+        me.update(); me.normals_split_custom_set_from_vertices(cat("N").astype(np.float32)); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+        if clear: ob.visible_shadow = ob.visible_diffuse = False
+        objs.append((ob, lm, alt, [(i, int(o), int(e - o)) for i, o, e in zip(ids, off, off[1:])])); return ob
+    probe = []                                                                             # (object, image, [(part, first, count)], alt): the catching specks
+    def catch(ids, alt=None, lift=.002, inward=.14):
+        P_, N_, use, k0 = [], [], [], 0
+        for i in ids:
+            w = parts[i][2]; f = w["F"]; p = w["P"].astype(np.float64); c = p[f].mean(1); acc = np.zeros_like(p); cnt = np.zeros(len(p)); np.add.at(acc, f.ravel(), np.repeat(c, 3, 0)); np.add.at(cnt, f.ravel(), 1); d = acc / np.maximum(cnt, 1)[:, None] - p; l = np.linalg.norm(d, axis=1)[:, None] + 1e-9; P_.append(p + d * np.minimum(inward, .014 / l) + w["N"] * lift); N_.append(w["N"].astype(np.float64)); use.append((i, k0, len(p))); k0 += len(p)
+        P_, N_ = np.concatenate(P_), np.concatenate(N_); q = int(np.ceil(np.sqrt(k0))); a = np.where(np.abs(N_[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]); u = np.cross(a, N_); u /= np.linalg.norm(u, axis=1)[:, None] + 1e-12; v = np.cross(N_, u); T = np.array([[-.4, -.35], [.4, -.35], [0, .45]]); r = 3e-4; V = np.stack([P_ + r * (x * u + y * v) for x, y in T], 1).reshape(-1, 3); i = np.arange(k0); U = np.stack([np.stack([(i % q + .5 + x) / q, (i // q + .5 + y) / q], -1) for x, y in T], 1).reshape(-1, 2)
+        me = bpy.data.meshes.new("catch"); me.vertices.add(len(V)); me.vertices.foreach_set("co", V.astype(np.float32).ravel()); me.loops.add(len(V)); me.loops.foreach_set("vertex_index", np.arange(len(V), dtype=np.int32)); me.polygons.add(k0); me.polygons.foreach_set("loop_start", np.arange(0, len(V), 3, dtype=np.int32)); me.update(calc_edges=True); uv = me.uv_layers.new(name="lm"); uv.data.foreach_set("uv", U.astype(np.float32).ravel())
+        im = bpy.data.images.new("catch", q, q, alpha=True, float_buffer=True); M = bpy.data.materials.new("catch"); M.use_nodes = True; nt = M.node_tree; nt.nodes.clear(); d = nt.nodes.new("ShaderNodeBsdfDiffuse"); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(d.outputs[0], o.inputs[0]); t = nt.nodes.new("ShaderNodeTexImage"); t.image = im; nt.nodes.active = t; me.materials.append(M); ob = bpy.data.objects.new("catch", me); sc.collection.objects.link(ob)
+        ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = ob.visible_volume_scatter = False; probe.append((ob, im, use, alt))
+    for n, l in room.L.items(): i = add("L:" + n, merge(l), True); build("L:" + n, [i], True)
+    kinds = {}
     for n, l in room.V.items():                                                           # a jar: its glass is a separate object in the bake, so that light reaches what stands inside
-        g = merge(l); c = np.array([q in CLEAR for q in g.M])
-        if c.any() and not c.all() and "door_in" not in n: add("V:" + n, part(g, ~c), False); add("V:" + n + ".clear", part(g, c), False)
-        else: add("V:" + n, g, False)
-    pg = probes(room)
-    if pg is not None: add("P:probes", pg, False)
-    for i, g in enumerate(room.block): add(f"B:{i}", g, False)
-    print(f"  blender scene {time.time()-t0:.1f}s, tris {sum(len(o[2]['F']) for o in objs)}, lm {room.meta.get('lm_density')} px/m", flush=True)
+        g = merge(l); c = np.array([q in CLEAR for q in g.M]); al = room.alt.get(n)
+        if c.any() and not c.all() and "door_in" not in n: kinds.setdefault((al, False), []).append(add("V:" + n, part(g, ~c), False)); kinds.setdefault((al, True), []).append(add("V:" + n + ".clear", part(g, c), False))
+        else: i = add("V:" + n, g, False); kinds.setdefault((al, parts[i][4][0] in NOSHADE or "door_in" in n), []).append(i)
+    for (al, cl), ids in kinds.items(): build(f"V{al}{cl}", ids, False, al, cl)
+    pg = probes(room); byalt = {}
+    for (al, cl), ids in kinds.items(): byalt.setdefault(al, []).extend(ids)
+    if pg is not None: byalt.setdefault(None, []).append(add("P:probes", pg, False))
+    for al, ids in byalt.items(): catch(ids, al)
+    for i, g in enumerate(room.block): build(f"B:{i}", [add(f"B:{i}", g, False)], False)
+    print(f"  blender scene {time.time()-t0:.1f}s, tris {sum(len(o[2]['F']) for o in parts)}, lm {room.meta.get('lm_density')} px/m, {len(objs)} objects", flush=True)
     out = {}
     b = sc.render.bake; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; b.margin = 3
     for half in (0, 1):
@@ -132,6 +149,7 @@ def bake(room, spp=192, quick=False, mid=False):
         if not use: continue
         for o in list(sc.objects):
             if o.type == "LIGHT" or o.name.startswith("E:"): bpy.data.objects.remove(o)
+        sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
         for l in use:
             c = [0, 0, 0]; c[l["group"] % 3] = 1
             if l["kind"] == "sun":
@@ -147,26 +165,19 @@ def bake(room, spp=192, quick=False, mid=False):
                 from mathutils import Vector
                 ob.rotation_euler = Vector(l["dir"]).to_track_quat("-Z", "Y").to_euler()
             sc.collection.objects.link(ob)
-        for lm in (True, False):
-            sel = [o for o in objs if o[1] == lm and not o[0].name.startswith("B:")]
-            if not sel: continue
-            if not lm: cy.samples = 16 if quick else max(64, spp // 2)
-            else: spp = 24 if quick else 64 if mid else spp; cy.samples = spp
+        def show(v):
+            for q in objs: q[0].hide_render = q[2] is not None and q[2] != v
+        def run(sel, im, n, m):
             for o in sc.objects: o.select_set(False)
-            t1 = time.time()
-            def show(v):
-                for q in objs: a_ = room.alt.get(q[0].name[2:].split(".")[0]); q[0].hide_render = a_ is not None and a_ != v
-            show(0)
-            if lm:
-                for k, o in enumerate(sel): o[0].select_set(True)
-                bpy.context.view_layer.objects.active = sel[0][0]; bpy.ops.object.bake(type="DIFFUSE", target="IMAGE_TEXTURES", use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); out[f"lm{half}"] = a.reshape(size, size, 4)[..., :3].copy()
-            else:
-                for o in sel:
-                    show(room.alt.get(o[0].name[2:].split(".")[0], 0))
-                    for q in sc.objects: q.select_set(False)
-                    o[0].select_set(True); bpy.context.view_layer.objects.active = o[0]; bpy.ops.object.bake(type="DIFFUSE", target="VERTEX_COLORS", use_clear=True); ca = o[0].data.color_attributes["bake"]; a = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get("color", a); o[2][f"vc{half}"] = a.reshape(-1, 4)[:, :3].copy()
-            print(f"  bake half {half} {'map' if lm else 'verts'} {time.time()-t1:.1f}s", flush=True)
-    room.baked = [(o[0].name, o[1], o[2], o[3], o[4]) for o in objs if not o[0].name.startswith("B:")]; room.out = out; room.size = size; return room
+            for o in sel: o.select_set(True)
+            cy.samples = n; b.margin = m; bpy.context.view_layer.objects.active = sel[0]; bpy.ops.object.bake(type="DIFFUSE", target="IMAGE_TEXTURES", use_clear=True); a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
+        if room.L:
+            t1 = time.time(); show(0); a = run([o[0] for o in objs if o[1]], img, spp, 3); t2 = time.time(); import oidn; out[f"lm{half}"] = oidn.lightmap(a[..., :3], a[..., 3] > .5, th); print(f"  half {half} map {t2-t1:.1f}s, denoise {time.time()-t2:.1f}s", flush=True)
+        for ob, im, use_, alt in probe:
+            t1 = time.time(); show(alt or 0); a = run([ob], im, vspp, 0).reshape(-1, 4)[:, :3]
+            for i, k, n in use_: parts[i][2][f"vc{half}"] = a[k:k + n].copy()
+            print(f"  half {half} {sum(q[2] for q in use_)} vertices {time.time()-t1:.1f}s", flush=True)
+    room.baked = [o for o in parts if not o[0].startswith("B:")]; room.out = out; room.size = size; return room
 
 
 def smooth_verts(w, k, it=2):
@@ -213,7 +224,7 @@ def export(room, outdir):
                     if k in w: a["_VL%d" % h] = np.concatenate([enc(w[k][u]), np.zeros((len(u), 1), np.uint8)], 1)
             prims.append(dict(node=node, mat=m, lm=lm, attr=a, idx=inv.reshape(-1, 3), origin=[o[0], o[2], -o[1]]))
     write_glb(f"{outdir}/{room.name}.glb", prims, dict(room.meta, name=room.name))
-    for k, v in room.out.items(): Image.fromarray(enc(denoise(v), True)[::-1]).save(f"{outdir}/{room.name}_{k}.webp", quality=92, method=5)
+    for k, v in room.out.items(): Image.fromarray(enc(v, True)[::-1]).save(f"{outdir}/{room.name}_{k}.webp", quality=92, method=5)
     print("  exported", room.name, "tris", sum(len(p["idx"]) for p in prims), "prims", len(prims), flush=True)
 
 

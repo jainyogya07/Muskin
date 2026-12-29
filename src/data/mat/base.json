@@ -147,9 +147,10 @@
   "rough": 0.9
  },
  "webcard": {
-  "alpha": 0.25,
+  "kind": "decal",
   "side": 2,
-  "rough": 0.9
+  "rough": 0.9,
+  "repeat": false
  },
  "chalkcard": {
   "kind": "decal",
@@ -300,6 +301,22 @@
   "rough": 0.45,
   "side": 2
  },
+ "plaster_d": {
+  "tex": "plaster_n",
+  "tint": [
+   0.60,
+   0.565,
+   0.48
+  ]
+ },
+ "plaster_g": {
+  "tex": "plaster_n",
+  "tint": [
+   0.30,
+   0.255,
+   0.19
+  ]
+ },
  "plaster_w": {
   "color": "#b9b0a0",
   "rough": 0.9
@@ -356,14 +373,13 @@
   "group": 2
  },
  "drape": {
-  "tex": "boucle",
+  "tex": "velvet_b",
   "tint": [
-   0.1,
-   0.105,
-   0.12
+   0.62,
+   0.66,
+   0.80
   ],
-  "side": 2,
-  "normalK": 0.5
+  "side": 2
  },
  "boucle": {
   "tex": "boucle"
@@ -480,6 +496,22 @@
  "brain": {},
  "kitchenset": {
   "side": 2
+ },
+ "enamel_s": {
+  "tex": "enamel",
+  "tint": [
+   0.062,
+   0.105,
+   0.082
+  ]
+ },
+ "paint_g": {
+  "tex": "paint_w",
+  "tint": [
+   0.46,
+   0.42,
+   0.33
+  ]
  },
  "enamel_b": {
   "color": "#0d0d0e",
@@ -689,5 +721,61 @@
  "tag": {
   "color": "#4a2612",
   "rough": 0.6
+ },
+ "s_bed": {
+  "repeat": false
+ },
+ "s_bed_old": {
+  "repeat": false
+ },
+ "s_hall": {
+  "repeat": false
+ },
+ "s_hall_old": {
+  "repeat": false
+ },
+ "s_home": {
+  "repeat": false
+ },
+ "s_home_leaf": {
+  "tex": "s_home",
+  "side": 2,
+  "repeat": false
+ },
+ "s_art": {
+  "repeat": false
+ },
+ "s_art_leaf": {
+  "tex": "s_art",
+  "side": 2,
+  "repeat": false
+ },
+ "s_lounge": {
+  "repeat": false
+ },
+ "s_lounge_leaf": {
+  "tex": "s_lounge",
+  "side": 2,
+  "repeat": false
+ },
+ "s_lounge_old": {
+  "repeat": false
+ },
+ "s_lounge_old_leaf": {
+  "tex": "s_lounge_old",
+  "side": 2,
+  "repeat": false
+ },
+ "smalls": {
+  "repeat": false
+ },
+ "smalls_old": {
+  "repeat": false
+ },
+ "art1": {
+  "repeat": false
+ },
+ "art2": {
+  "repeat": false
  }
 }
