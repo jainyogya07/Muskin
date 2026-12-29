@@ -145,7 +145,9 @@ export class Rig {
     }
     if (any) this.version = v;
   }
-  _render(force) { // three.js walks the scene: commit if nobody did, then the things that hang on the bones
+  /** world matrix of the body only, in the middle of a pose: must not commit it (that would drop the pose and the look of this frame) */
+  settle() { this.busy = true; this.object.updateMatrixWorld(); this.busy = false; }
+  _render(force) { if (this.busy) return; // three.js walks the scene: commit if nobody did, then the things that hang on the bones
     if (!this.done) this.commit(); this._base(false); if (this.moved || this.touched) this._write(); const { bones, mark, version } = this;
     for (let i = 0; i < this.n; i++) { const c = bones[i].children; for (let j = 0; j < c.length; j++) if (OWNER.get(c[j]) !== this) c[j].updateMatrixWorld(force || mark[i] === version); }
   }
@@ -355,7 +357,7 @@ export class Gait {
   _y(x, z, y) { return this.floor ? this.floor(x, z, y).y : y; }
   place(pos, yaw) { const o = this.rig.object, a = -yaw; o.position.copy(pos); o.rotation.y = a; o.updateMatrixWorld(); this.last.copy(pos); this.v.set(0, 0, 0); this.speed = 0; this.drop = 0; const w = this.width * this.k; for (let j = 0; j < 2; j++) { const f = this.f[j], s = SIDE[j] * w; f.x = pos.x + cos(a) * s; f.z = pos.z - sin(a) * s; f.y = this._y(f.x, f.z, pos.y); f.a = a - SIDE[j] * 0.16; f.t = 1; f.th = 0; } this.fresh = false; return this; }
   update(dt, pos, yaw) {
-    if (this.fresh) this.place(pos, yaw); const r = this.rig, o = r.object, a = -yaw, k = this.k, g = r.fg; o.position.copy(pos); o.rotation.y = a; o.updateMatrixWorld(); r.tick(dt); r._base(); r.gaitOn = true;
+    if (this.fresh) this.place(pos, yaw); const r = this.rig, o = r.object, a = -yaw, k = this.k, g = r.fg; o.position.copy(pos); o.rotation.y = a; r.settle(); r.tick(dt); r._base(); r.gaitOn = true;
     if (dt > 1e-6) { VT.subVectors(pos, this.last).divideScalar(dt); if (VT.lengthSq() > 144) VT.setLength(12); const e = 1 - exp(-dt * 14); this.v.lerp(VT, e); this.last.copy(pos); } const vx = this.v.x, vz = this.v.z, sp = this.speed = sqrt(vx * vx + vz * vz), run = smooth(2.2 * k, 3.4 * k, sp);
     const T = lerp(0.52, 0.30, smooth(0.2, 3.4 * k, sp)) * sqrt(k) / this.pace, A = this.f, w = this.width * k * (1 - 0.35 * smooth(0.3, 1.5, sp)); let worst = -1, wd = 0;
     for (let j = 0; j < 2; j++) { // where each foot would like to stand

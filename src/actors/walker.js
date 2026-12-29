@@ -7,7 +7,7 @@ const v = new THREE.Vector3(), w = new THREE.Vector3();
 export const NOISE = 'float fH( vec3 p ){ p = fract( p * 0.1031 ); p += dot( p, p.zyx + 31.32 ); return fract( ( p.x + p.y ) * p.z ); } float fN( vec3 p ){ vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( fH( i ), fH( i + vec3( 1, 0, 0 ) ), f.x ), mix( fH( i + vec3( 0, 1, 0 ) ), fH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( fH( i + vec3( 0, 0, 1 ) ), fH( i + vec3( 1, 0, 1 ) ), f.x ), mix( fH( i + vec3( 0, 1, 1 ) ), fH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }';
 
 /** off his feet: a.hang = { p: where his soles would be, yaw, pitch, roll, L, R: world points for the hands, kL, kR } */
-export function hang(rig, a, dt) { const h = a.hang, o = rig.object; a.pos.copy(h.p); a.yaw = h.yaw; o.position.copy(h.p); o.rotation.set(-(h.pitch ?? 0), -h.yaw, h.roll ?? 0, 'YXZ'); o.updateMatrixWorld(); rig.tick(dt); }
+export function hang(rig, a, dt) { const h = a.hang, o = rig.object; a.pos.copy(h.p); a.yaw = h.yaw; o.position.copy(h.p); o.rotation.set(-(h.pitch ?? 0), -h.yaw, h.roll ?? 0, 'YXZ'); rig.settle(); rig.tick(dt); }
 export function hold(rig, a) { const h = a.hang; if (h.L) rig.ik('armL', 'foreL', 'handL', h.L, null, h.kL ?? 1); if (h.R) rig.ik('armR', 'foreR', 'handR', h.R, null, h.kR ?? 1); }
 
 /** o: { scale, stand, walk (pose names), patches: {material: patch}, own: {material: (mesh) => THREE.Material}, shadow: [materials], radius, width, lift, skirt, look, extra(rig, a) } */
