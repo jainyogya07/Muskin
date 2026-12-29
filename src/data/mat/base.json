@@ -750,6 +750,14 @@
   "side": 2,
   "repeat": false
  },
+ "s_lib": {"repeat": false},
+ "s_lib_leaf": {"tex": "s_lib", "side": 2, "repeat": false},
+ "cp_gold_d": {"tex": "cp_gold", "tint": [0.40, 0.34, 0.27]},
+ "tombs": {"repeat": false},
+ "water_d": {"color": "#05090b", "rough": 0.05},
+ "iron_i": {"tex": "iron", "tint": [0.26, 0.25, 0.25]},
+ "planks_d": {"tex": "planks", "tint": [0.34, 0.27, 0.23]},
+ "books": {"repeat": false},
  "s_lounge": {
   "repeat": false
  },

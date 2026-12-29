@@ -124,7 +124,7 @@ vec3 mSpec( vec3 N, vec3 V, vec3 L, vec3 f0, float a, float grow ) {
     vec3 base = dif * 0.10; dif *= 0.88 + 0.12 * clamp( dot( N, Ng ) * 1.4 - 0.4, 0.0, 1.0 ); spc = vec3( 0.0 ); float a = max( rough * rough, 0.012 );
     #pragma unroll_loop_start
     for ( int i = 0; i < NF; i ++ ) {
-      { float vis = ( dot( va, uLg[ i ] ) + dot( vb, uLh[ i ].xy ) ) * uLh[ i ].w; vec3 c = uLc[ i ] * Le[ i ] * vis; float nm = max( dot( N, Ld[ i ] ), 0.0 ), oc = 1.0;
+      { float vis = ( dot( va, uLg[ i ] ) + dot( vb, uLh[ i ].xy ) ) * uLh[ i ].w * smoothstep( 0.0, 0.10, dot( Ng, Ld[ i ] ) ); vec3 c = uLc[ i ] * Le[ i ] * vis; float nm = max( dot( N, Ld[ i ] ), 0.0 ), oc = 1.0;
         #if UNROLLED_LOOP_INDEX < NS
           oc = mCap( Ld[ i ], Lr[ i ] );
         #endif

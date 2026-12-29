@@ -52,6 +52,7 @@ Most of the house, its people, sounds and code were made for this game. These th
 - B07HSPJ11F: Amazon Brand – Rivet Modern Cylindrical Stoneware Candle Holder Lantern Home Decor Set - Set of 2, Gray and Cr
 - B07M6PK8QN: Amazon Brand – Ravenna Home Classic Stoneware 3-Piece Filigree Canister Set - Set of 3, Red with Wood Lid
 - B07M6PK8SV: Amazon Brand – Ravenna Home Traditional Solid Pine End Table, 28'' H, Espresso Finish
+- B07M6PKM7Q: Amazon Brand – Ravenna Home Traditional Solid Pine Coffee Table, 19''H, Espresso Finish
 - B07M6PKM8K: Amazon Brand – Ravenna Home Classic-Style Solid Pine Dining Chair, 40"H, Black Finish, Set of 2
 - B07M7MMPWY: Amazon Brand – Ravenna Home Classic Tufted Chaise Lounge, 58.3" Length, Slate Grey
 - B07M7NSYD3: Amazon Brand – Ravenna Home 2-Drawer Kitchen Cart, 36.5"H, White Wood
@@ -61,6 +62,7 @@ Most of the house, its people, sounds and code were made for this game. These th
 - B07MHMSDJL: Amazon Brand – Ravenna Home Elegant Banker's Lamp with LED Light Bulb, 16"H, Dark Bronze / Antique Brass
 - B07MJJWXFG: Amazon Brand – Ravenna Home Classic Chesterfield Tufted Couch Sofa, 70.87"W, Slate Grey
 - B07ML7J5D2: Amazon Brand – Ravenna Home Classic Stoneware 2-Piece Canister Set - White
+- B07MQD2113: Amazon Brand – Ravenna Home Modern Dining Chair, 37.6 Inch Height, Charcoal Gray
 - B07XMV34PX: AmazonCommercial 18-Inch High Velocity Industrial Fan
 - B0824FBQF3: Amazon Brand – Ravenna Home Traditional Chinoiserie Ceramic Table Lamp, LED Bulb Included, 15"H, Blue Circle
 - B084HTYYHQ: Amazon Brand - Rivet Modern Geometric Oval Wire Baskets, Set of 3, 7.25"H, 5"H, and 5"H, Gold
