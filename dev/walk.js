@@ -11,7 +11,7 @@ export function walk(ctx, bot) {
     s03: { auto: ['Let jao'], reach: 1.0 },
     s04: { auto: ['Biscuit', 'Darwaza'], reach: 1.1, path: [[-2.4, 2.75], [-1.0, 2.75]] },
     s05: { auto: ['Dekho'], reach: 1.1, path: [[0, 2.7], [0.9, 1.6], [-0.4, 3.4], [-0.9, 5.7, -1.88, 7.02, 0.62, 3], [-0.8, 5.9]] },
-    s06: { auto: ['Biscuit todo'], reach: 2.3, path: [[-0.2, 4.6], [-0.9, 6.0], [-1.3, 6.7], [-1.45, 8.0]] , n: 0 },
+    s06: { auto: ['Biscuit todo', 'Upar jao'], reach: 2.3, path: [[-0.2, 4.6], [-0.9, 6.0], [-1.3, 6.7], [-1.45, 8.0]] , n: 0 },
     s07: { auto: ['Padho', 'Kholo', 'Uthao'], reach: 1.5, path: [[-0.6, -1.0], [-0.2, -0.95], [-0.15, 0.9], [-1.15, 2.0], [-1.15, 4.3], [0.1, 5.0]] },
     s08: { auto: ['Uthao'], reach: 9, script(dt) { const K = ctx.jars; if (!K || !free() || K.slot.every((k, i) => k === i)) return !!K?.held; const i = K.held ? K.held.k : K.slot.findIndex((k, n) => k !== n && k >= 0), u = [...ctx.script.uses].find((x) => (!x.when || x.when()) && ['Uthao', 'Rakho', 'Badlo'].includes(x.label) && x.i === i); bot.cool = (bot.cool ?? 0) - dt; if (u && bot.face(u.o, u.o.y) < 0.09 && bot.cool < 0) { bot.st.hit.use = true; bot.cool = 0.9; } return true; } },
     s09: { reach: 9 },

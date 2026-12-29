@@ -226,6 +226,18 @@ const FBAKE = /* glsl */`
 `;
 // A half float picture holds 65504. A torch on wet steel at arm's length goes past it, and one such point becomes a black hole after the blur.
 const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );\n#ifdef WET\noutgoingLight = min( outgoingLight, vec3( 0.55 ) + 0.1 * outgoingLight ); // one wet pixel far away is no lamp\n#endif';
+// level and glossy things tell the film stage (film.js) how much of a mirror they are: alpha 1 = none
+const FMIRROR = /* glsl */`
+#ifdef MIRR
+  { float up = smoothstep( 0.965, 0.995, mW( nonPerturbedNormal ).y ); if ( up > 0.0 ) { vec3 Vm = normalize( cameraPosition - vWp ); float x = 1.0 - clamp( dot( mW( normal ), Vm ), 0.0, 1.0 ), x2 = x * x, r = material.roughness;
+    #ifdef WET
+      float g = max( mPud, 0.22 * uWet * smoothstep( 0.75, 0.25, r ) );
+    #else
+      float g = smoothstep( 0.62, 0.14, r ) * mAO;
+    #endif
+    gl_FragColor.a = 1.0 - up * clamp( ( 0.045 + 0.90 * x2 * x2 * x ) * g, 0.0, 0.85 ); } }
+#endif
+`;
 const FGLASS = /* glsl */`
 #ifdef GLASS
   { vec3 sp = totalSpecular; float f = clamp( max( sp.r, max( sp.g, sp.b ) ), 0.0, 1.0 ); outgoingLight = sp + totalDiffuse * 0.06 + totalEmissiveRadiance; diffuseColor.a = clamp( 0.10 + f * 0.5, 0.0, 1.0 ); }
@@ -252,7 +264,7 @@ export function createMaterials(ctx) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${nf(FPARS)}\n${p?.fpars ?? ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${FCOLOR}\n${p?.fcolor ?? ''}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${FROUGH}\n${p?.frough ?? ''}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FNORMAL}\n${p?.fnormal ?? ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p?.femissive ?? ''}`)
-        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FNEAR}\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n${FSAFE}\n#include <opaque_fragment>`);
+        .replace('#include <lights_fragment_maps>', FENV).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FNEAR}\n${nf(FBAKE)}`).replace('#include <opaque_fragment>', `${FGLASS}\n${p?.fout ?? ''}\n${FSAFE}\n#include <opaque_fragment>\n${FMIRROR}`);
     };
     return m;
   }
@@ -281,7 +293,7 @@ export function createMaterials(ctx) {
       if (d.ink) P.fcolor = `diffuseColor = vec4( ${d.ink.map((x) => x.toFixed(3))}, smoothstep( 0.05, 0.85, diffuseColor.r ) );`; // card with only the cover in it
       if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' || d.glowTex ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
       if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; if (/ground|leaves|dirt|mud/.test(top)) defs.SOIL = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
-      if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
+      if (q.film > 1 && !d.alpha && !d.kind && !d.glow && !d.wind) defs.MIRR = 1; if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
       if (d.wind === 1) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
       if (d.hang) { P.uniforms.uHang = G.uHang; P.vpars = 'uniform vec4 uHang;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float L = max( ${d.hang.toFixed(3)} - w0.y, 0.0 ), p = uTime * 1.92; vec2 to = uHang.xy - w0.xz; float q = length( to );
         vec2 a = to / max( q, 0.001 ) * uHang.z * smoothstep( 0.1, 1.6, q ) + ( 0.006 + uHang.w ) * vec2( sin( p + w0.x * 3.1 + w0.z * 1.7 ), sin( p * 1.07 + w0.z * 2.9 - w0.x * 1.3 ) ); transformed.xz += a * L; transformed.y += L * ( 1.0 - sqrt( max( 1.0 - dot( a, a ), 0.2 ) ) ); }`; }   // things on threads under the ceiling: they swing, and they can all be pulled towards one point

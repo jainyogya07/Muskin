@@ -359,7 +359,9 @@ export function createUI(ctx = {}, { root } = {}) {
   function repaintKeys() { const m = keyMap(S); for (const k of root.querySelectorAll('kbd[data-a]')) k.textContent = keyName(m[k.dataset.a]); }
 
   // ---------------- keyboard: arrows, Enter, Esc
-  function focus(el) { if (!el) return; el.focus({ preventScroll: true }); el.scrollIntoView?.({ block: 'nearest' }); }
+  // only lists scroll. scrollIntoView would also push the whole picture up by the height of the hidden film bar
+  function focus(el) { if (!el) return; el.focus({ preventScroll: true }); for (let p = el.parentElement; p && p !== root; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { const a = el.getBoundingClientRect(), b = p.getBoundingClientRect(); if (a.top < b.top) p.scrollTop -= b.top - a.top + 8; else if (a.bottom > b.bottom) p.scrollTop += a.bottom - b.bottom + 8; break; } }
+  root.addEventListener('scroll', () => { root.scrollTop = root.scrollLeft = 0; });
   function move(L, d) {
     const cols = L.cols?.() || [items(L.el)], a = document.activeElement, col = cols.find((c) => c.includes(a)) || cols[0], i = col.indexOf(a) + d;
     if (cols.length > 1) { if (i < 0 && col !== cols[0]) return focus(L.home()); return focus(col[clamp(i, 0, col.length - 1)]); }

@@ -7,7 +7,7 @@
   --u: clamp(15px, .5vh + 13px, 18px); --sub: clamp(18px, 2.75vh, 30px); --side: 8vw; --bar: max(5vh, calc((100vh - 100vw / 2.2) / 2));
   --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px);
   --dark: 0 0 2px rgba(0, 0, 0, .95), 0 1px 3px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .7);
-  position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; color: var(--cream); font: 400 var(--u)/1.4 var(--serif); font-size-adjust: .46; font-variant-numeric: lining-nums; font-synthesis: none; text-align: left;
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; overflow: clip; pointer-events: none; color: var(--cream); font: 400 var(--u)/1.4 var(--serif); font-size-adjust: .46; font-variant-numeric: lining-nums; font-synthesis: none; text-align: left;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .ui[data-subs="0"] { --sub: clamp(15px, 2.2vh, 24px); }

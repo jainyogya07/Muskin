@@ -24,6 +24,7 @@ export async function createCtx({ mount = document.body, q = quality(), modules 
     on(e, f) { if (!listeners.has(e)) listeners.set(e, new Set()); listeners.get(e).add(f); return () => listeners.get(e).delete(f); }, emit(e, d) { const l = listeners.get(e); if (l) for (const f of [...l]) f(d); } };
   const bring = async (n, ...a) => { const [path, fn] = FN[n]; if (!modules.includes(n) || !MOD[path]) return undefined; const m = await MOD[path](); if (!m[fn]) { console.warn(`${path} has no ${fn}`); return undefined; } const o = await m[fn](ctx, ...a); if (o) ctx[n] = o; return o; };
   await bring('settings'); await bring('governor'); if (ctx.governor?.detect && q.auto !== false) Object.assign(q, await ctx.governor.detect(), q.force ?? {});
+  q.film ??= q.phone ? (q.tier >= 2 ? 1 : 0) : q.tier >= 2 ? 2 : q.tier === 1 ? 1 : 0; { const f = new URLSearchParams(location.search).get('film'); if (f != null) q.film = +f; }   // see film.js
   ctx.assets = createAssets(renderer, q); ctx.mats = createMaterials(ctx); Object.assign(ctx, createPlaces(ctx)); ctx.player = createPlayer(ctx); ctx.post = createPost(ctx); ctx.small = createSmall(ctx);
   await bring('ui', { root: mount }); await bring('input', { root: mount, canvas }); await bring('audio'); await bring('director'); await bring('combat'); await bring('hands');
   if (ctx.hands?.object && !ctx.hands.object.parent) camera.add(ctx.hands.object);
