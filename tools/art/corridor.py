@@ -109,9 +109,11 @@ def corridor():
             b = e_
         g = merge(gs); lo = np.array([x0, y0]); R.lmap(g.chart(c, lambda V: V[:, :2] - lo))
     boards(BX0, BX1, BY0, BY1, "y", 0, 7, 1); boards(AX0, BX0, AY0, AY1, "x", 0, 8, 2, .21); boards(BX0, BX1, BY0, BY1, "y", HB, 9, 3, .15, False); boards(AX0, BX0, AY0, AY1, "x", HB, 10, 4, .19, False)
+    for x0, x1, y0, y1 in ((BX0 - .3, BX1 + .2, BY0 - .2, BY1 + .2), (AX0 - .05, BX0 - .3, AY0 - .2, AY1 + .2)):                      # what one sees through the joints: earth below, dark above
+        R.vert(quad([x0, y0, -.03], [x1, y0, -.03], [x1, y1, -.03], [x0, y1, -.03], "black")); R.vert(quad([x1, y0, HB + .03], [x0, y0, HB + .03], [x0, y1, HB + .03], [x1, y1, HB + .03], "black"))
     R.vert(merge([beam([x, AY0, HB - .05], [x + rn.normal(0, .02), AY1, HB - .05], .07, .10, 80 + i) for i, x in enumerate(np.arange(AX0 + .5, BX0, .86)) if abs(x - BULB[0]) > .2] + [beam([BX0, y, HB - .04], [BX1, y, HB - .04], .06, .08, 100 + i) for i, y in enumerate(np.arange(BY0 + .4, BY1, .8))]), "timber")
     # yard door, hinge north, opens outwards
-    R.vert(AW(P.reveal(do[0], do[1], do[3], .18, "wood_raw"))); d = plank_door(do[1] - do[0] - .012, do[3] - .03); hp = [do[1] - .004, .018, -.05]; R.vert(AW(d.mv(do[0] + .006, .018, -.05)), "door_yard", AW(Geo([hp], [[0, 0, 0]], [[0, 0]])).V[0])
+    R.vert(AW(P.reveal(do[0], do[1], do[3], .18, "wood_raw", sill=True))); d = plank_door(do[1] - do[0] - .012, do[3] - .03); hp = [do[1] - .004, .018, -.05]; R.vert(AW(d.mv(do[0] + .006, .018, -.05)), "door_yard", AW(Geo([hp], [[0, 0, 0]], [[0, 0]])).V[0])
     # bulb on its cord, chair, things of children
     bx, by, bz = BULB; bl = [tube([[0, 0, 0], [0, 0, -(HB - bz) + .06]], .0032, 6, "plastic"), lathe([[0, .075], [.012, .075], [.019, .06], [.021, .02], [.016, .0], [0, .0]][::-1], 14, "bakelite").mv(0, 0, -(HB - bz) + .0)]; gl = lathe([[0, -.075], [.014, -.072], [.027, -.055], [.031, -.036], [.026, -.016], [.014, .002], [.013, .010]], 18, "bulb").mv(0, 0, -(HB - bz) + .0)
     R.vert(merge(bl).mv(bx, by, HB), "bulb", [bx, by, HB]); R.vert(gl.mv(bx, by, HB), "bulb_glass", [bx, by, HB]); R.vert(fine(B.chair()["chair"], .16).rot("z", -96).mv(-8.25, 10.82, 0), "chair", [-8.25, 10.82, 0])

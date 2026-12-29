@@ -108,10 +108,13 @@ def casing(x0, x1, h, mat="oak_dark", z=.0, y0=0.0):
     return merge(gs)
 
 
-def reveal(x0, x1, h, depth, mat="oak_dark"):
-    """jamb lining going back into the wall"""
+def reveal(x0, x1, h, depth, mat="oak_dark", back=False, sill=False):
+    """jamb lining going back into the wall, seen from inside the opening. back: closed at the far end (a door that never opens). sill: a threshold on the floor"""
     q = [quad([x0, 0, -depth], [x0, 0, 0], [x0, h, 0], [x0, h, -depth], mat), quad([x1, 0, 0], [x1, 0, -depth], [x1, h, -depth], [x1, h, 0], mat), quad([x0, h, 0], [x1, h, 0], [x1, h, -depth], [x0, h, -depth], mat)]
-    q[2].UV = q[2].UV[:, ::-1]; return merge(q)
+    q[2].UV = q[2].UV[:, ::-1]; g = [merge(q).flip()]
+    if sill: q = quad([x0, .002, .015], [x1, .002, .015], [x1, .002, -depth], [x0, .002, -depth], mat); q.UV = q.UV[:, ::-1]; g.append(q)
+    if back: g.append(quad([x0, 0, -depth], [x1, 0, -depth], [x1, h, -depth], [x0, h, -depth], mat))
+    return merge(g)
 
 
 def pilaster(h0, h1, w=.25, d=.045, mat="oak_dark"):

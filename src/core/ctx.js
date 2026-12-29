@@ -35,6 +35,6 @@ export async function createCtx({ mount = document.body, q = quality(), modules 
     const real = dt; if (ctx.combat?.frozen) dt *= 0.07; // a blow that lands stops time for a blink
     ctx.clock.dt = dt; ctx.clock.t += dt; const t = ctx.clock.t; ctx.input?.update?.(real); if (ctx.input?.hit?.('pause')) ctx.emit('askpause'); ctx.player.update(dt); script?.update(dt); for (const a of ctx.actors) a.update?.(dt, t); ctx.combat?.update?.(real); ctx.small?.update(dt); ctx.places.update(dt, t); for (const f of ctx.fxs) f.update?.(dt, t); ctx.hands?.update?.(dt); ctx.director?.update?.(dt); ctx.audio?.update?.(dt); ctx.ui?.update?.(dt); ctx.mats.update(t); ctx.post.update(dt, t); ctx.input?.end?.();
   };
-  ctx.draw = () => { renderer.info.reset(); renderer.shadowMap.needsUpdate = false; for (const p of ctx.passes) p.before(renderer); ctx.post.render(scene, camera); for (const p of ctx.passes) p.after(renderer); };
+  ctx.draw = () => { renderer.info.reset(); renderer.shadowMap.needsUpdate = false; for (const p of ctx.passes) p.before(renderer); ctx.places.cull(camera); ctx.post.render(scene, camera); ctx.places.uncull(); for (const p of ctx.passes) p.after(renderer); };
   return ctx;
 }

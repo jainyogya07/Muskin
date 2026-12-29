@@ -21,23 +21,23 @@ def fix(g, out):
     t = g.V[g.F]; n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); m = t.mean(1); c = out(m) if callable(out) else np.asarray(out); return g if (n * (m - c)).sum() > 0 else g.flip()
 
 
-def hair_cap(hd, base):
+def hair_cap(hd, base, hl=None, part=.52, lift=1.):
     """combed back and wet: the scalp lifted a few millimetres, strands run from the forehead over the crown to the neck, circling the ears"""
     m = hd.pick("body"); u, w = H.face_uw(m.B); F = m.F[(w[m.F] > -75).all(1) & (m.B[m.F][..., 1] < .125).any(1)]; at = dict(V=m.V, B=m.B, W=m.W, UV=m.UV, A=m.A, **{"e_" + k: v for k, v in m.expr.items() if k in ("jawOpen", "blinkL", "blinkR", "smile", "wide", "browUp")})
     for _ in range(2):                                                                   # finer, so that the hairline can be cut cleanly
         e = np.sort(np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]], 1); q, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel() + len(at["V"]); n = len(F); a, b, c = inv[:n], inv[n:2 * n], inv[2 * n:]; at = {k: np.r_[v, (v[q[:, 0]] + v[q[:, 1]]) / 2] for k, v in at.items()}; F = np.r_[np.c_[F[:, 0], a, c], np.c_[a, F[:, 1], b], np.c_[c, b, F[:, 2]], np.c_[a, b, c]]
-    u, w = H.face_uw(at["B"]); hl = H.hairline(np.abs(u), "short", 54, 1); hl = hl - 12 * np.interp(np.abs(u), [82, 98, 128, 145], [0, 1, 1, 0]); ear = at["A"][:, 1] if at["A"].shape[1] > 1 else 0 * u; r = np.random.default_rng(5); ok = (w - hl > -2 + 2 * np.sin(u * .9)) & ((ear < .25) | (w > 15)); F = F[ok[F].all(1)]; k, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); at = {n: v[k] for n, v in at.items()}
+    u, w = H.face_uw(at["B"]); hl = H.hairline(np.abs(u), "short", 54, 1) if hl is None else hl(u); hl = hl - 12 * np.interp(np.abs(u), [82, 98, 128, 145], [0, 1, 1, 0]); ear = at["A"][:, 1] if at["A"].shape[1] > 1 else 0 * u; r = np.random.default_rng(5); ok = (w - hl > -2 + 2 * np.sin(u * .9)) & ((ear < .25) | (w > 15)); F = F[ok[F].all(1)]; k, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); at = {n: v[k] for n, v in at.items()}
     m = H.Mesh(at["V"], F, at["UV"], at["W"], {n[2:]: v for n, v in at.items() if n[:2] == "e_"}, weld=np.unique(at["V"].round(5), axis=0, return_inverse=True)[1].ravel(), B=at["B"], A=at["A"], J=hd.J, info=hd.info); u, w = H.face_uw(m.B)
     V = H.posed(m, None, base); N = H.normals(V, m.F, m.weld); t = cKDTree(V); N = N[t.query(V, 24)[1]].mean(1); N /= mm(N, axis=1)[:, None]; c = V[np.abs(V[:, 0]) < .02].mean(0) * [0, 1, 1] - [0, -.004, .052]; e = V - c; e = e / mm(e, axis=1)[:, None]; al = np.arctan2(-e[:, 1], e[:, 2]); ac = np.arcsin(np.clip(e[:, 0], -1, 1))
     # border: distance to the edge of the cap itself, so that the ears and the neck taper too
     F = m.F; ed = np.sort(np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]], 1); wd = m.weld[ed]; wd.sort(1); k, n = np.unique(wd, axis=0, return_counts=True); bw = np.unique(k[n == 1]); b = V[np.isin(m.weld, bw)]; dist = cKDTree(b).query(V)[0]; tp = H.smooth(dist, 0, .016); st = np.interp((ac + 1.6) / 3.2 * 400, np.arange(400), nd.gaussian_filter1d(r.normal(size=400), 1.1) * 1.4)
-    top = np.exp(-((al + .75) / .75) ** 2) * np.exp(-(ac / .75) ** 2); part = np.exp(-((ac - .52) / .045) ** 2) * H.smooth(-al, -.3, .2); V = V + N * (-.0012 + tp * (.0050 + .0095 * top - .0045 * part) + tp * .0011 * st)[:, None]
+    top = np.exp(-((al + .75) / .75) ** 2) * np.exp(-(ac / .75) ** 2); part = np.exp(-((ac - part) / .045) ** 2) * H.smooth(-al, -.3, .2); V = V + N * (-.0012 + lift * tp * (.0050 + .0095 * top - .0045 * part) + tp * .0011 * st)[:, None]
     return m, V, np.stack([np.clip((al + 1.75) / 4.3, 0, 1), (ac + 1.6) / 3.2], 1)
 
 
-def hair_maps(n=512):
+def hair_maps(n=512, col=(.021, .015, .012), old=None):
     from texlib import normal
-    r = np.random.default_rng(9); g = lambda a, b: (lambda q: q / q.std())(nd.gaussian_filter(r.normal(size=(n, n)), (a, b), mode="wrap")); st = g(.7, 60) * .8 + g(2.2, 90) * .7 + g(6, 120) * .5; gray = np.clip((g(.8, 100) + .5 * g(5, 100) - 1.15) * .9, 0, 1)[..., None]; C = np.array([.021, .015, .012]) * np.clip(1 + .32 * st, .3, 2.2)[..., None]; C = C * (1 - gray) + np.array([.20, .19, .175]) * gray; u8 = lambda z: (np.clip(z, 0, 1) * 255 + .5).astype(np.uint8)
+    r = np.random.default_rng(9); g = lambda a, b: (lambda q: q / q.std())(nd.gaussian_filter(r.normal(size=(n, n)), (a, b), mode="wrap")); st = g(.7, 60) * .8 + g(2.2, 90) * .7 + g(6, 120) * .5; gray = np.clip((g(.8, 100) + .5 * g(5, 100) - 1.15) * .9, 0, 1)[..., None]; C = np.array(col) * np.clip(1 + .32 * st, .3, 2.2)[..., None]; C = C * (1 - gray) + np.array([.20, .19, .175] if old is None else old) * gray; u8 = lambda z: (np.clip(z, 0, 1) * 255 + .5).astype(np.uint8)
     return u8(H.to_srgb(C)), u8(normal((st * .8).astype(np.float32), .30) * .5 + .5), u8(np.stack([np.clip(.80 + .10 * st, .4, 1), np.clip(.40 - .03 * st, .28, .6), 0 * st], -1))
 
 

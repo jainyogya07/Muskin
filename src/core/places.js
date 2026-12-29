@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp } from './space.js';
 import { createFlames } from '../fx/flames.js';
+import { createCells } from './cells.js';
 
 const PI = Math.PI, CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
 const COLORS = {
@@ -27,7 +28,7 @@ const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 export function createPlaces(ctx) {
   const { scene, mats, assets, renderer, q } = ctx, all = new Map(), loading = new Map();
-  const NF = mats.NF;
+  const NF = mats.NF, cells = createCells(ctx), size = new THREE.Vector3();
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
@@ -79,6 +80,7 @@ export function createPlaces(ctx) {
       const tx = new Set([P.u.tLm0.value, P.u.tLm1.value]); for (const m of P.mats.values()) for (const t of [m.map, m.normalMap, m.roughnessMap, ...Object.values(m.userData.u ?? {}).map((u) => u.value)]) if (t?.isTexture) tx.add(t);
       // in the background, while the player walks: a few textures per picture, shaders compiled by the driver on the side. So nothing jerks
       const calm = !!ctx.script?.began, breath = () => new Promise((ok) => { const k = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(k); ok(); }); }); P.group.visible = false; let n = 0;
+      for (const m of meshes) { if (m.material.transparent) continue; cells.split(m, P.group); if (new THREE.Box3().setFromObject(m).getSize(size).y < 0.03) m.castShadow = false; if (calm && m.userData.cells) await breath(); } // flat inlays of the floor throw no shadow
       for (const t of tx) { if (!t.isRenderTargetTexture && t !== mats.blackEnv.texture) { renderer.initTexture(t); if (calm && ++n % 3 === 0) await breath(); } }
       if (renderer.compileAsync) { const rt = renderer.getRenderTarget(); renderer.setRenderTarget(ctx.post?.target ?? null); const ready = renderer.compileAsync(P.group, ctx.camera, scene); renderer.setRenderTarget(rt); await ready.catch(() => {}); if (calm) await breath(); }
       capture(P); return P;
@@ -181,7 +183,7 @@ export function createPlaces(ctx) {
   };
 
   const places = {
-    all, load, capture, placeAt, get: (n) => all.get(n) ?? null,
+    all, load, capture, placeAt, /** see cells.js */ cells, gate: cells.gate, cull: cells.cull, uncull: cells.uncull, get: (n) => all.get(n) ?? null,
     /** on = true, false, or a list of nodes: only these parts of it */
     show(name, on = true) { const P = all.get(name); if (!P) return null; const L = Array.isArray(on) ? on : null; for (const c of P.root.children) if (L || P.part) { if (c.userData.was == null) c.userData.was = c.visible; c.visible = L ? L.includes(c.name.replace(/_m$/, '')) : c.userData.was; if (!L) c.userData.was = null; } for (const c of P.group.children) if (c !== P.root) c.visible = !L; P.part = !!L; P.group.visible = !!on; P.fresh = true; rebuild(); return P; },
     /** take a part out of a place: cut(name, test, key)(false) hides every triangle for which test(x, y, z) in house numbers is true (two rooms that share the same space, the leaf of a painted door). One cut per key, any number of keys */
@@ -189,7 +191,7 @@ export function createPlaces(ctx) {
       const P = all.get(name); if (!P) return () => {}; P.cuts ??= new Map(); P.tags ??= []; if (P.cuts.has(key)) return P.cuts.get(key).fn;
       const bit = 1 << P.cuts.size, m = new THREE.Vector3(); P.group.updateMatrixWorld(true); // every mesh keeps its whole index, and for every triangle the cuts it belongs to
       P.root.traverse((o) => { const ix = o.geometry?.index; if (!o.isMesh || !ix) return; let T = P.tags.find((t) => t.o === o), hit = T?.tag ?? null; const src = T?.idx ?? ix.array, p = o.geometry.attributes.position; for (let i = 0; i < src.length; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { m.fromBufferAttribute(p, src[i + k]).applyMatrix4(o.matrixWorld); x += m.x / 3; y -= m.z / 3; z += m.y / 3; } if (test(x, y, z)) (hit ??= new Uint8Array(src.length / 3))[i / 3] |= bit; } if (hit && !T) P.tags.push({ o, idx: src.slice(), tag: hit, off: 0 }); });
-      const C = { on: true, fn(on) { if (C.on === !!on) return; C.on = !!on; let off = 0, b = 1; for (const c of P.cuts.values()) { if (!c.on) off |= b; b <<= 1; } for (const T of P.tags) { if (T.off === off) continue; T.off = off; const ix = T.o.geometry.index, a = ix.array; let n = 0; for (let i = 0; i < T.tag.length; i++) if (!(T.tag[i] & off)) { a[n++] = T.idx[i * 3]; a[n++] = T.idx[i * 3 + 1]; a[n++] = T.idx[i * 3 + 2]; } ix.needsUpdate = true; T.o.geometry.setDrawRange(0, n); } P.fresh = true; } };
+      const C = { on: true, fn(on) { if (C.on === !!on) return; C.on = !!on; let off = 0, b = 1; for (const c of P.cuts.values()) { if (!c.on) off |= b; b <<= 1; } for (const T of P.tags) { if (T.off === off) continue; T.off = off; const ix = T.o.geometry.index, a = ix.array; let n = 0; for (let i = 0; i < T.tag.length; i++) if (!(T.tag[i] & off)) { a[n++] = T.idx[i * 3]; a[n++] = T.idx[i * 3 + 1]; a[n++] = T.idx[i * 3 + 2]; } ix.needsUpdate = true; T.o.geometry.setDrawRange(0, n); cells.refit(T.o, (t) => !(T.tag[t] & off)); } P.fresh = true; } };
       P.cuts.set(key, C); return C.fn;
     },
     only(...names) { for (const P of all.values()) if (P.cuts) for (const c of P.cuts.values()) c.fn(true); for (const P of all.values()) { if (P.part) places.show(P.name, true); P.group.visible = names.includes(P.name); P.fresh = true; } rebuild(); },

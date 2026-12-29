@@ -134,12 +134,12 @@ def make(name):
     H.wainscot(R, E_, 2, 0, Y1, h=WH, seed=9); H.wainscot(R, S_, 3, 0, do[0] - k, h=WH, seed=3); H.wainscot(R, S_, 3, do[1] + k, 10, h=WH, seed=4); H.wainscot(R, N_, 4, 0, 10, h=WH, seed=5)
     for Wl, ln in ((W_, Y1), (E_, Y1), (S_, 10), (N_, 10)): n = max(2, int(ln / .5)); v(Wl(sweep(CORNICE, [[q, fh, 0] for q in np.linspace(0, ln, n + 1)], "oak_dark", up=(0, 1, 0)))); t = quad([0, fh - .40, .031], [ln, fh - .40, .031], [ln, fh - .30, .031], [0, fh - .30, .031], "trim_oak", n, 1); t.UV = np.stack([t.V[:, 0] / .40, (t.V[:, 1] - fh + .40) / .10], -1); v(Wl(t))
     # ---- vestibule and the double door
-    v(fine(S_(P.casing(do[0], do[1], dh)), .3)); v(fine(S_(P.reveal(do[0], do[1], dh, .16)), .3)); vx, vy, vz = 1.30, -3.2, 3.0
+    v(fine(S_(P.casing(do[0], do[1], dh)), .3)); v(fine(S_(P.reveal(do[0], do[1], dh, .16, sill=True)), .3)); vx, vy, vz = 1.30, -3.2, 3.0
     for q, m in ((quad([-vx, vy, 0], [vx, vy, 0], [vx, -.16, 0], [-vx, -.16, 0], "oak_floor", 3, 4), 0), (quad([-vx, vy, 0], [-vx, -.16, 0], [-vx, -.16, vz], [-vx, vy, vz], "damask_teal", 4, 4), 0), (quad([vx, -.16, 0], [vx, vy, 0], [vx, vy, vz], [vx, -.16, vz], "damask_teal", 4, 4), 0), (quad([vx, vy, 0], [-vx, vy, 0], [-vx, vy, vz], [vx, vy, vz], "damask_teal", 3, 4), 0), (quad([-vx, vy, vz], [-vx, -.16, vz], [vx, -.16, vz], [vx, vy, vz], "oak_dark", 3, 4), 0), (quad([-vx, -.16, 0], [-dw, -.16, 0], [-dw, -.16, vz], [-vx, -.16, vz], "damask_teal", 1, 4), 0), (quad([dw, -.16, 0], [vx, -.16, 0], [vx, -.16, vz], [dw, -.16, vz], "damask_teal", 1, 4), 0), (quad([-dw, -.16, dh], [dw, -.16, dh], [dw, -.16, vz], [-dw, -.16, vz], "damask_teal", 2, 1), 0)): v(fine(q, .4), "vestibule")
     for a, b in ((A(-vx, vy, 0), A(-vx, -.16, 0)), (A(vx, -.16, 0), A(vx, vy, 0))): Wl = Wall(a, (b - a) / mm(b - a), [1 if a[0] < 0 else -1, 0, 0]); v(fine(Wl(sweep([(0, 0), (.018, 0), (.018, .15), (.010, .18), (0, .18)][::-1], [[0, 0, 0], [mm(b - a), 0, 0]], "oak_dark", up=(0, 1, 0))), .4), "vestibule")
     for s, nm in ((-1, "door_in_l"), (1, "door_in_r")):
         lw, lh = dw - .003, dh - .008; lay = [(.13, .24, lw - .13, 1.00), (.13, 1.20, lw - .13, 2.02), (.13, 2.16, lw - .13, lh - .15)]; g = P.door_leaf(lw, lh, lay, .05, handle="right", off=(s * .3 + .6, .2)).mv(0, .006, 0); g = g if s < 0 else g.sc(-1, 1, 1)
-        v(fine(Wall([s * dw, -.08, 0], [1, 0, 0], [0, 1, 0])(g), .3), nm, [s * dw, -.08, 0])
+        v(fine(Wall([s * dw, -.08, 0], [1, 0, 0], [0, 1, 0])(g).flip(), .3), nm, [s * dw, -.08, 0])
     # ---- windows: deep reveals, glazing bars, heavy curtains nearly shut
     for i, (a, b) in enumerate(wn):
         z0, z1 = wz; d = -.38; g = [quad([a, z0, d], [a, z0, 0], [a, z1, 0], [a, z1, d], "oak_dark", 1, 6).flip(), quad([b, z0, 0], [b, z0, d], [b, z1, d], [b, z1, 0], "oak_dark", 1, 6).flip(), quad([a, z1, 0], [b, z1, 0], [b, z1, d], [a, z1, d], "oak_dark", 3, 1), box(a - .05, b + .05, z0 - .04, z0, d, .07, "oak_dark", .008, "x")]

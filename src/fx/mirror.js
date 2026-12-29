@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { clamp, damp, rand, wrap, noise } from '../core/space.js';
 
-export const MIR = 6;                                                       // layer of everything that exists behind the glass only
+export const MIR = 6, SHADE = 7;                                            // layers: what exists behind the glass only; what only throws a shadow from the torch (nobody there, but there is his shadow)
 const FL = {}, F2 = {}, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), e = V(), p = V(), q = V(), t0 = V(), t1 = V(), fw = V(), X = V(), Z = V(), old = new THREE.Color(), FR = new THREE.Frustum(), M4 = new THREE.Matrix4(), SPH = new THREE.Sphere();
 
 const NOISE = `float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i ++) { s += a * n2(p); p = p * 2.07 + vec2(3.1, 7.7); a *= .5; } return s; }`;
 // uCr: x how far the cracks have run (metres), y how much the pieces have turned, z lost silver, w waves in the old glass
-const GLASS = `varying vec2 vU; varying vec3 vW; uniform sampler2D tM, tK, tR; uniform vec2 uSz; uniform vec4 uCr, uHit, uFog; uniform vec3 uTp, uTd, uTc, uAmb; uniform float uTime, uGain, uArr; ${NOISE}
-vec3 pic(vec2 u){ return texture2D(tM, vec2(1. - u.x, u.y)).rgb; }
+const GLASS = `varying vec2 vU; varying vec3 vW; uniform sampler2D tM, tK, tR; uniform vec2 uSz; uniform vec4 uCr, uHit, uFog; uniform vec3 uTp, uTd, uTc, uAmb; uniform float uTime, uGain, uArr; uniform vec4 uRc; ${NOISE}
+vec3 pic(vec2 u){ u = (u - uRc.xy) * uRc.zw; return texture2D(tM, vec2(1. - u.x, u.y)).rgb; }
 vec3 beam(vec3 P){ vec3 l = P - uTp; float d2 = dot(l, l), c = dot(l, uTd) / sqrt(d2 + 1e-5); return uTc * smoothstep(.70, .97, c) / (d2 + .2); }
 void main(){
   vec2 m = vU * uSz, u = vU; u += uCr.w * (vec2(n2(m * 2.3), n2(m * 2.1 + 7.)) - .5); float line = 0., shade = 1.;
@@ -46,7 +46,7 @@ export function createMirror(ctx, { c, n, w, h, px = 800, silver = 1, wave = 0.0
   const up = V(0, 1, 0), right = V().crossVectors(up, n).normalize(); n = n.clone().normalize(); const cam = new THREE.PerspectiveCamera(50, w / h, 0.05, far); cam.layers.enable(MIR); cam.matrixAutoUpdate = false;
   const kc = document.createElement('canvas'); kc.width = phone ? 512 : 1024; kc.height = Math.round(kc.width * h / w); const tK = new THREE.CanvasTexture(kc); tK.generateMipmaps = false; tK.minFilter = THREE.LinearFilter; tK.wrapS = tK.wrapT = THREE.ClampToEdgeWrapping; let tR = null;
   const holder = new THREE.Object3D(); holder.position.copy(c).addScaledVector(n, 0.4); scene.add(holder); const set = mats.lightSet(holder, { h: 0 });
-  const U = { tM: { value: rt.texture }, tK: { value: tK }, uSz: { value: new THREE.Vector2(w, h) }, uCr: { value: new THREE.Vector4(0, 0, silver, wave) }, uHit: { value: new THREE.Vector4() }, uFog: { value: new THREE.Vector4(0, 0, 0, 0.2) }, uTp: { value: V() }, uTd: { value: V(0, 0, -1) }, uTc: { value: V() }, uAmb: { value: V() }, uTime: { value: 0 }, uGain: { value: gain }, uArr: { value: 0 }, tR: { value: mats.black } };
+  const U = { tM: { value: rt.texture }, tK: { value: tK }, uSz: { value: new THREE.Vector2(w, h) }, uCr: { value: new THREE.Vector4(0, 0, silver, wave) }, uHit: { value: new THREE.Vector4() }, uFog: { value: new THREE.Vector4(0, 0, 0, 0.2) }, uTp: { value: V() }, uTd: { value: V(0, 0, -1) }, uTc: { value: V() }, uAmb: { value: V() }, uTime: { value: 0 }, uGain: { value: gain }, uArr: { value: 0 }, tR: { value: mats.black }, uRc: { value: new THREE.Vector4(0, 0, 1, 1) } /* the part of the glass that is in the picture: corner, 1 / size */ };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: GLASS, toneMapped: false, fog: false }), geo = new THREE.PlaneGeometry(w, h), mesh = new THREE.Mesh(geo, mat); mesh.name = 'mirror_glass'; mesh.position.copy(c); mesh.quaternion.setFromRotationMatrix(M4.makeBasis(right, up, n)); mesh.updateMatrixWorld(); scene.add(mesh);
   SPH.set(c, Math.hypot(w, h) / 2); const ball = SPH.clone(); let bits = null, tick = 0, cells = null;
   /** place on the glass, metres from the middle: x to the right of him who looks, y up */
@@ -86,8 +86,8 @@ export function createMirror(ctx, { c, n, w, h, px = 800, silver = 1, wave = 0.0
         void main(){ float t = max(uT - aK.x, 0.), y0 = aC.y + uFl - .006, th = (aV.y + sqrt(max(aV.y * aV.y + 19.62 * y0, 0.))) / 9.81, s = min(t, th), land = smoothstep(0., .16, t - th), sl = 1. - exp(-max(t - th, 0.) * 5.); float hop = max(0., sin(min((t - th) * 9., 3.1416))) * .05 * step(0., t - th);
           vec3 q = rot(position, aA.xyz, aA.w * s), nn = rot(normal, aA.xyz, aA.w * s); float yw = aK.y * 6.283 + sl; vec3 lie = vec3(position.x * cos(yw) - position.y * sin(yw), .004 + position.z * .8, position.x * sin(yw) + position.y * cos(yw)), nl = vec3(normal.x * cos(yw) - normal.y * sin(yw), normal.z, normal.x * sin(yw) + normal.y * cos(yw)); q = mix(q, lie, land); nn = normalize(mix(nn, nl, land));
           vec3 g = vec3(aC, 0.) + aV * s + vec3(0., -4.905 * s * s, 0.); if (t > th) { g.xz += aV.xz * .22 * sl; g.y = -uFl + .004 + hop; } g += q; vec4 w = modelMatrix * vec4(g - vec3(uSz * .5, 0.), 1.); vU = (aC + position.xy) / uSz; vF = clamp(t * 4., 0., 1.); vL = normal; vN = normalize((modelMatrix * vec4(nn, 0.)).xyz); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: `varying vec2 vU; varying vec3 vN, vW, vL; varying float vF; uniform sampler2D tS; uniform vec3 uTp, uTd, uTc, uAmb; uniform float uDim, uGain; uniform vec2 uSz; void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN), R = reflect(-V, N); vec3 l = vW - uTp; float d2 = dot(l, l), b = smoothstep(.70, .97, dot(l, uTd) / sqrt(d2 + 1e-5)) / (d2 + .25), sp = pow(max(dot(reflect(l / sqrt(d2 + 1e-5), N), V), 0.), 90.);
-          vec2 e2 = vec2(R.z - R.x, R.y) * .35 + .5; vec3 a = texture2D(tS, vec2(1. - vU.x, vU.y)).rgb, m = texture2D(tS, clamp(e2, .03, .97)).rgb, c = mix(a, m, vF) * uGain * uDim; if (vL.z < -.5) c = vec3(.004) + uAmb * .05; if (abs(vL.z) < .5) c = c * .5 + uAmb * vec3(.10, .16, .13) + uTc * b * vec3(.05, .09, .07); c += uTc * (b * .010 + sp * b * 2.2) + uAmb * (.05 + .62 * pow(max(dot(R, vec3(.20, .60, -.775)), 0.), 2.5) * step(-.5, vL.z)); gl_FragColor = vec4(min(c, vec3(3.)), 1.); }` });
+        fragmentShader: `varying vec2 vU; varying vec3 vN, vW, vL; varying float vF; uniform sampler2D tS; uniform vec3 uTp, uTd, uTc, uAmb; uniform float uDim, uGain; uniform vec2 uSz; uniform vec4 uRc; vec2 mp(vec2 u){ u = (u - uRc.xy) * uRc.zw; return vec2(1. - u.x, u.y); } void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN), R = reflect(-V, N); vec3 l = vW - uTp; float d2 = dot(l, l), b = smoothstep(.70, .97, dot(l, uTd) / sqrt(d2 + 1e-5)) / (d2 + .25), sp = pow(max(dot(reflect(l / sqrt(d2 + 1e-5), N), V), 0.), 90.);
+          vec2 e2 = vec2(R.z - R.x, R.y) * .35 + .5; vec3 a = texture2D(tS, mp(vU)).rgb, m = texture2D(tS, clamp(e2, .03, .97)).rgb, c = mix(a, m, vF) * uGain * uDim; if (vL.z < -.5) c = vec3(.004) + uAmb * .05; if (abs(vL.z) < .5) c = c * .5 + uAmb * vec3(.10, .16, .13) + uTc * b * vec3(.05, .09, .07); c += uTc * (b * .010 + sp * b * 2.2) + uAmb * (.05 + .62 * pow(max(dot(R, vec3(.20, .60, -.775)), 0.), 2.5) * step(-.5, vL.z)); gl_FragColor = vec4(min(c, vec3(3.)), 1.); }` });
       const o = new THREE.Mesh(G, m); o.position.copy(c); o.quaternion.copy(mesh.quaternion); o.name = 'mirror_bits'; scene.add(o); bits = { o, u, t: 0 }; M.bits = bits; M.on = false; mesh.visible = false; return bits;
     },
     whole() { if (bits) { scene.remove(bits.o); bits.o.geometry.dispose(); bits.o.material.dispose(); bits = M.bits = null; } M.on = true; mesh.visible = true; U.uCr.value.x = U.uArr.value = 0; U.uGain.value = gain; },
@@ -95,7 +95,10 @@ export function createMirror(ctx, { c, n, w, h, px = 800, silver = 1, wave = 0.0
       before(r) {
         if (!M.on || !mesh.visible) return; const C = ctx.camera; C.updateMatrixWorld(); e.setFromMatrixPosition(C.matrixWorld); const d = p.subVectors(e, c).dot(n); M.live = 0; if (d < 0.05) return; FR.setFromProjectionMatrix(M4.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse)); if (!FR.intersectsSphere(ball)) return; if (M.every > 1 && (tick = (tick + 1) % M.every)) return; M.live = 1;
         // the eye behind the glass looks out through it as through a window: the glass is the near plane
-        q.copy(e).addScaledVector(n, -2 * d); X.copy(right).negate(); Z.copy(n).negate(); cam.matrix.makeBasis(X, up, Z).setPosition(q); cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true); p.subVectors(c, q); const x = -p.dot(right), y = p.dot(up); cam.projectionMatrix.makePerspective(x - w / 2, x + w / 2, y + h / 2, y - h / 2, d, d + far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+        q.copy(e).addScaledVector(n, -2 * d); X.copy(right).negate(); Z.copy(n).negate(); cam.matrix.makeBasis(X, up, Z).setPosition(q); cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true); p.subVectors(c, q); const x = -p.dot(right), y = p.dot(up); // only what the eye can see of the glass gets the whole picture: sharper when he is near or looks closely
+        let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (let i = 0; i < 4; i++) { fw.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(C).sub(e); const k = -fw.dot(n) / fw.length(); if (k < 0.06) { const gx = Math.sign(fw.dot(right)) * 99, gy = Math.sign(fw.dot(up)) * 99; a0 = Math.min(a0, gx); a1 = Math.max(a1, gx); b0 = Math.min(b0, gy); b1 = Math.max(b1, gy); continue; } fw.multiplyScalar(-d / fw.dot(n)).add(e).sub(c); const gx = fw.dot(right), gy = fw.dot(up); a0 = Math.min(a0, gx); a1 = Math.max(a1, gx); b0 = Math.min(b0, gy); b1 = Math.max(b1, gy); }
+        const mg = 0.04; a0 = Math.max(a0 - mg, -w / 2); a1 = Math.min(a1 + mg, w / 2); b0 = Math.max(b0 - mg, -h / 2); b1 = Math.min(b1 + mg, h / 2); if (a1 - a0 < 0.05 || b1 - b0 < 0.05) { a0 = -w / 2; a1 = w / 2; b0 = -h / 2; b1 = h / 2; } U.uRc.value.set(a0 / w + 0.5, b0 / h + 0.5, w / (a1 - a0), h / (b1 - b0));
+        cam.projectionMatrix.makePerspective(x - a1, x - a0, y + b1, y + b0, d, d + far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
         // his own hands, things of the eye. And the torch: its light comes back out of the glass
         const hd = ctx.hands?.object, hv = hd?.visible, T = ctx.player.light, ti = T.intensity; if (hd) hd.visible = false; mesh.visible = false; const hid = []; for (const o of M.hide) if (o.visible) { o.visible = false; hid.push(o); }
         t0.copy(T.position); t1.copy(T.target.position); let turned = false; const B = [];
@@ -103,7 +106,7 @@ export function createMirror(ctx, { c, n, w, h, px = 800, silver = 1, wave = 0.0
           fw.subVectors(t1, t0).normalize(); const dn = -fw.dot(n), a = p.subVectors(t0, c).dot(n); let k = 0; if (dn > 0.15 && a > 0.05) { p.addScaledVector(fw, a / dn); const ox = Math.max(0, Math.abs(p.dot(right)) - w / 2), oy = Math.max(0, Math.abs(p.dot(up)) - h / 2); k = clamp(1.15 - Math.hypot(ox, oy) / (0.25 + a * 0.55)); } M.bounce = k;
           if (k > 0.5) { turned = true; T.position.addScaledVector(n, -2 * a); T.target.position.addScaledVector(n, -2 * p.subVectors(t1, c).dot(n)); T.target.updateMatrixWorld(); T.updateMatrixWorld(); T.intensity = ti * 0.80 * (k - 0.5) * 2 * M.dim; if (T.castShadow) { T.shadow.needsUpdate = true; if (M.casters) scene.traverseVisible((o) => { if (o.isMesh && o.castShadow && !M.casters(o)) { o.castShadow = false; B.push(o); } }); } } else T.intensity = ti * (1 - 2 * k);
         }
-        M.before?.(); const was = r.getRenderTarget(), bg = scene.background; scene.background = null; r.getClearColor(old); const al = r.getClearAlpha(); r.setClearColor(0x000000, 1); r.setRenderTarget(rt); r.clear(); r.render(scene, cam); r.setClearColor(old, al); scene.background = bg; r.setRenderTarget(was); M.after?.();
+        const sl = T.shadow?.camera?.layers, sm = sl?.mask; if (sl) sl.mask = cam.layers.mask; M.before?.(); const was = r.getRenderTarget(), bg = scene.background; scene.background = null; r.getClearColor(old); const al = r.getClearAlpha(); r.setClearColor(0x000000, 1); r.setRenderTarget(rt); r.clear(); r.render(scene, cam); r.setClearColor(old, al); scene.background = bg; r.setRenderTarget(was); M.after?.(); if (sl) sl.mask = sm;
         if (turned) { T.position.copy(t0); T.target.position.copy(t1); T.target.updateMatrixWorld(); T.updateMatrixWorld(); if (T.castShadow) T.shadow.needsUpdate = true; for (const o of B) o.castShadow = true; } T.intensity = ti; if (hd) hd.visible = hv; mesh.visible = true; for (const o of hid) o.visible = true;
       }, after() {},
     },
@@ -120,7 +123,7 @@ export function createReflection(ctx, M, g, { lag = 0.5 } = {}) {
   const pl = ctx.player, N = 160, B = Array.from({ length: N }, () => ({ t: -1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, low: 0, sp: 0 })), cur = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, low: 0, sp: 0 }, L = V(), D = { pos: V(), yaw: 0, speed: 0 }; let i = 0, t = 0; g.solid = false; g.look = true; g.blink = true;
   const lamp = glare(ctx); ctx.scene.add(lamp);
   const R = {
-    g, lag, free: false, lookAt: null, lamp, lit: 0.2, cur, drive: D,
+    g, lag, free: false, lookAt: null, lamp, lit: 0.2, /** of the lamp on his bag */ glare: 1, cur, drive: D,
     update(dt) {
       t += dt; const s = B[i = (i + 1) % N]; s.t = t; s.x = pl.pos.x; s.y = pl.pos.y; s.z = pl.pos.z; s.yaw = pl.yaw; s.pitch = pl.pitch; s.low = clamp((1.65 - pl.height) / 0.65); s.sp = pl.moving;
       const T = t - R.lag; let a = i, b = i; for (let k = 0; k < N - 1; k++) { const o = B[(i - k + N) % N]; if (o.t < 0) break; a = (i - k + N) % N; if (o.t <= T) break; b = a; } const A = B[a], C = B[b], k = C.t > A.t ? clamp((T - A.t) / (C.t - A.t)) : 1;
@@ -129,7 +132,7 @@ export function createReflection(ctx, M, g, { lag = 0.5 } = {}) {
       // the lamp of the glass on him: less when he is near, or he would turn white
       { const o = M.flat(D.pos, FL), a = M.flat(pl.light.position, F2), d = Math.hypot(o.x - a.x, o.d + a.d); M.dim = damp(M.dim, Math.max(0.10, Math.pow(Math.max(0, d - 0.35) / 3.6, 1.15)) * R.lit, 9, dt); }
       // the phone on the strap of his bag
-      const on = pl.light.visible && g.on; lamp.visible = on; if (on) { const y = g.yaw, h = g.rig.point('chest', -0.13, 0.03, -0.16, L); lamp.position.copy(h); fw.set(Math.sin(y), 0, -Math.cos(y)); e.setFromMatrixPosition(M.cam.matrixWorld); q.subVectors(e, h).normalize(); const f = Math.max(0, fw.dot(q)); lamp.material.uniforms.uK.value = pl.light.intensity * 0.05 * f * f * f; }
+      const on = pl.light.visible && g.on; lamp.visible = on; if (on) { const y = g.yaw, h = g.rig.point('chest', -0.13, 0.03, -0.16, L); lamp.position.copy(h); fw.set(Math.sin(y), 0, -Math.cos(y)); e.setFromMatrixPosition(M.cam.matrixWorld); q.subVectors(e, h).normalize(); const f = Math.max(0, fw.dot(q)); lamp.material.uniforms.uK.value = pl.light.intensity * 0.05 * f * f * f * R.glare; }
     },
     dispose() { ctx.scene.remove(lamp); lamp.geometry.dispose(); lamp.material.dispose(); g.drive = null; },
   };

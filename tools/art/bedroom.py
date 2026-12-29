@@ -124,12 +124,13 @@ def bedroom(state):
     door = (1.15, 2.15, 0, 2.2); win = (1.47, 2.93, .55, 2.85); pan = (3.2, 3.95, 0, 2.0); k = .155; top = Z - .30
     H.field(R, N, 0, D, wh, top, [], paper); H.field(R, E, 1, L, wh, top, [door], paper, off=.4); H.field(R, S, 2, D, wh, top, [win], paper, off=.9); H.field(R, W, 3, L, wh, top, [pan], paper, off=.2)
     H.field(R, W, 3, L, wh, 2.0, [(0, pan[0] + .002, 0, 9), (pan[1] - .002, L, 0, 9)], paper, "panel_w", off=.2)
+    R.vert(W(quad([pan[0] - .03, 0, -.012], [pan[1] + .03, 0, -.012], [pan[1] + .03, 2.03, -.012], [pan[0] - .03, 2.03, -.012], "oak_dark", 1, 3)), "panel_w")                                        # rebate of the hidden door
     w = lambda Wl, c, a, e, node="static", h=wh: H.wainscot(R, Wl, c, a, e, node, h=h, seed=c * 5, ends=(False, False))
     w(N, 0, 0, D); w(E, 1, 0, door[0] - k); w(E, 1, door[1] + k, L); w(S, 2, 0, win[0] - k); w(S, 2, win[1] + k, D); w(W, 3, 0, pan[0]); w(W, 3, pan[0] + .002, pan[1] - .002, "panel_w"); w(W, 3, pan[1], L)
     g = quad([win[0] - k, .235, .03], [win[1] + k, .235, .03], [win[1] + k, .42, .03], [win[0] - k, .42, .03], "oak_dark"); g.UV = g.V[:, [1, 0]] / 1.2; R.lmap(S(merge([g, sweep(SKIRT + [.026, 0], [[win[0] - k, 0, 0], [win[1] + k, 0, 0]], "oak_dark", up=(0, 1, 0))]).chart(2, lambda V: V[:, :2])))
     # plaster cornice, picture rail, ceiling with a rose
     for Wl, ln in ((N, D), (E, L), (S, D), (W, L)):
-        n = max(3, int(ln / .4)); R.vert(Wl(sweep(CORNICE * .62, [[q, Z, 0] for q in np.linspace(0, ln, n + 1)], "plaster", up=(0, 1, 0)))); R.vert(Wl(sweep(RAIL * .8, [[q, top - .02, 0] for q in np.linspace(0, ln, n + 1)], "oak_dark", up=(0, 1, 0))))
+        n = max(3, int(ln / .4)); R.vert(Wl(quad([0, top - .03, -.003], [ln, top - .03, -.003], [ln, Z, -.003], [0, Z, -.003], "plaster", 4, 1))); R.vert(Wl(sweep(CORNICE * .62, [[q, Z, 0] for q in np.linspace(0, ln, n + 1)], "plaster", up=(0, 1, 0)))); R.vert(Wl(sweep(RAIL * .8, [[q, top - .02, 0] for q in np.linspace(0, ln, n + 1)], "oak_dark", up=(0, 1, 0))))
     c = quad([X1, 0, Z], [X0, 0, Z], [X0, L, Z], [X1, L, Z], "plaster", 4, 4, off=(.35, .62)); R.lmap(c.chart(5, lambda V: V[:, :2]))
     cx, cy = -5.25, 2.2; ro = [lathe([[.36, 0], [.34, .014], [.30, .020], [.27, .012], [.22, .016], [.19, .030], [.15, .034], [.11, .022], [.07, .050], [.03, .066], [0, .068]], 48, "plaster").rot("x", 180).mv(cx, cy, Z)]
     for i in range(12): ro.append(relief(.115, .115, P.H("cart_h"), .018, 10, 10, "plaster", mask=P.H("cart_m")).rot("x", 180).mv(cx + .245 * np.cos(i * np.pi / 6), cy + .245 * np.sin(i * np.pi / 6), Z - .013))

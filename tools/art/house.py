@@ -41,7 +41,7 @@ def wainscot(R, W, cid, a, b, node="static", h=WAIN, mat="oak_dark", seed=0, end
     gs.append(sweep(SKIRT + [d - .004, 0], [[a, 0, 0], [b, 0, 0]], mat, up=(0, 1, 0))); gs.append(sweep(DADO + [d - .004, h], [[a, 0, 0], [b, 0, 0]], mat, up=(0, 1, 0)))
     for x, s, e in ((a, -1, ends[0]), (b, 1, ends[1])):
         if e: q = quad([x, 0, 0], [x, 0, d], [x, h, d], [x, h, 0], mat); gs.append(q if s < 0 else q.flip())
-    R.lmap(W(merge(gs).chart(cid, lambda V: V[:, :2])), node)
+    R.lmap(W(merge(gs).chart(cid, lambda V: V[:, :2])), node); R.vert(W(quad([a - .06, 0, -.004], [b + .06, 0, -.004], [b + .06, h + .03, -.004], [a - .06, h + .03, -.004], mat)), node)   # behind it: no daylight through the joints
 
 
 def coffers(R, x0, x1, y0, y1, z, nx, ny, mat="oak_dark"):
@@ -52,7 +52,7 @@ def coffers(R, x0, x1, y0, y1, z, nx, ny, mat="oak_dark"):
         for j in range(ny):
             a, b, c, d = x0 + i * dx + bw / 2, x0 + (i + 1) * dx - bw / 2, y0 + j * dy + bw / 2, y0 + (j + 1) * dy - bw / 2; zb = z - bd
             p = np.array([[a, c, zb], [b, c, zb], [b, d, zb], [a, d, zb]]); p2 = np.concatenate([np.linspace(p[k], p[(k + 1) % 4], 5)[:-1] for k in range(4)])
-            pr = prof * [-1, 1]; g = sweep(pr, p2, mat, up=(0, 0, 1), closed=True); R.vert(g)
+            pr = prof * [-1, 1]; g = sweep(pr, p2, mat, up=(0, 0, 1), closed=True).flip(); R.vert(g)
             e = .095; q = quad([b - e, c + e, z], [a + e, c + e, z], [a + e, d - e, z], [b - e, d - e, z], mat, 3, 3, off=(i * .37, j * .71)); R.vert(q)
             r = relief(.26, .26, P.H("cart_h")[::1, ::1], .0, 2, 2, "trim_oak"); 
             for k in range(4): R.vert(relief(.17, .17, P.H("cart_h"), .030, 10, 10, "cart_oak", mask=P.H("cart_m")).rot("z", 90 * k).mv(*(np.array([[.085, -.085, 0], [.085, .085, 0], [-.085, .085, 0], [-.085, -.085, 0]])[(k + 2) % 4])).rot("x", 180).mv((a + b) / 2, (c + d) / 2, z - .002))
@@ -62,7 +62,7 @@ def coffers(R, x0, x1, y0, y1, z, nx, ny, mat="oak_dark"):
         for j in range(ny): ya, yb = y0 + j * dy, y0 + (j + 1) * dy; g = quad([xc + w / 2, ya, zb], [xc - w / 2, ya, zb], [xc - w / 2, yb, zb], [xc + w / 2, yb, zb], mat, 1, 4, off=(i * .3, 0)); R.vert(g)
     for j in range(ny + 1):
         y = y0 + j * dy; w = bw if 0 < j < ny else bw / 2; yc = y + (0 if 0 < j < ny else (bw / 4 if j == 0 else -bw / 4))
-        for i in range(nx): xa, xb = x0 + i * dx + bw / 2, x0 + (i + 1) * dx - bw / 2; g = quad([xa, yc + w / 2, zb], [xa, yc - w / 2, zb], [xb, yc - w / 2, zb], [xb, yc + w / 2, zb], mat, 1, 3, off=(0, j * .3)); R.vert(g)
+        for i in range(nx): xa, xb = x0 + i * dx + bw / 2, x0 + (i + 1) * dx - bw / 2; g = quad([xa, yc - w / 2, zb], [xa, yc + w / 2, zb], [xb, yc + w / 2, zb], [xb, yc - w / 2, zb], mat, 1, 3, off=(0, j * .3)); R.vert(g)
 
 
 def arch_pts(x0, x1, spring, rise, n=16):
@@ -86,9 +86,9 @@ def hall(state, L):
         for i, (a, b) in enumerate(spans): wainscot(R, Wl, cid, a, b, node, seed=cid * 7 + i)
     k = .155
     run(W, 0, [(0, 2.25 - k), (3.25 + k, 4.05), (4.85, 5.72 - k), (6.92 + k, 7.46 - k), (8.76 + k, 9.60 if B else 9.6), (11.24, 12.1 - k), (13.1 + k, L)]); wainscot(R, W, 0, 4.05, 4.85, "panel_n" if B else "static")
-    run(E, 1, [(0, e(11.0) - k), (e(9.8) + k, e(3.7) - k), (e(2.3) + k, L)]); run(S, 2, [(0, .95 - .2), (2.85 + .2, 3.8)]); run(N, 3, [(0, 1.1 - k), (2.7 + k, 3.8)])
+    run(E, 1, [(0, e(11.0) - k), (e(9.8) + k, e(3.7) - k), (e(2.3) + k, L)]); run(S, 2, [(0, .95 - k), (2.85 + k, 3.8)]); run(N, 3, [(0, 1.1 - k), (2.7 + k, 3.8)])
     # below the big frame: low dado
-    g = quad([9.6, 0, .02], [11.24, 0, .02], [11.24, .34, .02], [9.6, .34, .02], "oak_dark"); g.UV = g.V[:, [1, 0]] / 1.2; R.lmap(W(merge([g, sweep(SKIRT + [.016, 0], [[9.6, 0, 0], [11.24, 0, 0]], "oak_dark", up=(0, 1, 0))]).chart(0, lambda V: V[:, :2])))
+    g = quad([9.6, 0, .02], [11.24, 0, .02], [11.24, .34, .02], [9.6, .34, .02], "oak_dark"); g.UV = g.V[:, [1, 0]] / 1.2; R.lmap(W(merge([g, sweep(SKIRT + [.016, 0], [[9.6, 0, 0], [11.24, 0, 0]], "oak_dark", up=(0, 1, 0))]).chart(0, lambda V: V[:, :2]))); R.vert(W(quad([9.54, 0, -.004], [11.30, 0, -.004], [11.30, .345, -.004], [9.54, .345, -.004], "oak_dark"))); R.vert(W(quad([9.6, .34, .021], [11.24, .34, .021], [11.24, .34, -.03], [9.6, .34, -.03], "oak_dark")))   # its ledge and what is behind it
     if not B:
         g = quad([9.6, .34, .0], [11.24, .34, 0], [11.24, WAIN, 0], [9.6, WAIN, 0], paper); g.UV = g.V[:, :2] / 1.95; R.lmap(W(g.chart(0, lambda V: V[:, :2])))
     else:
@@ -115,23 +115,23 @@ def hall(state, L):
     for Wl, x in pil: R.vert(Wl(P.pilaster(0, HH - .40).mv(x, 0, .028)))
     # doors that stay shut here
     def shut(Wl, x0, x1, h, two=False, st=0):
-        R.vert(Wl(P.casing(x0, x1, h))); R.vert(Wl(P.reveal(x0, x1, h, .16))); w = (x1 - x0)
+        R.vert(Wl(P.casing(x0, x1, h))); R.vert(Wl(P.reveal(x0, x1, h, .16, back=True, sill=True))); w = (x1 - x0)
         if two:
             for s in (0, 1): lf = P.door_leaf(w / 2 - .002, h - .008, P.two_panel(w / 2, h), handle="right" if s == 0 else "left", off=(s * .4 + st, .2)); R.vert(Wl(lf.mv(x0 + s * (w / 2 + .002), .006, -.10)))
         else: R.vert(Wl(P.door_leaf(w - .004, h - .008, P.two_panel(w, h), handle="right", off=(st, .3)).mv(x0 + .002, .006, -.10)))
     shut(W, *door["lib"][:2], 2.3, False, .5); shut(W, *door["cloak"][:2], 2.2, False, 1.1); shut(E, e(11.0), e(9.8), 2.2, False, 1.7)
     # double door of the big living room: both leaves swing in there, hinges on the far sides
-    a, b = e(3.7), e(2.3); R.vert(E(P.casing(a, b, 2.4))); R.vert(E(P.reveal(a, b, 2.4, .30))); q = quad([1.9, 2.3, .001], [2.2, 2.3, .001], [2.2, 3.7, .001], [1.9, 3.7, .001], "oak_dark", 2, 5); q.UV = q.V[:, [1, 0]] / 1.2; R.vert(q)
+    a, b = e(3.7), e(2.3); R.vert(E(P.casing(a, b, 2.4))); R.vert(E(P.reveal(a, b, 2.4, .30))); q = quad([1.885, 2.3, .002], [2.2, 2.3, .002], [2.2, 3.7, .002], [1.885, 3.7, .002], "oak_dark", 2, 5); q.UV = q.V[:, [1, 0]] / 1.2; R.vert(q)
     for s in (0, 1): o = [a + .002 if s == 0 else b - .002, .006, -.275]; lf = P.door_leaf(.697, 2.39, P.two_panel(.70, 2.4), handle="right", off=(s * .4 + .7, .2)); lf = lf if s == 0 else lf.sc(-1, 1, 1); R.vert(E(lf.mv(*o)), f"door_lounge_{'lr'[s]}", E(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0])
     # bedroom doorway: leaf is dynamic, swings into the hall, hinge on the south side
-    R.vert(W(P.casing(2.25, 3.25, 2.2))); R.vert(W(P.reveal(2.25, 3.25, 2.2, .27)))
+    R.vert(W(P.casing(2.25, 3.25, 2.2))); R.vert(W(P.reveal(2.25, 3.25, 2.2, .27))); R.vert(W(quad([2.25, .002, .015], [3.25, .002, .015], [3.25, .002, -.055], [2.25, .002, -.055], "oak_dark")))
     R.vert(W(P.door_leaf(.994, 2.19, P.two_panel(1.0, 2.2), handle="right", off=(.9, .1)).mv(2.253, .006, -.030)), "door_bed", W(Geo([[2.253, .006, -.030]], [[0, 0, 0]], [[0, 0]])).V[0])
     # main door: double, arched head, iron strap hinges
     R.vert(S(P.casing(.95, 2.85, 3.2)))
-    R.vert(S(P.reveal(.95, 2.85, 3.2, .22)))
+    R.vert(S(P.reveal(.95, 2.85, 3.2, .22, sill=True)))
     for s in (0, 1): lf = main_leaf(.947, 3.19, s); o = [.952 if s == 0 else 2.848, .006, -.08]; R.vert(S(lf.mv(*o)), f"door_main_{'lr'[s]}", S(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0])
     # back door: glazed panel, fan light over it
-    R.vert(N(P.casing(1.1, 2.7, 3.45))); R.vert(N(P.reveal(1.1, 2.7, 3.45, .22))); lf, gl = back_leaf(1.594, 2.59); o = [1.103, .006, -.08]; R.vert(N(lf.mv(*o)), "door_back", N(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0]); R.vert(N(gl.mv(*o)), "door_back_glass", N(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0])
+    R.vert(N(P.casing(1.1, 2.7, 3.45))); R.vert(N(P.reveal(1.1, 2.7, 3.45, .22, sill=True))); lf, gl = back_leaf(1.594, 2.59); o = [1.103, .006, -.08]; R.vert(N(lf.mv(*o)), "door_back", N(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0]); R.vert(N(gl.mv(*o)), "door_back_glass", N(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0])
     fan, fg = fanlight(1.1, 2.7, 2.60, 3.45); R.vert(N(fan.mv(0, 0, -.08))); R.vert(N(fg.mv(0, 0, -.08)), "fan_glass")
     # stairs arch: iron gate, first steps going up into the dark
     a, b = door["stairs"][:2]; ap = arch_pts(a, b, 2.30, .65); pth = np.r_[[[b, 0]], ap, [[a, 0]]]; R.vert(W(sweep(CASING, np.c_[pth, np.zeros(len(pth))], "oak_dark", up=(0, 0, 1)).flip()))
@@ -236,7 +236,7 @@ def stairs(R, W, a, b):
         t = rbox(wd + .8, .035, .31, .008, "marble", "x").mv((a + b) / 2, z + .175 - .0175, d0 - .14); r = rbox(wd + .8, .150, .02, .002, "marble", "x").mv((a + b) / 2, z + .07, d0 - .02); R.vert(W(t)); R.vert(W(r))
     x0, x1 = a - .4, b + .4; D = depth - 4.6
     for x, s in ((x0, 1), (x1, -1)): q = quad([x, 0, D], [x, 0, depth], [x, 5, depth], [x, 5, D], "oak_dark", 6, 5); R.vert(W(q if s > 0 else q.flip()))
-    R.vert(W(quad([x0, 0, D], [x1, 0, D], [x1, 5, D], [x0, 5, D], "plaster", 3, 5))); R.vert(W(quad([x0, 0, depth], [x1, 0, depth], [x1, 0, D], [x0, 0, D], "marble", 2, 5)))
+    R.vert(W(quad([a, .002, .015], [b, .002, .015], [b, .002, depth - .02], [a, .002, depth - .02], "marble", 4, 1))); R.vert(W(quad([x0, 0, D], [x1, 0, D], [x1, 5, D], [x0, 5, D], "plaster", 3, 5))); R.vert(W(quad([x0, 0, depth], [x1, 0, depth], [x1, 0, D], [x0, 0, D], "marble", 2, 5)))
     R.vert(W(quad([x0, 5, D], [x1, 5, D], [x1, 5, depth], [x0, 5, depth], "plaster", 2, 4)))
     for x in (x0 + .12, x1 - .12):
         for i in range(12): R.vert(W(lathe([[.030, 0], [.030, .03], [.012, .05], [.022, .12], [.030, .22], [.016, .38], [.011, .5], [.016, .62], [.026, .66], [.026, .72]], 9, "oak_dark").rot("x", -90).mv(x, .175 + i * .175, depth - .5 - i * .28 - .14)))
@@ -263,7 +263,7 @@ def portraits(R, W, E, e, B, L):
 def main(make):
     """shared command line: python <file>.py ROOM OUTDIR [--quick|--mid]"""
     name, out = sys.argv[1:3]; t = time.time(); R = make(name)
-    print(name, "built", round(time.time() - t, 1), "tris", sum(g.tris for d in (R.L, R.V) for l in d.values() for g in l), flush=True)
+    print(name, "built", round(time.time() - t, 1), "tris", sum(g.tris for d in (R.L, R.V) for l in d.values() for g in l), flush=True); from turn import turn; turn(R)
     bake(R, quick="--quick" in sys.argv, mid="--mid" in sys.argv); export(R, out)
 
 

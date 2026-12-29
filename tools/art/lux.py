@@ -82,7 +82,7 @@ def crystal_chandelier(R=.95, tiers=3, drop=2.3, chain=1.2, broken=0.0, seed=1, 
     gs, cr, pts = [], [], []; rn = rnd(seed); z0 = -chain; K = min(1, R / .95 + .02)
     for i in range(int(chain / .05)): z = -.03 - i * .05; t = np.linspace(0, 2 * np.pi, 11); l = np.stack([.013 * np.cos(t), 0 * t, .032 * np.sin(t)], -1); gs.append(tube((l if i % 2 else l[:, [1, 0, 2]]) + [0, 0, z], .0036, 5, "brass_p", caps=False))
     gs.append(lathe([[0, 0], [.11, 0], [.115, -.012], [.07, -.035], [.02, -.05], [0, -.05]], 28, "brass_p")); rr = [R * k for k in (1.0, .68, .38)][:tiers]; zz = [z0 - drop * k for k in (.58, .36, .17)][:tiers]
-    ring = lambda r, z, h=.045: lathe([[r - .008, z], [r, z - .004], [r + .006, z + h * .3], [r + .004, z + h * .7], [r, z + h], [r - .008, z + h]], 72, "brass_p")
+    ring = lambda r, z, h=.045: lathe([[r - .008, z], [r, z - .004], [r + .006, z + h * .3], [r + .004, z + h * .7], [r, z + h], [r - .008, z + h], [r - .008, z]], 72, "brass_p")
     gs += [ring(r, z) for r, z in zip(rr, zz)] + [ring(R * .22, z0 - .02, .06), tube([[0, 0, z0 + .05], [0, 0, z0 - drop * .62]], .010, 8, "brass_p")]
     def gem(p, s, k=1.6, seg=6): g = lathe([[0, -k * s], [s, -.05 * s], [s * .6, .55 * s], [0, .8 * s]], seg, "crystal").rot("z", rn.uniform(0, 60)); g.crease = 5; return g.mv(*p)
     def strand(a, b, n, sag, s=.011):

@@ -2,6 +2,7 @@
 // of its size close to the eye: the picture is the same, but the hands never go through a wall.
 import * as THREE from 'three';
 import { Rig } from '../core/rig.js';
+import { PLY } from './guest.js';
 import { clamp, damp, smooth, noise } from '../core/space.js';
 
 const S = 0.42, V = (x, y, z) => new THREE.Vector3(x, y, z), n1 = (a) => V(...a).normalize();
@@ -40,6 +41,8 @@ const NO = { idle: P(), hurt: P(), block: FI.block, shove: FI.shove, mouth: P({ 
   push: P({ R: { p: [0.10, -0.08, -0.60], f: [-0.05, 0.95, -0.3], n: [0, 0.15, -1], g: 0.03 } }) };
 const RAISE = { p: [-0.150, -0.035, -0.50], f: [0.06, 0.98, -0.16], n: [0.02, 0.14, -1], g: 0.05 }; // the left palm, up, against glass
 AX.raise = P({ axe: { p: [0.26, -0.40, -0.34], d: [0.02, 0.42, -0.88], e: [-0.2, -0.9, -0.3] }, wl: 0, ro: 0.05, lo: -0.13, L: RAISE }); FI.raise = P({ R: { p: [0.22, -0.42, -0.26], f: [-0.3, 0.6, -0.6], n: [-0.7, -0.2, 0.6], g: 0.6 }, L: RAISE }); NO.raise = P({ L: RAISE });
+const WRIST = { p: [-0.045, 0.012, -0.36], f: [0.34, 0.92, -0.18], n: [0.18, 0.04, 1], g: 0.26 }; // the left wrist, turned to the light: what is tied round it?
+AX.wrist = P({ axe: { p: [0.26, -0.42, -0.34], d: [0.06, 0.42, -0.88], e: [-0.2, -0.9, -0.3] }, wl: 0, ro: 0.05, lo: -0.13, L: WRIST }); FI.wrist = P({ R: { p: [0.22, -0.42, -0.26], f: [-0.3, 0.6, -0.6], n: [-0.7, -0.2, 0.6], g: 0.6 }, L: WRIST }); NO.wrist = P({ L: WRIST });
 FI.down = P({ R: { p: [0.23, -0.50, -0.20], f: [-0.1, -0.2, -1], n: [-0.9, -0.3, 0], g: 0.35 }, L: { p: [-0.22, -0.50, -0.20], f: [0.1, -0.2, -1], n: [0.9, -0.3, 0], g: 0.35 } }); // he lets them hang
 const SET = { none: NO, fist: FI, axe: AX, hook: FI };
 /** for him who does what these hands do (src/fx/glassman.js) */
@@ -59,6 +62,9 @@ export async function createHands(ctx) {
   await Promise.all(jobs); { const sk = skins.find((o) => o.material.userData.u?.uPalm || o.material.name === 'muskin_hand')?.skeleton, i = sk?.bones.findIndex((b) => b.name === 'indexR2') ?? -1; if (i >= 0) ink.uMkB.value = i; } rig.home({ spine1: { fwd: 0 } }); const eye = rig.world('eyeL', V(0, 0, 0)).add(rig.world('eyeR', V(0, 0, 0))).multiplyScalar(0.5); eye.y += 0.01; for (const o of skins) o.position.copy(eye).negate(); // skeleton space: eye is not the origin
   for (const o of skins) if (o.material.name === 'muskin_hand' || o.material.userData.u?.uPalm) o.onBeforeRender = () => { if (up <= 0) return; const q = rig.palm('L'); q.updateMatrix(); ink.uPalm.value.multiplyMatrices(q.parent.matrixWorld, q.matrix).premultiply(o.matrixWorld).invert(); };
   const cur = P(), base = P(), from = P(), out = P(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), ax = new THREE.Vector3(), ay = new THREE.Vector3(); let kind = 'none', stance = 'idle', act = null, back = 1, lag = { x: 0, y: 0 }, kick = V(0, 0, 0), kv = V(0, 0, 0), ph = 0, fear = 0, t = 0; mix(NO.idle, NO.idle, 0, cur); mix(NO.idle, NO.idle, 0, base);
+  // the red thread she tied round his left wrist (ctx.flags.thread): it stays with him from then on, and it breaks once for him
+  const eyeM = new THREE.Matrix4().makeTranslation(-eye.x, -eye.y, -eye.z), tieL = new THREE.Matrix4().makeTranslation(-0.0665, -0.002, -0.0315).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(0.0350, 0.030, 0.0255)).multiply(new THREE.Matrix4().makeRotationY(-1.15)); let tie = null, asked = false;
+  async function thread() { asked = true; const g = await assets.glb('loop4'), n = g.nodes.get('kalava')?.clone(true); if (!n) return; const m = mats.actor({ color: 0xa00808, roughness: 0.95, metalness: 0 }, set, { key: 'kalava', patch: { fcolor: PLY } }); n.updateMatrix(); tie = new THREE.Group(); tie.add(n); tie.matrixAutoUpdate = false; tie.frustumCulled = false; n.traverse((o) => { if (o.isMesh) { o.material = m; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; } }); sway.add(tie); }
   const pose = (n) => (typeof n === 'string' ? SET[kind][n] ?? NO[n] ?? SET[kind].idle : n);
   const api = {
     object, rig, things, set, get kind() { return kind; }, get busy() { return !!act; }, get stance() { return stance; }, get cur() { return cur; }, fear: 0, /** fix(cur, camera) sets the hands to exact places, e.g. on a steering wheel */ fix: null, lampAt,
@@ -92,7 +98,7 @@ export async function createHands(ctx) {
       // hands
       rig.tick(dt); ay.set(0, 1, 0).applyQuaternion(cur.aq); ax.set(1, 0, 0).applyQuaternion(cur.aq); for (const n in things) if (things[n].visible) { things[n].position.copy(cur.ap); things[n].quaternion.copy(cur.aq); }
       for (const [side, c, w, o, s] of [['R', cur.r, cur.wr, cur.ro, 1], ['L', cur.l, cur.wl, cur.lo, -1]]) { const f = t1.copy(c.f), n = t2.copy(c.n), q = t3.copy(c.p); if (w > 0) { const e = V(0, 0, 0).copy(ax), pn = V(0, 0, 0).crossVectors(ay, e).multiplyScalar(s); f.lerp(e, w).normalize(); n.lerp(pn, w).normalize(); q.lerp(V(0, 0, 0).copy(cur.ap).addScaledVector(ay, o).addScaledVector(pn, -0.013), w); } q.add(eye); rig.hand(side, { p: q, f, n, on: 'palm' }); rig.grip('hand' + side, w > 0 ? c.g + (0.86 - c.g) * w : c.x > 0.01 ? fing(c) : c.g); }
-      rig.commit();
+      rig.commit(); const tied = !!ctx.flags?.thread; if (tied && !asked) thread(); if (tie && (tie.visible = tied)) { const o = rig.palm('L'); o.updateWorldMatrix(true, false); tie.matrix.multiplyMatrices(eyeM, o.matrixWorld).multiply(tieL); tie.matrixWorldNeedsUpdate = true; }
     },
     dispose() { camera.remove(object, lampAt); set.dispose?.(); },
   };

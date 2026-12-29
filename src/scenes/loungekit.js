@@ -23,5 +23,5 @@ export async function dressLounge(ctx, s, { state = 'a', hall = 'hall_a', tv = t
     /** which side of the door is he on? */
     inside: () => ctx.player.pos.x > 2.45, inHall: () => ctx.player.pos.x < 1.75,
   };
-  K.door.set(0); return K;
+  s.keep(ctx.places.gate(H, P, [1.9, 2.3, 0, 2.2, 3.7, 2.62], { sweep: [1.8, 2.2, 0, 3.0, 3.8, 2.7], open: () => K.door.k > 0.004 })); K.door.set(0); return K;
 }

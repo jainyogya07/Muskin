@@ -25,7 +25,7 @@ export async function dressBedroom(ctx, s, { state = 'a', lamp = 1, moon = 0.07,
 
 /** door between the bedroom and the hallway */
 export function bedDoor(ctx, s, hall) {
-  const H = ctx.places.get(hall), d = H.node('door_bed'), back = [...ctx.places.all.values()].filter((p) => p.fam === 'bedroom' && p.node('door_in')).map((p) => p.node('door_in')); s.loop(() => { for (const b of back) b.rotation.y = d.rotation.y; }); d.rotation.y = 0; if (!H.group.visible) ctx.places.show(hall, ['door_bed']); ctx.world.solid('door_bed', true);
+  const H = ctx.places.get(hall), d = H.node('door_bed'), back = [...ctx.places.all.values()].filter((p) => p.fam === 'bedroom' && p.node('door_in')).map((p) => p.node('door_in')); s.loop(() => { for (const b of back) b.rotation.y = d.rotation.y; }); for (const R of ctx.places.all.values()) if (R.fam === 'bedroom') s.keep(ctx.places.gate(H, R, [-3.17, 2.25, 0, -1.9, 3.25, 2.45], { sweep: [-4.3, 2.1, 0, -0.8, 3.4, 2.6] })); d.rotation.y = 0; if (!H.group.visible) ctx.places.show(hall, ['door_bed']); ctx.world.solid('door_bed', true);
   return {
     node: d, async open(R) { ctx.audio?.play?.('handle', { at: d }); await s.wait(0.25); ctx.places.show(hall, true); ctx.world.solid('door_bed', false); R?.P.lightTo(2, 1, 1.2); await s.door(d, 92, 1.5, { sound: 'door_creak' }); },
     async shut(R, slow = 2.2) { await s.door(d, 0, slow, { sound: 'door_creak' }); ctx.audio?.play?.('door_shut', { at: d }); ctx.world.solid('door_bed', true); R?.P.setLight(2, 0); if (R) ctx.places.show(R.P.name, false); },
