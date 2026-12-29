@@ -1,0 +1,23 @@
+{
+ "brolly_open": {"f": "brolly_open.mp3", "v": 0.311, "near": 1, "far": 20, "cat": "sfx"},
+ "ca_arm": {"f": "ca_arm.mp3", "n": 2, "v": 0.591, "near": 3, "far": 50, "cat": "sfx"},
+ "ca_groan": {"f": "ca_groan.mp3", "n": 4, "v": 0.331, "near": 4, "far": 60, "cat": "sfx"},
+ "ca_heads": {"f": "ca_heads.mp3", "v": 0.554, "near": 3, "far": 60, "cat": "scare"},
+ "ca_rise": {"f": "ca_rise.mp3", "v": 1.073, "near": 6, "far": 90, "cat": "sfx"},
+ "ca_slam": {"f": "ca_slam.mp3", "n": 2, "v": 1.366, "near": 4, "far": 70, "cat": "scare"},
+ "ca_step": {"f": "ca_step.mp3", "n": 4, "v": 0.803, "near": 5, "far": 80, "cat": "sfx"},
+ "cycle_drop": {"f": "cycle_drop.mp3", "v": 1.147, "near": 2, "far": 40, "cat": "sfx"},
+ "hedge_burst": {"f": "hedge_burst.mp3", "v": 1.674, "near": 3, "far": 60, "cat": "scare"},
+ "hedge_move": {"f": "hedge_move.mp3", "n": 3, "v": 0.422, "near": 3, "far": 40, "cat": "sfx"},
+ "jhunjhuna": {"f": "jhunjhuna.mp3", "n": 3, "v": 0.228, "near": 2, "far": 30, "cat": "sfx"},
+ "mbox": {"f": "mbox.mp3", "loop": true, "v": 0.837, "near": 5, "far": 75, "cat": "sfx"},
+ "mbox_bare": {"f": "mbox_bare.mp3", "v": 0.105, "near": 2, "far": 30, "cat": "sfx"},
+ "mbox_stop": {"f": "mbox_stop.mp3", "v": 0.297, "near": 5, "far": 75, "cat": "sfx"},
+ "mud_fall": {"f": "mud_fall.mp3", "n": 2, "v": 0.527, "near": 1, "far": 20, "cat": "sfx"},
+ "pram_roll": {"f": "pram_roll.mp3", "loop": true, "v": 0.236, "near": 1.5, "far": 18, "cat": "sfx"},
+ "pram_squeak": {"f": "pram_squeak.mp3", "n": 4, "v": 0.234, "near": 1.5, "far": 26, "cat": "sfx"},
+ "rain_brolly": {"f": "rain_brolly.mp3", "loop": true, "v": 0.527, "near": 1, "far": 10, "cat": "amb"},
+ "roof_tear": {"f": "roof_tear.mp3", "v": 1.326, "near": 1.5, "far": 50, "cat": "scare"},
+ "tiny_grip": {"f": "tiny_grip.mp3", "v": 0.579, "near": 0.6, "far": 8, "cat": "scare"},
+ "windshield": {"f": "windshield.mp3", "v": 1.79, "near": 1.5, "far": 50, "cat": "scare"}
+}

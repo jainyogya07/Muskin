@@ -58,6 +58,6 @@ export function createPlayer(ctx) {
     }
   }
   /** eyes adapt: with a figure close in the beam the lamp counts for less, or the figure would turn white */
-  function close() { let k = 1; for (const o of [ctx.actorsFH, ctx.guest, ctx.actorsFU, ctx.actorsOW, ctx.actorsCA]) { if (!o?.on || o.unseen) continue; const h = o.hang?.p ?? o.pos, dx = h.x - p.eye.x, dz = h.z - p.eye.z, d = Math.max(0.01, Math.hypot(dx, dz) - (o.big ?? 0)); if (d > 4.5) continue; const c = (dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / Math.max(Math.hypot(dx, dz), 0.01); if (c < 0.45 && d > 0.6) continue; k = Math.min(k, Math.max(0.14, Math.pow(Math.max(0, d - 0.35) / 3.6, 1.15))); } return k; }
+  function close() { let k = 1; for (const o of [ctx.actorsFH, ctx.guest, ctx.actorsFU, ctx.actorsOW, ctx.actorsCA, ...(ctx.close ?? [])]) { if (!o?.on || o.unseen) continue; const h = o.hang?.p ?? o.pos, dx = h.x - p.eye.x, dz = h.z - p.eye.z, d = Math.max(0.01, Math.hypot(dx, dz) - (o.big ?? 0)); if (d > 4.5) continue; const c = (dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / Math.max(Math.hypot(dx, dz), 0.01); if (c < 0.45 && d > 0.6) continue; k = Math.min(k, Math.max(0.14, Math.pow(Math.max(0, d - 0.35) / 3.6, 1.15))); } return k; }
   p.apply = place; return p;
 }

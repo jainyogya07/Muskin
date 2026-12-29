@@ -28,6 +28,8 @@ void main() {
   c = c * .93 * mix( .02, 1., dark ) + ( 1. - dark ) * uF * .006; gl_FragColor = vec4( max( c, 0. ), 1. );
 }`;
 
+/** the water on a pane, for other windows: net(), runs() */
+export const DROPS = GLASS.slice(GLASS.indexOf('vec3 h3('), GLASS.indexOf('vec3 see('));
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const seg = (g, s, x, y, h, col) => { const D = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }, w = h * 0.54, t = h * 0.12; g.save(); g.translate(x, y); g.transform(1, 0, -0.10, 1, 0, 0); let X = 0; for (const ch of s) { if (ch === ':') { g.fillStyle = col; g.fillRect(X + t * 0.6, h * 0.28, t, t); g.fillRect(X + t * 0.6, h * 0.64, t, t); X += t * 2.6; continue; } const on = D[ch] ?? ''; for (const k of 'abcdefg') { g.globalAlpha = on.includes(k) ? 1 : 0.05; g.fillStyle = col; const q = { a: [t, 0, w - 2 * t, t], d: [t, h - t, w - 2 * t, t], g: [t, h / 2 - t / 2, w - 2 * t, t], b: [w - t, t * 0.6, t, h / 2 - t], c: [w - t, h / 2 + t * 0.4, t, h / 2 - t], f: [0, t * 0.6, t, h / 2 - t], e: [0, h / 2 + t * 0.4, t, h / 2 - t] }[k]; g.fillRect(X + q[0], q[1], q[2], q[3]); } g.globalAlpha = 1; X += w + t * 1.4; } g.restore(); return X; };
 

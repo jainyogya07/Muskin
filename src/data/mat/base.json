@@ -462,5 +462,9 @@
   "side": 2,
   "normalK": 0.8
  },
- "terracotta": {}
+ "terracotta": {},
+ "metal_white": {
+  "color": "#b9bcb8",
+  "rough": 0.42
+ }
 }

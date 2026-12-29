@@ -54,5 +54,14 @@
  "caro_rag": {
   "tex": "linen",
   "side": 2
+ },
+ "kidskin": {
+  "color": "#8f6a58",
+  "rough": 0.52
+ },
+ "kidhair": {
+  "color": "#0c0908",
+  "rough": 0.55,
+  "side": 2
  }
 }

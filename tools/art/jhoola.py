@@ -11,6 +11,21 @@ PART = {}                                                                       
 PIV = {}
 
 
+def cut(g, f):
+    """keeps the part where f (one number per vertex) < 0; the edge runs smoothly through the triangles"""
+    V, U, F, f = list(g.V), list(g.UV), [], np.asarray(f, float); E = {}
+    def mid(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in E: t = f[k[0]] / (f[k[0]] - f[k[1]]); E[k] = len(V); V.append(g.V[k[0]] * (1 - t) + g.V[k[1]] * t); U.append(g.UV[k[0]] * (1 - t) + g.UV[k[1]] * t)
+        return E[k]
+    for t in g.F:
+        i = [q for q in range(3) if f[t[q]] < 0]
+        if len(i) == 3: F.append(list(t))
+        elif len(i) == 1: a, b, c = t[i[0]], t[(i[0] + 1) % 3], t[(i[0] + 2) % 3]; F.append([a, mid(a, b), mid(a, c)])
+        elif len(i) == 2: k = ({0, 1, 2} - set(i)).pop(); c, a, b = t[k], t[(k + 1) % 3], t[(k + 2) % 3]; p, q = mid(a, c), mid(b, c); F += [[a, b, q], [a, q, p]]
+    return Geo(np.array(V), F, np.array(U), str(g.M[0]), 70)
+
+
 def add(node, g, tint=(1, 1, 1), piv=None):
     PART.setdefault(node, []).append((g, tint))
     if piv is not None: PIV[node] = [float(q) for q in piv]
@@ -44,7 +59,7 @@ def pram():
         for j in range(ns): q = j / ns; S.append((an[i] * (1 - q) + an[i + 1] * q, .055 * np.sin(np.pi * q) ** .8))
     S.append((an[-1], 0)); HV = []
     for a, sg in S: b = bow(np.full(33, a), t); d = b - pv; d[:, 0] = 0; HV.append(b - d * (sg * np.sin(np.pi * t) ** .3)[:, None])
-    HV = np.array(HV); nn = HV.shape[0]; g = fixn(Geo(HV, grid_faces(nn, 33), np.stack([np.repeat(np.linspace(0, 1.1, nn)[:, None], 33, 1), np.repeat(t[None], nn, 0)], -1), "leather", 60), pv); fc = g.F.copy(); cen = (np.stack(np.meshgrid(np.linspace(0, 1, nn), t, indexing="ij"), -1).reshape(-1, 2))[fc].mean(1); hole = N.fbm2(cen[:, 0] * 9, cen[:, 1] * 6, 12, 1.0, 3) + .75 * np.exp(-((cen[:, 0] - .62) / .10) ** 2 - ((cen[:, 1] - .62) / .13) ** 2) + .6 * np.exp(-((cen[:, 0] - .30) / .08) ** 2 - ((cen[:, 1] - .28) / .08) ** 2); g.keep(hole < .42); b = g.copy().flip(); b.V = b.V + (pv - b.V) * .012; add("pram", g, (.75, .72, .70)); add("pram", b, (.35, .30, .26))
+    HV = np.array(HV); nn = HV.shape[0]; TT = np.stack(np.meshgrid(np.linspace(0, 1, nn), t, indexing="ij"), -1).reshape(-1, 2); g = fixn(Geo(HV, grid_faces(nn, 33), np.stack([np.repeat(np.linspace(0, 1.1, nn)[:, None], 33, 1), np.repeat(t[None], nn, 0)], -1), "leather", 60), pv); hole = N.fbm2(TT[:, 0] * 9, TT[:, 1] * 6, 12, 1.0, 5) + .75 * np.exp(-((TT[:, 0] - .62) / .10) ** 2 - ((TT[:, 1] - .62) / .13) ** 2) + .6 * np.exp(-((TT[:, 0] - .30) / .08) ** 2 - ((TT[:, 1] - .28) / .08) ** 2); g = cut(g, hole - .52); b = g.copy().flip(); b.V = b.V + (pv - b.V) * .012; add("pram", g, (.75, .72, .70)); add("pram", b, (.35, .30, .26))
     for i in range(16):                                                                   # strips of leather hanging in the holes and from the front bow
         q = r.random(); a = an[-1] if i % 2 else an[2] + .3 * r.normal(); p = bow(np.array([a]), np.array([.15 + .7 * q]))[0]; l = r.uniform(.03, .10); w = r.uniform(.006, .02); z = np.linspace(0, 1, 5); P = np.stack([np.stack([p[0] + s_ * w * (1 - z ** 2), p[1] + .01 * np.sin(z * 4 + i), p[2] - l * z], -1) for s_ in (-1, 1)]); s_ = Geo(P, grid_faces(2, 5), P[..., [0, 2]], "leather", 60); add("pram", merge([s_, s_.copy().flip().mv(0, .0008, 0)]), (.6, .55, .5))
     for s in (-1, 1): add("pram", lathe([[0, 0], [.017, 0], [.017, .006], [.010, .010], [0, .012]], 14, "brass").rot("y", 90 * s).mv(s * hw * .99, pv[1], pv[2])); add("pram", tube(catmull([A(s * hw * 1.02, -.10, .86), A(s * hw * 1.03, -.02, 1.02), A(s * hw * 1.01, .10, 1.13)], 6), .0055, 6, "iron"))
@@ -105,15 +120,15 @@ def brolly():
     for i in range(n): add("brolly", tube([rib(i, q) - [0, 0, .004] for q in qs], .0026, 5, "iron")); m = rib(i, .50); add("brolly", tube([[0, 0, H_ - .36 + .05], m], .0024, 5, "iron")) if i not in (2,) else None; add("brolly", ball(rib(i, 1.0), .006, "iron", 6))
     ns = 13; seg = []
     for i in range(n):
-        t = np.linspace(0, 1, ns); V = np.array([[rib(i, q) * (1 - s) + rib(i + 1, q) * s - A(0, 0, .055 * q * np.sin(np.pi * s)) - (rib(i, q) + rib(i + 1, q)) * A(.5, .5, 0) * .10 * q * q * np.sin(np.pi * s) for s in t] for q in qs]); Q, S_ = np.meshgrid(qs, t, indexing="ij"); G_ = Geo(V, grid_faces(19, ns), np.stack([Q, (i + S_) / 2], -1), "coat", 180); c = np.stack([Q, S_], -1).reshape(-1, 2)[G_.F].mean(1); ho = N.fbm2(c[:, 0] * 9 + i * 5, c[:, 1] * 6, 5, 1, 4); lost = (i == 2) & (c[:, 0] > .45 + .25 * c[:, 1]) | (i == 5) & (c[:, 0] > .66) & (c[:, 1] < .6) | (ho > .66) & (c[:, 0] > .35); G_.keep(~lost); seg.append(G_)
-    g = fixn(merge(seg), (0, 0, H_ - .5)); b = g.copy().flip().mv(0, 0, -.0016); add("brolly", merge([g, b]), (.52, .52, .56))
-    for i in range(9): f = 2 * 2 * np.pi / n + r.uniform(0, .8); q = r.uniform(.45, .9); p = rib(2, q) * (1 - i / 9) + rib(3, q) * i / 9; l = r.uniform(.05, .16); w = r.uniform(.01, .03); z = np.linspace(0, 1, 5); P = np.stack([np.stack([p[0] + s * w * (1 - z ** 2), p[1] + .02 * np.sin(z * 3 + i), p[2] - .03 - l * z], -1) for s in (-1, 1)]); s_ = Geo(P, grid_faces(2, 5), P[..., [0, 2]], "coat", 60); add("brolly", merge([s_, s_.copy().flip().mv(0, .001, 0)]), (.5, .5, .54))
+        t = np.linspace(0, 1, ns); V = np.array([[rib(i, q) * (1 - s) + rib(i + 1, q) * s - A(0, 0, .055 * q * np.sin(np.pi * s)) - (rib(i, q) + rib(i + 1, q)) * A(.5, .5, 0) * .10 * q * q * np.sin(np.pi * s) for s in t] for q in qs]); Q, S_ = np.meshgrid(qs, t, indexing="ij"); G_ = Geo(V, grid_faces(19, ns), np.stack([Q, (i + S_) / 2], -1), "coat", 180); q_, s_ = Q.ravel(), S_.ravel(); ho = np.where(q_ > .30, N.fbm2(q_ * 9 + i * 5, s_ * 6, 5, 1, 5) - .72, -1); rag = .05 * N.fbm2(q_ * 14, s_ * 12, 9, 1, 3); lost = np.maximum(ho, (q_ - .45 - .25 * s_ + rag) if i == 2 else np.minimum(q_ - .66, .6 - s_) + rag if i == 5 else ho); G_ = cut(G_, lost); seg.append(G_)
+    g = fixn(merge(seg), (0, 0, H_ - .5)); b = g.copy().flip().mv(0, 0, -.0016); add("brolly", merge([g, b]), (.22, .22, .25))
+    for i in range(9): f = 2 * 2 * np.pi / n + r.uniform(0, .8); q = r.uniform(.45, .9); p = rib(2, q) * (1 - i / 9) + rib(3, q) * i / 9; l = r.uniform(.05, .16); w = r.uniform(.01, .03); z = np.linspace(0, 1, 5); P = np.stack([np.stack([p[0] + s * w * (1 - z ** 2), p[1] + .02 * np.sin(z * 3 + i), p[2] - .03 - l * z], -1) for s in (-1, 1)]); s_ = Geo(P, grid_faces(2, 5), P[..., [0, 2]], "coat", 60); add("brolly", merge([s_, s_.copy().flip().mv(0, .001, 0)]), (.2, .2, .23))
 
 
 def hedges():
     for k, sd in (("a", 3), ("b", 11)):
         b, l = N.hedge([(-1.30, 0), (1.30, 0)], 2.55, .78, sd, 10.5, -.08, step=.44, wild=.10); add("hedge_" + k, b, (.55, .60, .50)); add("hedge_" + k, l)
-    b, l = N.hedge([(-.43, 0), (.43, 0)], 2.66, .86, 5, 12, -.08, step=.43, wild=.09); add("hedge_post", b, (.55, .60, .50)); add("hedge_post", l)
+    an = np.linspace(0, 2 * np.pi, 19); zz = np.array([-.10, .25, .8, 1.4, 1.95, 2.35, 2.58, 2.66]); rr = np.array([.56, .58, .565, .545, .52, .47, .33, .02]); q = np.array([[[np.cos(a), np.sin(a), 0] for a in an]] * 8); rn_ = (rr[:, None] * (1 + .10 * N.fbm2(np.cos(an)[None] * 1.7 + zz[:, None] * .9, np.sin(an)[None] * 1.7 + zz[:, None] * 1.3, 5, 1.2, 3)))[..., None]; V = q * rn_ + np.stack([0 * zz, 0 * zz, zz], -1)[:, None]; g = fixn(Geo(V, grid_faces(8, 19), np.stack([np.repeat(an[None] * .5, 8, 0), np.repeat(zz[:, None], 19, 1)], -1) / 1.1, "hedge", 80), (0, 0, 1.2)); add("hedge_post", g, (.55, .60, .50)); add("hedge_post", N.shell(V[:7].reshape(-1, 3), (q + [0, 0, .12])[:7].reshape(-1, 3), 9.0, 13, 5, (.28, .44), .5))
     # a tunnel cut through a very thick hedge: x = along, 3.6 m, opening 1.46 x 2.15
     r = rnd(2); xs = np.linspace(-1.8, 1.8, 13); a = np.linspace(0, 1, 23)
     def ring(q): return np.array([(-.76, -.1), (-.77, .8), (-.76, 1.45), (-.62, 1.88), (-.32, 2.14), (0, 2.22), (.32, 2.14), (.62, 1.88), (.76, 1.45), (.77, .8), (.76, -.1)]) if q else np.array([(-1.75, -.1), (-1.80, 1.0), (-1.76, 2.2), (-1.55, 2.66), (-.8, 2.82), (0, 2.90), (.8, 2.82), (1.55, 2.66), (1.76, 2.2), (1.80, 1.0), (1.75, -.1)])

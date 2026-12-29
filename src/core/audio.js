@@ -4,7 +4,7 @@ import { BASE } from './assets.js';
 import { clamp, lerp, smooth, damp } from './space.js';
 import { Vector3 } from 'three';
 
-const FAM = ['house', 'outside', 'framehead', 'fight', 'score', 'voices', 'tele'];
+const FAM = ['house', 'outside', 'framehead', 'fight', 'score', 'voices', 'tele', 'jhoola'];
 const ROOMS = { hall: [1.7, 0.34, 0.020, 5200], bedroom: [0.45, 0.16, 0.006, 3800], corridor: [0.5, 0.24, 0.005, 2600], stairs: [2.4, 0.42, 0.03, 4200], out: [0.5, 0.05, 0.05, 2400], car: [0.12, 0.14, 0.002, 2400], none: [0.1, 0, 0.002, 4000] };
 const MUTE = { length: 0, stop() {}, vol() {}, rate() {}, level: () => 0, done: Promise.resolve(), playing: false };
 const STEP = { marble: 'st_marble', carpet: 'st_carpet', wood: 'st_wood', stone: 'st_stone', dirt: 'st_dirt', grass: 'st_grass', gravel: 'st_gravel' };
