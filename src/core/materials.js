@@ -258,7 +258,7 @@ export function createMaterials(ctx) {
   async function dress(m, name, d) {
     const jobs = []; if (!(await assets.has(name))) { if (!d.color && !d.kind && !warned.has(name)) { warned.add(name); console.warn(`no texture set "${name}"`); m.color.set('#5a554c'); } return m; }
     const put = (k, f) => jobs.push(assets.tex(`${name}_${k}`, { srgb: k === 'a', repeat: d.repeat !== false }).then(f, () => {}));
-    put('a', (t) => { m.map = t; }); put('n', (t) => { m.normalMap = t; }); put('r', (t) => { m.roughnessMap = t; m.roughness = d.roughK ?? 1; m.metalness = 1; m.defines.ORM = 1; });
+    put('a', (t) => { m.map = t; }); if (d.flat) { m.roughness = d.flat; m.metalness = 0; } else put('n', (t) => { m.normalMap = t; }); if (!d.flat) put('r', (t) => { m.roughnessMap = t; m.roughness = d.roughK ?? 1; m.metalness = 1; m.defines.ORM = 1; });
     await Promise.all(jobs); if (d.tint) m.color.setRGB(...d.tint); if (d.normalK) m.normalScale.set(d.normalK, d.normalK); m.needsUpdate = true; return m;
   }
 

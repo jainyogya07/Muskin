@@ -15,7 +15,7 @@ export default {
   id: 's02b', title: 'Baithak', places: ['hall_a', 'baithak_a'], show: ['hall_a'], exposure: 17, fog: { d: 0.007, c: 0x000000 }, sounds: [...LOUNGE_SOUNDS, 's02_1*', 's02_2*', 'bed_hall', 'clock_tick', 'intercom_on', 'intercom_off'],
   async run(ctx, s) {
     const pl = ctx.player, A = ctx.audio, K = await dressLounge(ctx, s), { P, H, tv } = K; for (let i = 0; i < 4; i++) H.setLight(i, 1); H.setLight(5, 0); ctx.places.show('hall_a', true); A?.room?.('hall'); A?.bed?.('bed_hall', 1.5); ctx.flags.torch = true; pl.canRun = false; s.keep(() => { pl.canRun = true; });
-    const cont = !s.from && pl.pos.x > -1.9 && pl.pos.x < 1.9 && -pl.pos.z < 4.6; if (!cont) { s.put([0.4, 1.2, 0, 20]); s.fade(1, 0); s.fade(0, 0.9); } s.checkpoint('s02b'); const rain = s.sound('rain_far', { loop: true, v: 0.6 }); void rain;
+    const cont = !s.from && pl.pos.lengthSq() > 0.01 && pl.pos.x > -1.9 && pl.pos.x < 1.9 && -pl.pos.z < 4.6; if (!cont) { s.put([0.4, 1.2, 0, 20]); s.fade(1, 0); s.fade(0, 0.9); } s.checkpoint('s02b'); const rain = s.sound('rain_far', { loop: true, v: 0.6 }); void rain;
     // ---- a double door that was shut a moment ago
     const fire = s.fx(createHearth(ctx, P, { level: 0.9 })), cup = K.pt('cup'), steam = s.fx(createSteam(ctx, v3(cup[0], cup[1], cup[2] + 0.05), { n: 9, r: 0.035, h: 0.30, wind: [0.02, 0.01] })); steam.on?.(0.5); s.loop(() => { if (steam.object) steam.object.visible = P.group.visible; });
     await s.wait(1.0); A?.play?.('handle', { at: K.mid, v: 1.2 }); await s.wait(0.5); if (pl.locked === 'none') { pl.lock('look'); await pl.turnTo(K.mid, 0.9); } K.lights({ 2: 0.75, 0: 0.05 }, 0); H.lightTo(5, 0.85, 2.6); await K.door.open(3.2, { rate: 1.12, v: 0.55 }); pl.lock('none'); await s.say('s02_10'); s.goal('Andar dekho.');
@@ -35,7 +35,7 @@ export default {
       const c = chan[ch % chan.length]; ch++; ctx.hands?.play?.([[0.3, 'take', 'out'], [0.5, 'take'], [0.9, 'idle', 'inOut']]); A?.play?.('remote_click', { v: 1.2 }); await s.wait(0.2); song?.stop?.(0.2); song = null; tv.film(H, 'off'); tv.shoot(null); tv.glitch = 0.06; if (c === 'off') { A?.play?.('tv_off', { at: tv.centre }); tv.off(); tv.now = null; stat?.stop?.(0.2); stat = null; done('tv'); return; }
       if (!tv.now) { tv.show({ noise: 1 }, 0); tv.on(0.5); A?.play?.('tv_on', { at: tv.centre }); stat = s.sound('tv_static', { at: tv.centre, loop: true, v: 0.10 }); if (Math.abs(pl.yaw) > 0.4 || pl.pitch < -0.2) { pl.lock('look'); pl.turnTo(tv.centre, 0.8).then(() => pl.lock('none')); } await s.wait(0.5); } tv.now = c; tv.hit(0.8); A?.play?.('tv_glitch', { at: tv.centre, v: 0.5 });
       if (c === 'weather') { tv.show({ card: 1, mono: 0, tint: [1, 1, 1] }, 0.15); await s.say('s02_13', { at: tv.centre }); }
-      if (c === 'song') { tv.show({ card: 1 }, 0.15); song = s.sound('tv_song', { at: tv.centre, loop: true, v: 1.1 }); await s.wait(1); }
+      if (c === 'song') { done('tv'); tv.show({ card: 1 }, 0.15); song = s.sound('tv_song', { at: tv.centre, loop: true, v: 1.1 }); await s.wait(1); }
       if (c === 'fire') { tv.show({ fire: 1 }, 0.3); tv.U.uBurn.value = -0.5; await s.wait(1.2); }
       if (c === 'cctv') { ctx.places.show('hall_a', true); H.setLight(5, 0); tv.film(H, 'only'); for (let i = 0; i < 4; i++) H.setLight(i, 0.5); clk = 0; tv.bg = null; tv.shoot({ p: [1.35, 0.5, 3.7], to: [-0.7, 7.5, 0.7], fov: 68 }, 12); tv.show({ live: 1, card: 1, mono: 0.9, exp: 26 }, 0.15); await s.wait(1.2); await s.say('s02_14'); done('cctv'); }
     });

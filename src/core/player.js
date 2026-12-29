@@ -12,7 +12,7 @@ export function createPlayer(ctx) {
   // ---- torch: phone light, lags a little behind the head
   const torch = new THREE.SpotLight(0xdfeaff, 0, 18, rad(43), 0.5, 1.75); torch.visible = false; torch.position.set(0, 1.4, 0); scene.add(torch, torch.target);
   if (q.shadow) { torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = 0.12; torch.shadow.camera.far = 14; torch.shadow.bias = -0.0006; torch.shadow.normalBias = 0.012; torch.shadow.radius = 3; torch.map = cookie(); torch.shadow.autoUpdate = false; }
-  p.light = torch; let torchOn = false, tYaw = 0, tPitch = 0, torchK = 0; p.torchPower = 34;
+  p.light = torch; let near = 1, torchOn = false, tYaw = 0, tPitch = 0, torchK = 0; p.torchPower = 34;
   function cookie() { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1, r = Math.hypot(u, v), an = Math.atan2(v, u); let k = Math.exp(-r * r * 15) * 0.55 + 0.5 * Math.exp(-r * r * 1.25) + 0.06 * Math.exp(-((r - 0.62) ** 2) * 260) - 0.03 * Math.exp(-((r - 0.5) ** 2) * 300); k *= 1 + 0.03 * Math.sin(an * 3 + 1) + 0.02 * Math.sin(an * 7 + r * 9); k *= clamp((1 - r) * 5); const o = (y * n + x) * 4, w = 255 * clamp(k); im.data[o] = w; im.data[o + 1] = w * 0.99; im.data[o + 2] = Math.min(255, w * (0.97 + 0.08 * r)); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; }
 
   Object.defineProperties(p, Object.getOwnPropertyDescriptors({
@@ -54,8 +54,10 @@ export function createPlayer(ctx) {
     if (p.beam) { const b = p.beam; torch.position.copy(b.pos); torch.target.position.copy(b.to); torch.target.updateMatrixWorld(); torch.visible = b.power > 0; torch.intensity = b.power; if (torch.castShadow) torch.shadow.needsUpdate = true; }
     else if (torch.visible) {
       torchK = damp(torchK, torchOn ? 1 : 0, 26, dt); if (!torchOn && torchK < 0.02) { torch.visible = false; torch.intensity = 0; torchK = 0; } tYaw += wrap(p.yaw - tYaw) * (1 - Math.exp(-dt * 11)); tPitch = damp(tPitch, p.pitch, 11, dt);
-      const jx = noise(t * 1.3 + 9) * 0.012 + bx * 0.9, jy = noise(t * 1.1 + 31) * 0.010 + by * 0.8, cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); off.set(-0.17 * cy + 0.10 * sy, -0.20 + by, -0.17 * sy - 0.10 * cy); torch.position.copy(p.eye).add(off); const y = tYaw + jx + 0.045, x = tPitch + jy + 0.035; tgt.set(Math.sin(y) * Math.cos(x), Math.sin(x), -Math.cos(y) * Math.cos(x)); torch.target.position.copy(torch.position).addScaledVector(tgt, 4); torch.target.updateMatrixWorld(); torch.intensity = p.torchPower * torchK * (0.98 + 0.02 * noise(t * 9)); if (torch.castShadow) torch.shadow.needsUpdate = true;
+      const jx = noise(t * 1.3 + 9) * 0.012 + bx * 0.9, jy = noise(t * 1.1 + 31) * 0.010 + by * 0.8, cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); off.set(-0.17 * cy + 0.10 * sy, -0.20 + by, -0.17 * sy - 0.10 * cy); torch.position.copy(p.eye).add(off); const y = tYaw + jx + 0.045, x = tPitch + jy + 0.035; tgt.set(Math.sin(y) * Math.cos(x), Math.sin(x), -Math.cos(y) * Math.cos(x)); torch.target.position.copy(torch.position).addScaledVector(tgt, 4); torch.target.updateMatrixWorld(); near = damp(near, close(), 7, dt); torch.intensity = p.torchPower * near * torchK * (0.98 + 0.02 * noise(t * 9)); if (torch.castShadow) torch.shadow.needsUpdate = true;
     }
   }
+  /** eyes adapt: with a figure close in the beam the lamp counts for less, or the figure would turn white */
+  function close() { let k = 1; for (const o of [ctx.actorsFH, ctx.guest, ctx.actorsFU, ctx.actorsOW]) { if (!o?.on || o.unseen) continue; const h = o.hang?.p ?? o.pos, dx = h.x - p.eye.x, dz = h.z - p.eye.z, d = Math.hypot(dx, dz); if (d > 4.5) continue; const c = (dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw)) / Math.max(d, 0.01); if (c < 0.45 && d > 0.6) continue; k = Math.min(k, Math.max(0.14, Math.pow(Math.max(0, d - 0.35) / 3.6, 1.15))); } return k; }
   p.apply = place; return p;
 }

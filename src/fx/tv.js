@@ -51,6 +51,8 @@ export function createTV(ctx, P, { size } = {}) {
     ripple(i, p, a = 1) { const q = U.uRip.value[i]; if (p) { q.x = (p.x - M[0]) / M[3] + 0.5; q.y = (p.y - M[2]) / M[4] + 0.5; } q.z = a; },
     /** who = Object3D or place or actor; how: 'only' on television, 'also' there, 'off' */
     film(who, how = 'only') { const o = who.group ?? who.root ?? who; layer(o, how); if (how === 'off') filmed.delete(o); else filmed.set(o, how); return tv; },
+    /** the set itself is in the picture (a picture in a picture in a picture) */
+    mirror(on) { if (on) glow.layers.enable(TVL); else glow.layers.disable(TVL); return tv; },
     /** camera: fn(cam, t) every picture, or {p, to, fov} in house numbers */
     shoot(f, fps = 25) { filming = !!f; tv.fps = fps; acc = 1e9; if (!f) { eye = null; return tv; } eye = typeof f === 'function' ? f : (c) => { c.position.copy(v3(...f.p)); c.up.set(0, 1, 0); c.lookAt(v3(...f.to)); if (c.fov !== f.fov) { c.fov = f.fov ?? 60; c.updateProjectionMatrix(); } }; return tv; },
     /** an actor stands in the studio (far outside of the house) in front of the lens */

@@ -9,6 +9,19 @@ const COLORS = {
   out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
 };
 const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground)/.test(n) ? 'out' : 'other');
+/** the wooden lining of the living room door: the wall is thick, the leaves hang at its far side */
+function lining(g) {
+  if (g.lined) return; g.lined = true; let leaf = null; g.nodes.get('door_lounge_l').traverse((o) => { if (o.isMesh && /oak|wood/.test(o.material.name) && (!leaf || o.geometry.attributes.position.count > leaf.geometry.attributes.position.count)) leaf = o; }); if (!leaf) return;
+  const A = leaf.geometry.attributes, keep = ['_vl0', '_vl1'].filter((k) => A[k]), avg = keep.map((k) => { const a = A[k], n = a.itemSize, s = new Array(n).fill(0); let c = 0; for (let i = 0; i < a.count; i++) { if (A.normal.getX(i) > -0.5) continue; c++; for (let j = 0; j < n; j++) s[j] += a.getComponent(i, j); } return s.map((x) => x / Math.max(c, 1)); });
+  const pos = [], nor = [], uv = [], L = keep.map(() => []); let dim = 0.8; const quad = (p, n, u, v) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(p[i][0], p[i][2], -p[i][1]); nor.push(n[0], n[2], -n[1]); const d = [p[i][0] - p[0][0], p[i][1] - p[0][1], p[i][2] - p[0][2]]; uv.push(d[u[0]] * u[1] + 0.1, d[v[0]] * v[1]); L.forEach((l, k) => l.push(...avg[k].map((x) => x * dim))); } };
+  const a = 1.88, b = 2.215, y0 = 2.292, y1 = 3.708, h = 2.408; quad([[a, y0, 0], [b, y0, 0], [b, y0, h], [a, y0, h]].reverse(), [0, 1, 0], [0, 1], [2, 1]); quad([[a, y1, 0], [b, y1, 0], [b, y1, h], [a, y1, h]], [0, -1, 0], [0, 1], [2, 1]); quad([[a, y0, h], [a, y1, h], [b, y1, h], [b, y0, h]], [0, 0, -1], [0, 1], [1, 1]);
+  // behind panelling and casing: no light from the room next door through the joints
+  dim = 0.04; const wall = (a0, a1, z0, z1) => quad([[2.02, a1, z0], [2.02, a0, z0], [2.02, a0, z1], [2.02, a1, z1]], [-1, 0, 0], [1, 1], [2, 1]); wall(0.02, y0 + 0.002, 0, 5); wall(y1 - 0.002, 9.4, 0, 5); wall(y0, y1, h - 0.002, 5); wall(11.4, 11.9, 0, 5);
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); keep.forEach((k, i) => q.setAttribute(k, new THREE.Float32BufferAttribute(L[i], A[k].itemSize)));
+  const m = new THREE.Mesh(q, leaf.material.clone()); m.material.name = leaf.material.name; m.material.side = THREE.DoubleSide; m.name = 'lounge_lining'; g.scene.add(m);
+  // moulding over the joint of the two leaves, fixed to the left one
+  const b2 = new THREE.BoxGeometry(0.008, 2.385, 0.034).toNonIndexed(), n2 = b2.attributes.position.count; keep.forEach((k, i) => b2.setAttribute(k, new THREE.Float32BufferAttribute(Array.from({ length: n2 }, () => avg[i]).flat(), A[k].itemSize))); const bar = new THREE.Mesh(b2, leaf.material); bar.position.set(2.140, 1.2, -3.0); g.scene.add(bar); g.scene.updateMatrixWorld(true); g.nodes.get('door_lounge_l').attach(bar);
+}
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 export function createPlaces(ctx) {
@@ -16,7 +29,7 @@ export function createPlaces(ctx) {
   const NF = mats.NF;
 
   function make(name, g) {
-    const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene);
+    const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
     const P = { name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     P.node = (n) => g.nodes.get(n) ?? null;
