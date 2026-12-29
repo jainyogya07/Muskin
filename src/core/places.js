@@ -55,7 +55,7 @@ export function createPlaces(ctx) {
     if (meta.probes?.p?.length) {
       const n = meta.probes.p.length, src = meta.probes.v, V = new Float32Array(n * 36), pp = new Float32Array(n * 3), map = [0, 1, 4, 5, 3, 2];
       for (let i = 0; i < n; i++) { const p = meta.probes.p[i]; pp[i * 3] = p[0]; pp[i * 3 + 1] = p[2]; pp[i * 3 + 2] = -p[1]; for (let a = 0; a < 6; a++) for (let c = 0; c < 6; c++) { const v = src[i * 36 + map[a] * 6 + c] / 255; V[i * 36 + a * 6 + c] = v * v * v * 6; } }
-      P.probeP = pp; P.probeV = V; P.probeN = n; for (let c = 0; c < 6; c++) { let s = 0; for (let i = c; i < V.length; i += 6) s += V[i]; P.energy[c] = Math.max(s / (n * 6), 1e-4); } delete meta.probes;
+      P.probeP = pp; P.probeV = V; P.probeN = n; if (fam === 'out') { const O = (P.probeOpen = new Float32Array(36)); for (let k = 0; k < 36; k++) { if (k % 6 !== 2 && k % 6 !== 3) continue; let a = 0; for (let i = 0; i < n; i++) a += V[i * 36 + k]; O[k] = a / n; } } /* far from every lamp only moon and lightning are left */ for (let c = 0; c < 6; c++) { let s = 0; for (let i = c; i < V.length; i += 6) s += V[i]; P.energy[c] = Math.max(s / (n * 6), 1e-4); } delete meta.probes;
     }
     P.glowFor = (n, d) => { const u = { value: new THREE.Vector3() }; P.glows.push({ u, d, g: d.group ?? 0 }); return u; };
     P.setLight = (i, level, rgb) => { P.level[i] = level; if (rgb) { P.color[i][0] = rgb[0]; P.color[i][1] = rgb[1]; P.color[i][2] = rgb[2]; } for (let j = P.tweens.length - 1; j >= 0; j--) if (P.tweens[j].i === i) P.tweens.splice(j, 1); };
@@ -117,7 +117,7 @@ export function createPlaces(ctx) {
   function lightSet(s, dt) {
     if (s.fix) { s.fix(s.u, dt); return; } s.object.getWorldPosition(s.p); s.p.y += s.h; const P = placeAt(s.p) ?? s.place; if (!P) return; if (P !== s.place) { s.place = P; s.slot = new Int16Array(3).fill(-1); s.w = new Float32Array(3); s.fresh = true; if (P.env) for (const m of s.mats) m.envMap = P.env; }
     s.u.uEnvK.value.copy(P.envK); B.fill(0);
-    if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > P.reach2) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else B.fill(0.004); }
+    if (P.probeN) { let W = 0; for (let i = 0; i < P.probeN; i++) { const x = P.probeP[i * 3] - s.p.x, y = P.probeP[i * 3 + 1] - s.p.y, z = P.probeP[i * 3 + 2] - s.p.z, d2 = x * x + y * y + z * z; if (d2 > P.reach2) continue; const w = 1 / ((d2 + 0.08) * (d2 + 0.08)); W += w; for (let k = 0, o = i * 36; k < 36; k++) B[k] += w * P.probeV[o + k]; } if (W > 0) for (let k = 0; k < 36; k++) B[k] /= W; else if (P.probeOpen) B.set(P.probeOpen); else B.fill(0.004); }
     else for (let k = 0; k < 36; k++) B[k] = P.used[k % 6] ? 0.012 : 0;
     const L = P.lights, n = L.length; let a = -1, b = -1, c = -1; // three strongest lamps here
     for (let i = 0; i < n; i++) { const l = L[i]; dir.subVectors(l.pos, s.p); const d2 = Math.max(dir.lengthSq(), 0.09); dir.multiplyScalar(1 / Math.sqrt(d2)); l.e = l.k / d2 * Math.max(l.point, -dir.dot(l.dir)) * P.level[l.g] * P.flick[l.g]; l.s3 = l.e * (s.slot[0] === i || s.slot[1] === i || s.slot[2] === i ? 1.35 : 1); if (l.s3 <= 0) continue; if (a < 0 || l.s3 > L[a].s3) { c = b; b = a; a = i; } else if (b < 0 || l.s3 > L[b].s3) { c = b; b = i; } else if (c < 0 || l.s3 > L[c].s3) c = i; }

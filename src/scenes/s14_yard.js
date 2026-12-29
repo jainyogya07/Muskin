@@ -52,6 +52,6 @@ export default {
     // ---- inside: the kitchen light is on. Children speak from inside the wall
     await s.use(at(0.45, 15.75, 1.05), 'Darwaza', { r: 1.9 }); P.lightTo(4, 0.55, 0.5); const bd = P.node('door_back_out'); ctx.world.solid('door_back_out', false); await s.door(bd, 96, 1.7, { sound: 'door_creak' }); await s.until(() => -pl.pos.z < 14.75 && Math.abs(pl.pos.x) < 1.4); pl.lock('look'); ctx.hands?.stand('low'); P.rain.value = 0; A?.room?.('corridor'); A?.bed?.('rain_roof', 0.8); s.door(bd, 0, 0.35, {}); await s.wait(0.33); A?.scare?.('door_shut', { v: 0.7 }); ctx.world.solid('door_back_out', true); pl.shake(0.3); await s.wait(1.2);
     for (let i = 0; i < 4; i++) { A?.play?.('key_pick', { at: v3(0.4 - i * 0.5, 13.4 - i * 0.2, 4.4), v: 0.8, rate: 0.86 + 0.08 * (i % 2) }); await s.wait(0.42); } A?.play?.('floor_creak', { at: v3(-0.6, 13, 3.4), v: 1 }); await s.wait(0.9); const wall = v3(-1.7, 13.4, 0.8); A?.hush?.(7, 0.5); pl.turnTo(wall.clone().setY(1.3), 1.3); await s.say('s14_01', { at: wall, gap: 0.5 }); await s.say('s14_02', { gap: 0.6 }); P.lightTo(4, 0.3, 0.1); await s.say('s14_03', { at: wall, gap: 0.5 });
-    A?.play?.('lamp_click'); P.lightTo(4, 0, 0.04); P.lightTo(0, 0, 0.04); s.fade(1, 0.15); await s.wait(1.4); await s.card('2:15', 'Loop 4. Umeed', 3.6); void clamp; void rad; return 's26';
+    A?.play?.('lamp_click'); P.lightTo(4, 0, 0.04); P.lightTo(0, 0, 0.04); s.fade(1, 0.15); await s.wait(1.4); await s.card('2:15', 'Loop 3. Jhoola', 3.6); void clamp; void rad; return 's15';
   },
 };

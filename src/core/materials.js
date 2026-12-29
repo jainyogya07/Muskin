@@ -210,6 +210,9 @@ const FBAKE = /* glsl */`
   #else
     mDyn( Nw, Vw, rS, material.specularColorBlended, md, ms ); reflectedLight.indirectSpecular *= clamp( dot( md, vec3( 6.0 ) ), 0.10, ENVMAX );
   #endif
+  #ifdef SOIL
+    ms *= mix( 0.14, 0.40, mPud ); // earth and grass swallow the moon, only the puddles give it back
+  #endif
   reflectedLight.indirectDiffuse += md * material.diffuseContribution * mAO; reflectedLight.directSpecular += ms * mix( 1.0, mAO, 0.8 );
   #ifdef WAXGLOW
     vec3 wg = vec3( 0.0 );
@@ -222,7 +225,7 @@ const FBAKE = /* glsl */`
 #endif
 `;
 // A half float picture holds 65504. A torch on wet steel at arm's length goes past it, and one such point becomes a black hole after the blur.
-const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );';
+const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );\n#ifdef WET\noutgoingLight = min( outgoingLight, vec3( 0.55 ) + 0.1 * outgoingLight ); // one wet pixel far away is no lamp\n#endif';
 const FGLASS = /* glsl */`
 #ifdef GLASS
   { vec3 sp = totalSpecular; float f = clamp( max( sp.r, max( sp.g, sp.b ) ), 0.0, 1.0 ); outgoingLight = sp + totalDiffuse * 0.06 + totalEmissiveRadiance; diffuseColor.a = clamp( 0.10 + f * 0.5, 0.0, 1.0 ); }
@@ -276,7 +279,7 @@ export function createMaterials(ctx) {
       if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
       if (d.ink) P.fcolor = `diffuseColor = vec4( ${d.ink.map((x) => x.toFixed(3))}, smoothstep( 0.05, 0.85, diffuseColor.r ) );`; // card with only the cover in it
       if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' || d.glowTex ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
-      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
+      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; if (/ground|leaves|dirt|mud/.test(top)) defs.SOIL = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
       if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
       if (d.wind === 1) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
       if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }

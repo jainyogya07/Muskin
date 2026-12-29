@@ -87,14 +87,14 @@ export async function createCar(ctx, { outside = [], sky = null, parked = false 
   const inside = () => [P.group, ctx.hands?.object?.parent === camera ? null : ctx.hands?.object].filter(Boolean), hand = () => ctx.hands?.object, vis = [], sit = P.node('sitter'); sit.visible = false; { const m = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.0005, 0.0005, 0.0007), fog: false })); sit.traverse((o) => { if (o.isMesh) o.material = m; }); } for (const n of ['rear_on']) P.node(n).visible = false; const oldBg = new THREE.Color(), bgM = new THREE.Color();
   const W = { on: true, t: 0, period: 1.62, stuck: false, amt: 0 };
   const car = {
-    P, S, scr, share, beamMap, wipers: W, grip, reach, mirror: mir, sitter: false, outside, /** speed of the drive m/s: runs the drops up the glass */ speed: 0, shake: 0, redraw, at,
+    P, S, scr, share, beamMap, wipers: W, grip, reach, mirror: mir, sitter: false, outside, /** speed of the drive m/s: runs the drops up the glass */ speed: 0, shake: 0, redraw, at, /** scene objects that can also be seen in here: 'only' = not from outside, 'both' */ inside: new Map(), /** the picture of the world outside, without glass */ view: { get tex() { return rt.texture; }, res: share.uRes },
     belt(on) { P.node('rear_on').visible = on; P.node('rear_off_r').visible = !on; },
     set(o) { Object.assign(S, o); redraw(); }, get steer() { return steer; }, set steer(v) { steer = v; }, fix, onWipe: null,
     pass: {
       before(r) {
         const t = ctx.post.target, k = phone ? 0.75 : 0.9, w = Math.round(t.width * k), h = Math.round(t.height * k); if (rt.width !== w || rt.height !== h) rt.setSize(w, h); share.uRes.value.set(t.width, t.height); share.uF.value = sky?.value ?? 0;
-        const L = scene.children; vis.length = 0; for (const o of L) vis.push(o.visible); const HO = hand(), hv = HO?.visible; if (HO) HO.visible = false; P.group.visible = false; const old = r.getRenderTarget(); r.setRenderTarget(rt); r.clear(); r.render(scene, camera);
-        L.forEach((o) => { if (!o.isLight && o !== camera && o !== P.group && !(o.isObject3D && o.children.some?.((c) => c.isLight))) o.visible = false; }); P.group.visible = true;
+        const L = scene.children; vis.length = 0; for (const o of L) vis.push(o.visible); const HO = hand(), hv = HO?.visible; if (HO) HO.visible = false; P.group.visible = false; for (const [o, m] of car.inside) if (m === 'only') o.visible = false; const old = r.getRenderTarget(); r.setRenderTarget(rt); r.clear(); r.render(scene, camera);
+        L.forEach((o, i) => { if (car.inside.has(o)) { o.visible = vis[i]; return; } if (!o.isLight && o !== camera && o !== P.group && !(o.isObject3D && o.children.some?.((c) => c.isLight))) o.visible = false; }); P.group.visible = true;
         if (placeMirror()) { for (const p of panes) p.visible = false; sit.visible = car.sitter; const f = sky?.value ?? 0; oldBg.copy(scene.background); scene.background.copy(bgM.setRGB(0.0016 + f * 0.028, 0.0021 + f * 0.034, 0.0032 + f * 0.048)); const fd = scene.fog.density; scene.fog.density = 0; mir.visible = false; r.setRenderTarget(rm); r.clear(); r.render(scene, cam2); scene.background.copy(oldBg); scene.fog.density = fd; mir.visible = true; for (const p of panes) p.visible = true; sit.visible = false; }
         if (HO) HO.visible = hv; r.setRenderTarget(old);
       }, after() { scene.children.forEach((o, i) => { o.visible = vis[i]; }); },
