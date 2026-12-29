@@ -193,8 +193,13 @@
   "metal": 0.2
  },
  "lining": {
-  "color": "#4b4a46",
-  "rough": 0.95
+  "tex": "linen",
+  "tint": [
+   0.2,
+   0.195,
+   0.18
+  ],
+  "normalK": 0.7
  },
  "dash": {
   "color": "#0f1012",
@@ -209,16 +214,17 @@
   ]
  },
  "leather": {
-  "color": "#0c0b0a",
-  "rough": 0.52
+  "color": "#0e0c0b",
+  "rough": 0.46
  },
  "beltcloth": {
   "color": "#26262a",
   "rough": 0.55
  },
  "marigold": {
-  "color": "#6e3a08",
-  "rough": 0.9
+  "color": "#b8560a",
+  "rough": 0.82,
+  "side": 2
  },
  "domelamp": {
   "color": "#e8e0cc",
@@ -538,10 +544,69 @@
   "rough": 0.9
  },
  "paint_w": {},
- "key_iron": {"tex": "iron"},
- "key_brass": {"tex": "brass"},
- "key_iron_h": {"tex": "iron", "hang": 5.36, "side": 2},
- "key_brass_h": {"tex": "brass", "hang": 5.36, "side": 2},
- "thread_h": {"color": "#1c1612", "rough": 0.9, "hang": 5.36},
- "canvas_c": {"color": "#b9b2a2", "rough": 0.85}
+ "key_iron": {
+  "tex": "iron"
+ },
+ "key_brass": {
+  "tex": "brass"
+ },
+ "key_iron_h": {
+  "tex": "iron",
+  "hang": 5.36,
+  "side": 2
+ },
+ "key_brass_h": {
+  "tex": "brass",
+  "hang": 5.36,
+  "side": 2
+ },
+ "thread_h": {
+  "color": "#1c1612",
+  "rough": 0.9,
+  "hang": 5.36
+ },
+ "canvas_c": {
+  "color": "#b9b2a2",
+  "rough": 0.85
+ },
+ "leafcar": {
+  "color": "#1d3a12",
+  "rough": 0.6,
+  "side": 2
+ },
+ "satin": {
+  "color": "#6f7175",
+  "rough": 0.36,
+  "metal": 0.9
+ },
+ "thread": {
+  "color": "#8d7f66",
+  "rough": 0.9
+ },
+ "pillar": {
+  "color": "#2f2d2a",
+  "rough": 0.86
+ },
+ "key_lit": {
+  "color": "#1a0f05",
+  "rough": 0.4,
+  "glow": [
+   1.0,
+   0.52,
+   0.16
+  ],
+  "glowK": 0.12,
+  "group": 2
+ },
+ "key_red": {
+  "color": "#200303",
+  "rough": 0.4,
+  "glow": [
+   1.0,
+   0.06,
+   0.03
+  ],
+  "glowK": 0.16,
+  "group": 2
+ }
 }

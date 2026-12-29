@@ -33,6 +33,7 @@ export function createPlaces(ctx) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
     const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
+    if (name === 'carin') P.pane = { uPo: { value: new THREE.Vector3() }, uPu: { value: new THREE.Vector3(1, 0, 0) }, uPv: { value: new THREE.Vector3(0, 1, 0) }, uPl: { value: new THREE.Vector3(0, 1, 0) }, uPk: { value: new THREE.Vector4() } }; // the light in the car comes through a wet windscreen
     P.node = (n) => g.nodes.get(n) ?? null;
     P.u = { uLp: { value: arr4(NF) }, uLd: { value: arr4(NF) }, uLg: { value: arr4(NF) }, uLh: { value: arr4(NF) }, uLc: { value: arr3(NF) }, uGc: { value: arr3(6) }, tLm0: { value: mats.black }, tLm1: { value: mats.black },
       uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: P.envK } };
@@ -131,7 +132,7 @@ export function createPlaces(ctx) {
     for (let g = 0; g < 6; g++) { let v = 1, m = 0; for (let x = 0; x < 6; x++) m = Math.max(m, S[x * 6 + g]); if (P.probeN && m > 0) for (let x = 0; x < 6; x++) { const e = S[x * 6 + g]; if (e > m * 0.35) { const t = clamp((B[x * 6 + g] / e - 0.15) / 0.6); v = Math.min(v, t * t * (3 - 2 * t)); } } s.vg ??= new Float32Array(6).fill(1); s.vg[g] = s.fresh ? v : s.vg[g] + (v - s.vg[g]) * Math.min(1, dt * 8); vg[g] = s.vg[g]; }
     const G = P.u.uGc.value; for (let x = 0; x < 6; x++) { const o = s.u.uCube.value[x]; o.set(0, 0, 0); for (let g = 0; g < 6; g++) { const bk = B[x * 6 + g]; if (bk > 0) { const k = Math.max(bk - vg[g] * S[x * 6 + g], bk * 0.1); o.x += G[g].x * k; o.y += G[g].y * k; o.z += G[g].z * k; } } }
     for (let j = 0; j < 3; j++) { const i = s.slot[j], kc = s.u.uKc.value[j]; if (i < 0) { kc.set(0, 0, 0); continue; } const l = L[i]; dir.subVectors(s.p, l.pos).normalize(); const k = l.k * Math.max(l.point, dir.dot(l.dir)) * s.w[j] * vg[l.g]; kc.copy(G[l.g]).multiplyScalar(k); s.u.uKp.value[j].set(l.pos.x, l.pos.y, l.pos.z, Math.max(l.size, 0.03)); }
-    s.fresh = false;
+    s.fresh = false; s.after?.(s.u, dt);
   }
 
   // ---- world --------------------------------------------------------------------------------------------------------------------

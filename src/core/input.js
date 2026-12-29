@@ -364,17 +364,18 @@ export function createInput(ctx = {}, { root = document.body, canvas = root.quer
     const [p, q] = b.svg.children; p.setAttribute('d', scrawl(b.w / 2 - 2, b.h / 2 - 2, b.w, -2.75, 1.03, 0.3)); q.setAttribute('d', scrawl(b.w / 2 - 1, b.h / 2 - 3, b.w + 3, 0.35, 0.36, 0.3));
   }
   function dress(b, word, icon) { b.word = word; b.el.querySelector('.tc-i')?.remove(); b.span.textContent = word; if (icon) b.span.insertAdjacentHTML('beforebegin', iconSvg(ICON[icon])); }
+  let walks = true; // while a film scene holds him there is nothing to press
   function visible(b) {
     if (E.on) return b.set === E.set; if (b.key === 'pause') return true; if (b === GRABB) return L.grab; if (L.grab) return false;
     if (b.key === 'use') return !!L.use; if (b.key === 'answer') return L.answer; if ((b.set === 'f') !== L.fight) return false;
     if (b.key === 'item') return !!L.item; if (b === WEAP) { const s = ctx.combat?.state, n = s?.weapons?.length ?? s?.weapons?.size; return L.weapon ? true : n === undefined ? !!s?.weapon : n > 1; }
-    return b.kind === 'vaar' || b.key === 'block' || sets[b.set][b.key];
+    return b.kind === 'vaar' || b.key === 'block' || (sets[b.set][b.key] && (walks || b.key === 'breath'));
   }
   function show() {
     const live = E.on || (enabled && I.mode === 'touch' && !I.portrait); layer.classList.toggle('live', live); document.documentElement.classList.toggle('tc-play', enabled && I.mode === 'touch');
     for (const b of B) { const v = live && visible(b); if (v !== b.vis) { b.vis = v; b.el.classList.toggle('on', v); if (!v) b.el.classList.remove('dn'); } }
     for (const f of fingers) if (f.b && !f.b.vis) { letGo(f, now(), true); adopt(f, true); }              // its button is gone: the thumb goes on looking around
-    rest.classList.toggle('on', live && !E.on && !stick && !learned && !L.grab);
+    rest.classList.toggle('on', live && walks && !E.on && !stick && !learned && !L.grab);
     if (I.mode === 'touch' && !sets[L.fight ? 'f' : 'e'].crouch) drop(CROUCH, now());                    // no Jhuko button, so nobody could stand up
   }
   function layout(o) {
@@ -529,6 +530,7 @@ export function createInput(ctx = {}, { root = document.body, canvas = root.quer
 
   // ---- everything together --------------------------------------------------------------------------------------------------------------------
   const I = {
+    walks(v) { if (v !== walks) { walks = v; if (I.mode === 'touch') show(); } },
     mode: 'desk', move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, dodgeDir: { x: 0, y: -1 }, throwDir: { x: 0, y: 1 }, tap: null, enabled: true, locked: false, free: false, pad: false, portrait: false,
     down: (a) => on[IDX[a]] === 1, hit: (a) => hitF[IDX[a]] === 1, up: (a) => upF[IDX[a]] === 1,
     held: (a) => { const i = IDX[a]; return on[i] ? Math.max(0, last - since[i]) / 1000 : upF[i] ? dur[i] / 1000 : 0; },

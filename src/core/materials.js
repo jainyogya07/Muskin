@@ -74,6 +74,17 @@ float mAO = 1.0;
     return g;
   }
 #endif
+#ifdef PANE
+  uniform vec3 uPo; uniform vec3 uPu; uniform vec3 uPv; uniform vec3 uPl; uniform vec4 uPk;
+  float pH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+  float mPane( vec3 P ) { // shadows of the water that runs down the windscreen
+    vec3 n = cross( uPu, uPv ); float k = dot( uPo - P, n ) / dot( uPl, n ); if ( k < 0.0 ) return 1.0; vec3 r = P + uPl * k - uPo; vec2 q = vec2( dot( r, uPu ), dot( r, uPv ) ); float s = 0.0, t = uPk.x, soft = 1.0 / ( 1.0 + 2.2 * k );
+    for ( int i = 0; i < 2; i ++ ) { float fi = float( i ), S = i == 0 ? 0.074 : 0.043, u = q.x / S + fi * 0.37, id = floor( u ), h = pH( vec2( id, fi * 7.0 + 3.0 ) ), h2 = pH( vec2( id + 31.0, fi ) ), x = u - id - 0.5 + 0.30 * ( h2 - 0.5 ) + 0.13 * sin( q.y * ( 17.0 + 13.0 * h ) + h * 40.0 ) + 0.05 * sin( q.y * 47.0 + h2 * 30.0 );
+      float y = fract( q.y * ( 0.9 + 0.8 * h ) + t * ( 0.05 + 0.16 * h2 ) + h * 9.0 ), w = mix( 34.0, 120.0, soft ); s += exp( - x * x * w ) * ( smoothstep( 0.0, 0.025, y ) * exp( - y * 13.0 ) * 1.1 + 0.42 * ( 1.0 - y ) ) * step( h, 0.78 ) * ( 0.55 + 0.45 * soft ); }
+    vec2 g = q / 0.034, c = floor( g ); vec2 o = vec2( pH( c + 3.0 ), pH( c + 17.0 ) ) - 0.5; float d = length( g - c - 0.5 - o * 0.5 ), z = 0.12 + 0.20 * pH( c + 41.0 ); s += 0.42 * soft * smoothstep( z + 0.05, z - 0.04, d ) * step( pH( c + 57.0 ), 0.62 );
+    return mix( 1.0, clamp( 1.42 - 1.25 * s, 0.22, 1.42 ), uPk.y );
+  }
+#endif
 vec3 mSpec( vec3 N, vec3 V, vec3 L, vec3 f0, float a, float grow ) {
   vec3 H = normalize( L + V ); float nl = max( dot( N, L ), 0.0 ), nv = max( dot( N, V ), 1e-3 ), nh = max( dot( N, H ), 0.0 ), vh = max( dot( V, H ), 0.0 );
   float b = clamp( a + grow, 0.0, 1.0 ), b2 = b * b, q = nh * nh * ( b2 - 1.0 ) + 1.0; float D = b2 / ( 3.14159 * q * q ) * ( a * a / max( b2, 1e-5 ) );
@@ -205,6 +216,9 @@ const FBAKE = /* glsl */`
     #else
       vec3 B0 = vL0, B1 = vL1;
     #endif
+    #ifdef PANE
+      { float pn = mPane( vWp ); B0.y *= pn; B1.x *= pn; }
+    #endif
     mBaked( B0, B1, Nw, mW( nonPerturbedNormal ), Vw, rS, material.specularColorBlended, md, ms );
     reflectedLight.indirectSpecular *= clamp( dot( md, vec3( 6.0 ) ), 0.10, ENVMAX );
   #else
@@ -287,6 +301,7 @@ export function createMaterials(ctx) {
     else if (d.kind === 'stain') { m = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, fog: false, toneMapped: false }); m.premultipliedAlpha = true; }   // coloured water: it takes light away from what is behind it
     else {
       m = base(d); const defs = { ...(place.box ? { BOXENV: 1 } : {}) }, U = { ...place.u }, P = { uniforms: {}, femissive: '' };
+      if (place.pane) { defs.PANE = 1; Object.assign(U, place.pane); }
       if (d.glowNear) defs.WAXGLOW = 1;
       if (d.kind === 'glass') { defs.GLASS = 1; m.transparent = true; m.premultipliedAlpha = true; m.depthWrite = false; m.roughness = 0.06; m.color.set('#0a0d10'); m.side = THREE.DoubleSide; m.forceSinglePass = true; }
       if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }

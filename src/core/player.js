@@ -8,7 +8,7 @@ export function createPlayer(ctx) {
   const { camera, scene, q } = ctx, p = {
     pos: new THREE.Vector3(), eye: new THREE.Vector3(0, EYE, 0), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, roll: 0, state: 'still', noise: 0, hidden: null, sink: 0, height: EYE, radius: 0.3, slow: 1, free: false, fov: 60, fovAdd: 0, moving: 0, crouched: false, canRun: true,
   };
-  camera.rotation.order = 'YXZ'; let locked = 'none', lim = null, lim0 = 0, turn = null, dist = 0, foot = 0, trauma = 0, bobK = 0, t = 0, kp = 0, ky = 0, vkp = 0, vky = 0, crouchT = false, yS = 0, lean = 0, wind = 0; const pushV = new THREE.Vector3(), a = new THREE.Vector3(), off = new THREE.Vector3(), tgt = new THREE.Vector3();
+  camera.rotation.order = 'YXZ'; let still = 0, locked = 'none', lim = null, lim0 = 0, turn = null, dist = 0, foot = 0, trauma = 0, bobK = 0, t = 0, kp = 0, ky = 0, vkp = 0, vky = 0, crouchT = false, yS = 0, lean = 0, wind = 0; const pushV = new THREE.Vector3(), a = new THREE.Vector3(), off = new THREE.Vector3(), tgt = new THREE.Vector3();
   // ---- torch: phone light, lags a little behind the head
   const torch = new THREE.SpotLight(0xdfeaff, 0, 18, rad(46), 0.9, 1.75); torch.visible = false; torch.position.set(0, 1.4, 0); scene.add(torch, torch.target);
   if (q.shadow) { torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = 0.12; torch.shadow.camera.far = 14; torch.shadow.bias = -0.0006; torch.shadow.normalBias = 0.012; torch.shadow.radius = 3; torch.shadow.autoUpdate = false; } torch.map = cookie();
@@ -28,7 +28,7 @@ export function createPlayer(ctx) {
     crouch(on) { crouchT = on; p.crouched = on; },
     get trauma() { return trauma; },
     update(dt) {
-      t += dt; const I = ctx.input, look = locked !== 'all' && !turn, walk = locked === 'none' && !p.hidden;
+      t += dt; const I = ctx.input, look = locked !== 'all' && !turn, walk = locked === 'none' && !p.hidden; still = walk || I?.mode !== 'touch' ? 0 : still + dt; I?.walks?.(still < 0.7);
       if (I && look) { p.yaw += I.look.x; p.pitch = clamp(p.pitch + I.look.y, -1.45, 1.45); if (lim) { p.yaw = lim0 + clamp(wrap(p.yaw - lim0), -(lim.yaw ?? 3.2), lim.yaw ?? 3.2); p.pitch = clamp(p.pitch, -(lim.pitch ?? 1.45), lim.pitch ?? 1.45); } }
       if (turn) { turn.t += dt; const k = clamp(turn.t / turn.sec), e = k * k * (3 - 2 * k); p.yaw = turn.y0 + turn.dy * e; p.pitch = turn.x0 + turn.dx * e; if (k >= 1) { const d = turn.done; turn = null; d(); } }
       if (I?.hit?.('torch') && locked === 'none' && ctx.flags?.torch !== false) p.torch(!torchOn);
