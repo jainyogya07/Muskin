@@ -1,0 +1,9 @@
+{
+ "bed_suite": {"f": "bed_suite.mp3", "loop": true, "v": 0.237, "near": 1, "far": 50, "cat": "amb"},
+ "su_chime": {"f": "su_chime.mp3", "n": 4, "v": 0.296, "near": 1.5, "far": 26, "cat": "sfx"},
+ "su_eat": {"f": "su_eat.mp3", "v": 0.488, "near": 1.4, "far": 26, "cat": "sfx"},
+ "su_lean": {"f": "su_lean.mp3", "v": 0.628, "near": 3, "far": 60, "cat": "sfx"},
+ "su_shade": {"f": "su_shade.mp3", "n": 2, "v": 0.263, "near": 1.6, "far": 26, "cat": "sfx"},
+ "su_spoon": {"f": "su_spoon.mp3", "n": 3, "v": 0.511, "near": 1.2, "far": 22, "cat": "sfx"},
+ "su_steps": {"f": "su_steps.mp3", "loop": true, "v": 1.181, "near": 3, "far": 60, "cat": "sfx"}
+}

@@ -234,7 +234,7 @@ const FGLASS = /* glsl */`
 
 export function createMaterials(ctx) {
   const { renderer, q, assets } = ctx, NF = q.phone ? 4 : 10, NS = q.phone ? 0 : 4;
-  const G = { uTime: { value: 0 }, uWind: { value: 1 }, uCapA: { value: v4(NCAP) }, uCapB: { value: v4(NCAP) } };
+  const G = { uTime: { value: 0 }, uWind: { value: 1 }, uHang: { value: new THREE.Vector4(0, 0, 0, 0) }, uCapA: { value: v4(NCAP) }, uCapB: { value: v4(NCAP) } };
   const pmrem = new THREE.PMREMGenerator(renderer), empty = new THREE.Scene(); empty.background = new THREE.Color(0x000000);
   const ENVSIZE = q.phone ? 64 : 128, blackEnv = pmrem.fromScene(empty, 0, 0.1, 10, { size: ENVSIZE });
   const zero = { uBoxMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uBoxMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: new THREE.Vector3(1, 1, 1) } };
@@ -272,6 +272,7 @@ export function createMaterials(ctx) {
     const lm = full.endsWith('@lm'), name = full.replace('@lm', ''), key = full; if (place.mats.has(key)) return place.mats.get(key);
     const [top, under] = name.split('+'), d = DEF[top] ?? {}, mode = lm ? 'lm' : 'vl'; let m;
     if (d.kind === 'window') m = windowGlow(place); else if (d.kind === 'shaft') m = shaft(place);
+    else if (d.kind === 'stain') { m = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, fog: false, toneMapped: false }); m.premultipliedAlpha = true; }   // coloured water: it takes light away from what is behind it
     else {
       m = base(d); const defs = { ...(place.box ? { BOXENV: 1 } : {}) }, U = { ...place.u }, P = { uniforms: {}, femissive: '' };
       if (d.glowNear) defs.WAXGLOW = 1;
@@ -282,6 +283,8 @@ export function createMaterials(ctx) {
       if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; if (/ground|leaves|dirt|mud/.test(top)) defs.SOIL = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
       if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
       if (d.wind === 1) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
+      if (d.hang) { P.uniforms.uHang = G.uHang; P.vpars = 'uniform vec4 uHang;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float L = max( ${d.hang.toFixed(3)} - w0.y, 0.0 ), p = uTime * 1.92; vec2 to = uHang.xy - w0.xz; float q = length( to );
+        vec2 a = to / max( q, 0.001 ) * uHang.z * smoothstep( 0.1, 1.6, q ) + ( 0.006 + uHang.w ) * vec2( sin( p + w0.x * 3.1 + w0.z * 1.7 ), sin( p * 1.07 + w0.z * 2.9 - w0.x * 1.3 ) ); transformed.xz += a * L; transformed.y += L * ( 1.0 - sqrt( max( 1.0 - dot( a, a ), 0.2 ) ) ); }`; }   // things on threads under the ceiling: they swing, and they can all be pulled towards one point
       if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }
       patch(m, mode, U, { defs, patch: P.femissive || P.fcolor || P.vbegin ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
     }

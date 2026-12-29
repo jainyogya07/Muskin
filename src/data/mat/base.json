@@ -466,5 +466,82 @@
  "metal_white": {
   "color": "#b9bcb8",
   "rough": 0.42
- }
+ },
+ "tile_white": {},
+ "tile_oct": {},
+ "enamel": {},
+ "copper": {},
+ "brain": {},
+ "kitchenset": {
+  "side": 2
+ },
+ "enamel_b": {
+  "color": "#0d0d0e",
+  "rough": 0.15
+ },
+ "bulb3": {
+  "color": "#eef6ff",
+  "rough": 0.3,
+  "glow": [
+   0.8,
+   0.93,
+   1.0
+  ],
+  "glowK": 12,
+  "group": 3
+ },
+ "juice": {
+  "kind": "stain",
+  "color": "#d07a86"
+ },
+ "lens": {
+  "kind": "glass"
+ },
+ "frost": {
+  "color": "#dbe4ea",
+  "rough": 0.95
+ },
+ "card_note": {
+  "color": "#d9cba8",
+  "rough": 0.92
+ },
+ "tie_b": {
+  "color": "#141c33",
+  "rough": 0.62
+ },
+ "label0": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label1": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label2": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label3": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label4": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label5": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "label6": {
+  "color": "#cdbd98",
+  "rough": 0.9
+ },
+ "paint_w": {},
+ "key_iron": {"tex": "iron"},
+ "key_brass": {"tex": "brass"},
+ "key_iron_h": {"tex": "iron", "hang": 5.36, "side": 2},
+ "key_brass_h": {"tex": "brass", "hang": 5.36, "side": 2},
+ "thread_h": {"color": "#1c1612", "rough": 0.9, "hang": 5.36},
+ "canvas_c": {"color": "#b9b2a2", "rough": 0.85}
 }

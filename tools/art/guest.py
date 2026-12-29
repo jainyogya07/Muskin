@@ -87,41 +87,95 @@ def suit(h, J, nk, gc, cap=.030):
     return bd, tr
 
 
+# the two men this file makes: the guest who has sat too long, and Muskin's double (jacket, hood down, bag, he is crying)
+MEN = dict(guest=dict(h=dict(gender=1, age=54, weight=.50, muscle=.25, height=1.78, seed=31), tone=.46, gray=.22, skin=dict(scalp="short", extra=dict(pale=.45, circles=.75, veins=.25, blush=.35), hair=(.020, .016, .014)), hand=dict(extra=dict(pale=.45, veins=.5)), eye=dict(age=54, red=.45, milky=.12), teeth=dict(age=54, dirt=.12), base={"smile": .92, "wide": .30, "browUp": .22}),
+           double=dict(h=dict(gender=1, age=27, weight=.42, muscle=.50, height=1.76, seed=215), tone=.50, gray=0., skin=dict(age=27, beard=.55, scalp="short", extra=dict(circles=.60, blush=.75, veins=.10)), hand=dict(), eye=dict(age=27, red=.95), teeth=dict(age=27, dirt=.0), base={"cry": .62, "browUp": .30, "wide": .12, "jawOpen": .03}))
+
+
+def ribbon(p, up, w, mat):
+    """a strap: a flat band along p, up is its width"""
+    p = catmull(p, 6); s = np.r_[0, np.cumsum(mm(np.diff(p, axis=0), axis=1))]; up = np.broadcast_to(np.asarray(up, float), p.shape); V = np.stack([p + up * w * k for k in (-.5, .5)], 1); a = Geo(V, grid_faces(len(p), 2), np.stack([np.repeat(np.array([[0, w]]), len(p), 0), np.repeat(s[:, None], 2, 1)], -1) / .5, mat, 70); return merge([a, a.copy().flip()])
+
+
+def streetwear(gc, J):
+    """the same cut worn as a rain jacket: no tie, no cuffs, no buttons; the hood is up, a bag on both shoulders"""
+    out = []; z = J["neck"][2]
+    for g in gc:
+        m, z0, z1 = set(map(str, g.M)), g.V[:, 2].min(), g.V[:, 2].max()
+        if m & {"tie", "bakelite"} or (m == {"linen"} and z1 < 1.30) or (m == {"suit"} and z0 > 1.10 and z1 > 1.49): continue
+        out.append(g.mat("denim" if z0 < .1 else "jacket") if m == {"suit"} else g.mat("tee") if m == {"linen"} else g.mat("boot"))
+    bag = merge([rbox(.29, .155, .43, .055, "canvas_bag").mv(0, -.205, z - .270), rbox(.225, .055, .20, .024, "canvas_bag").mv(0, -.295, z - .350), rbox(.27, .13, .05, .022, "canvas_bag").mv(0, -.200, z - .058)]); out.append(bag)
+    for s in (-1, 1): out.append(ribbon([[s * .085, -.135, z - .075], [s * .098, -.070, z - .010], [s * .108, .010, z + .004], [s * .118, .085, z - .050], [s * .126, .128, z - .130], [s * .138, .132, z - .230], [s * .158, .085, z - .330], [s * .172, -.020, z - .395], [s * .150, -.130, z - .420]], (s * .93, 0, .36), .046, "canvas_bag"))
+    return out
+
+
+def hood_prim():
+    """the hood of the film: a real piece of cloth that fell on this head once; every second thread of it. It goes with the head, its hem stays on the shoulders"""
+    q = np.load(os.environ.get("HOOD", "/tmp/claude-0/s/544605272764/scratchpad/film/hood.npz")); uw = q["uvw"]; n, k = 63, 151; a, b = np.round(uw[:, 0] * (n - 1)).astype(int), np.round(uw[:, 1] * (k - 1)).astype(int); G = -np.ones((n, k), int); G[a, b] = np.arange(len(uw)); G = np.where(G < 0, G[:, ::-1], G)          # the last row is folded and sewn: its second half is its first half
+    i, j = (np.unique(np.r_[np.arange(0, m, 2), m - 1]) for m in (n, k)); V = q["V"][G[np.ix_(i, j)]].astype(float); U = np.stack(np.meshgrid(i / (n - 1), j / (k - 1), indexing="ij"), -1); return Geo(V, grid_faces(len(i), len(j)), np.stack([U[..., 1] * .62, U[..., 0] * .36], -1), "hood", 80)
+
+
+def tears(maps, m, V, J):
+    """two wet lines from every eye down to the jaw: smooth, a little darker, thicker where they stop"""
+    import cv2
+    wet = np.zeros((1024, 2048), np.float32)
+    for s, e in ((-1, J["eyeL"]), (1, J["eyeR"])):
+        for x0, x1, z1 in ((-.002, .006, -.072), (.011, .015, -.046)):
+            P = []
+            for k in np.linspace(0, 1, 12):
+                x, z = e[0] + s * (x0 + (x1 - x0) * k + .0012 * np.sin(k * 9)), e[2] - .0125 + (z1 + .0125) * k; d_ = np.hypot(V[:, 0] - x, V[:, 2] - z); near = d_ < max(.0045, d_.min() + .001); i = np.argmax(np.where(near, V[:, 1], -9)); P.append(cell(m.UV[i:i + 1], "head")[0])
+            P = np.array(P); k = np.linspace(0, 1, len(P)); kk = np.linspace(0, 1, 60); P = np.stack([np.polyval(np.polyfit(k, P[:, i], 3), kk) for i in (0, 1)], 1); P[:, 1] += .0009 * np.sin(kk * 11 + x0 * 900); q = np.stack([P[:, 0] * 2048, (1 - P[:, 1]) * 1024], 1); cv2.polylines(wet, [np.round(q * 16).astype(np.int32)], False, 1., 3, cv2.LINE_AA, 4); cv2.circle(wet, tuple(int(v) for v in q[-1]), 4, 1., -1, cv2.LINE_AA)
+    wet = cv2.GaussianBlur(wet, (0, 0), 1.1); r = maps[2].astype(np.float32); r[..., 1] = r[..., 1] * (1 - wet) + 26 * wet; maps[2][:] = r.astype(np.uint8); a = maps[0].astype(np.float32); a *= (1 - .16 * wet)[..., None]; maps[0][:] = a.astype(np.uint8)
+
+
+def hood_out(J):
+    h = hood_prim(); t = h.V[h.F]; return h if (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * (t.mean(1) - (J["head"] + [0, 0, .06]))).sum() > 0 else h.flip()
+
+
+def under(V, hg, gap=.005):
+    """whatever is under the cloth stays under it"""
+    n = np.zeros_like(hg.V); t = hg.V[hg.F]; f = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); [np.add.at(n, hg.F[:, i], f) for i in range(3)]; n /= np.maximum(mm(n, axis=1, keepdims=True), 1e-12); d, k = cKDTree(hg.V).query(V); o = ((V - hg.V[k]) * n[k]).sum(1); push = np.where(d < .035, np.maximum(o + gap, 0), 0); return V - n[k] * push[:, None]
+
+
 def main():
-    out = sys.argv[1]; tex = "tex" in sys.argv; h = H.Human(gender=1, age=54, weight=.50, muscle=.25, height=1.78, seed=31); J = h.J; nk = J["neck"]; prims = []; gc = []
+    out = sys.argv[1]; tex = "tex" in sys.argv; NAME = "double" if "double" in sys.argv else "guest"; Q = MEN[NAME]; h = H.Human(**Q["h"]); J = h.J; nk = J["neck"]; prims = []; gc = []
     # ---- head, eyes, teeth, hands: one draw call
     hd = H.own_uv(H.part(h, "head")); maps = None
     if tex: maps = [np.zeros((1024, 2048, 3), np.uint8) for _ in range(3)]
     def put(k, m):
         x, y, w, q = CELLS[k]
         for a, i in zip(maps, m): a[int(y * 1024):int((y + q) * 1024), int(x * 2048):int((x + w) * 2048)] = np.asarray(Image.fromarray(i).resize((int(w * 2048), int(q * 1024)), Image.LANCZOS))
-    H.grayness = lambda *a: .22
-    if tex: put("head", H.skin(hd, 1024, tone=.46, scalp="short", extra=dict(pale=.45, circles=.75, veins=.25, blush=.35), hair=(.020, .016, .014))); put("teeth", H.teeth_maps(512, age=54, dirt=.12)); put("eye", H.eye_maps(512, age=54, red=.45, milky=.12)); put("hair", hair_maps())
-    base = {"smile": .92, "wide": .30, "browUp": .22}; P_ = []
+    H.grayness = lambda *a: Q["gray"]
+    if tex: put("head", H.skin(hd, 1024, tone=Q["tone"], **Q["skin"])); put("teeth", H.teeth_maps(512, **Q["teeth"])); put("eye", H.eye_maps(512, **Q["eye"])); put("hair", hair_maps())
+    base = Q["base"]; P_ = []; hg = hood_out(J) if NAME == "double" else None
     drop = [n for n in ("lashes",) if n in hd.gnames]; hd = hd.drop(*drop) if drop else hd; skin = H.decimate(hd.pick("body"), 5200); rest = hd.drop("body"); eye = rest.pick("eyeL", "eyeR"); teeth = rest.drop("eyeL", "eyeR"); teeth = H.decimate(teeth, 1100) if teeth.tris > 1200 else teeth
+    if tex and NAME == "double": b_ = hd.pick("body"); tears(maps, b_, H.posed(b_, None, base), J)
     def add(m, k, fl):
         V = H.posed(m, None, base); q = lambda n: m.expr.get(n, np.zeros_like(V)); return dict(V=V, F=m.F, N=H.normals(V, m.F, m.weld), U=cell(m.UV, k), J=q("jawOpen") * .7, B=q("blinkL") + q("blinkR"), S=q("smile") * .55 + q("wide") * .5, W=wide(m.W), I=np.full(len(V), fl))
     P_.append(add(skin, "head", 0.)); P_.append(add(teeth, "teeth", 0.))
-    m, V, U = hair_cap(hd, base); m.V = V; m.UV = U; b0, m.expr = m.expr, {k: v for k, v in m.expr.items() if k in ("jawOpen", "blinkL", "blinkR", "smile", "wide")}; m = H.decimate(m, 2600, keep=lambda q: np.zeros(len(q.V))); d = add(m, "hair", 0.); d["V"] = m.V; d["N"] = H.normals(m.V, m.F, m.weld); P_.append(d)
+    m, V, U = hair_cap(hd, base); m.V = V; m.UV = U; b0, m.expr = m.expr, {k: v for k, v in m.expr.items() if k in ("jawOpen", "blinkL", "blinkR", "smile", "wide")}; m = H.decimate(m, 2600, keep=lambda q: np.zeros(len(q.V))); d = add(m, "hair", 0.); d["V"] = m.V = under(m.V, hg) if hg is not None else m.V; d["N"] = H.normals(m.V, m.F, m.weld); P_.append(d)
     for n in ("eyeL", "eyeR"): m = eye.pick(n); m = H.decimate(m, 420) if m.tris > 460 else m; d = add(m, "eye", 1.); d["J"] = d["V"] - J[n]; t = d["V"][d["F"]]; bad = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * (t.mean(1) - J[n])).sum() < 0; d["F"] = d["F"][:, ::-1] if bad else d["F"]; d["N"] = -d["N"] if bad else d["N"]; d["B"] *= 0; d["S"] *= 0; P_.append(d)
     for s in "LR":
         q = H.own_uv(H.part(h, "hand" + s)); 
-        if s == "L" and tex: put("hand", H.skin(q, 1024, tone=.46, extra=dict(pale=.45, veins=.5)))
+        if s == "L" and tex: put("hand", H.skin(q, 1024, tone=Q["tone"], **Q["hand"]))
         q = H.decimate(q, 1500) if q.tris > 1600 else q; z = np.zeros_like(q.V); P_.append(dict(V=q.V, F=q.F, N=q.N, U=cell(q.UV, "hand"), J=z, B=z, S=z, W=wide(q.W), I=np.zeros(len(z))))
-    if tex: [Image.fromarray(a).save(f"{TEX}/guest_{q}.png") for a, q in zip(maps, "anr")]
+    if tex: [Image.fromarray(a).save(f"{TEX}/{NAME}_{q}.png") for a, q in zip(maps, "anr")]
     n0 = np.cumsum([0] + [len(p["V"]) for p in P_]); cat = lambda k: np.concatenate([p[k] for p in P_]); W = H.max4(cat("W")); o = np.argsort(-W, 1, "stable")[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); w8 = np.floor(w * 255 + .5).astype(int); w8[:, 0] += 255 - w8.sum(1); o = np.where(w8 > 0, o, 0); q20 = lambda a: H._y(np.clip(a * 20, -1, 1)); U = cat("U")
-    prims.append(dict(node="body", mat="guest", idx=np.concatenate([p["F"] + k for p, k in zip(P_, n0)]), attr=dict(POSITION=H._y(cat("V")), NORMAL=H._y(cat("N")), TEXCOORD_0=np.stack([U[:, 0], 1 - U[:, 1]], -1), JOINTS_0=o.astype(np.uint8), WEIGHTS_0=w8.astype(np.uint8), _JAW=q20(cat("J")), _BLK=q20(cat("B")), _SML=q20(cat("S")), _FID=np.stack([0 * cat("I"), cat("I")], 1))))
+    prims.append(dict(node="body", mat=NAME, idx=np.concatenate([p["F"] + k for p, k in zip(P_, n0)]), attr=dict(POSITION=H._y(cat("V")), NORMAL=H._y(cat("N")), TEXCOORD_0=np.stack([U[:, 0], 1 - U[:, 1]], -1), JOINTS_0=o.astype(np.uint8), WEIGHTS_0=w8.astype(np.uint8), _JAW=q20(cat("J")), _BLK=q20(cat("B")), _SML=q20(cat("S")), _FID=np.stack([0 * cat("I"), cat("I")], 1))))
     print("face and hands", len(prims[0]["idx"]), {k: v.round(3).tolist() for k, v in J.items() if k in ("neck", "hips", "chest", "armL", "handL", "thighL", "head")})
-    bd, tr = suit(h, J, nk, gc)
+    bd, tr = suit(h, J, nk, gc); gc = streetwear(gc, J) if NAME == "double" else gc
     def wb(p):
         d_, k = tr.query(p, 6); w = 1 / (d_ + .004) ** 2; W = (bd.W[k] * w[..., None]).sum(1) / w.sum(1)[:, None]; return wide(W)
     prims += geo_prims(merge(gc), wb); merged = {}
+    if NAME == "double":
+        def wh(p): k = np.clip((p[:, 2] - J["neck"][2] - .005) / .075, 0, 1); k = k * k * (3 - 2 * k); W = np.zeros((len(p), len(H.BONES))); W[:, H.BONES.index("head")] = k; W[:, H.BONES.index("chest")] = 1 - k; return wide(W)
+        prims += geo_prims(hg, wh)
     for p in prims:
         if p["mat"] in merged and set(p["attr"]) == set(merged[p["mat"]]["attr"]): q = merged[p["mat"]]; q["idx"] = np.r_[q["idx"], p["idx"] + len(q["attr"]["POSITION"])]; q["attr"] = {k: np.concatenate([q["attr"][k], p["attr"][k]]) for k in q["attr"]}
         else: merged[p["mat"]] = p
     extra = []; import framehead as FH
     for n in FH.X: extra.append((n, "head" if n == "frame" else "hips", [0, 0, 1.]))
-    RM.write_glb(f"{out}/guest.glb", list(merged.values()), dict(name="guest", joints={b: [round(float(q), 5) for q in J[b]] for b in H.BONES}, height=1.78, eye=[round(float(x), 5) for x in (J["eyeL"] + J["eyeR"]) / 2]), skins=H.skeleton(J, extra)); print({k: len(v["idx"]) for k, v in merged.items()}, "total", sum(len(v["idx"]) for v in merged.values()))
+    RM.write_glb(f"{out}/{NAME}.glb", list(merged.values()), dict(name=NAME, joints={b: [round(float(q), 5) for q in J[b]] for b in H.BONES}, height=Q["h"]["height"], eye=[round(float(x), 5) for x in (J["eyeL"] + J["eyeR"]) / 2]), skins=H.skeleton(J, extra)); print({k: len(v["idx"]) for k, v in merged.items()}, "total", sum(len(v["idx"]) for v in merged.values()))
 
 
 if __name__ == "__main__": main()

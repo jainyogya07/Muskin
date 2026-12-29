@@ -86,6 +86,14 @@ def weld(g):
     return dict(P=g.V[f][i], N=N[i], UV=g.UV[f][i], L=g.L[f][i], F=inv.reshape(-1, 3))
 
 
+CLEAR = ("glass", "juice", "lens")
+def part(g, on):
+    """some of the faces, as a Geo of its own"""
+    o = g.copy(); o.F = g.F[on]; o.M = g.M[on]
+    if np.ndim(g.crease): o.crease = np.asarray(g.crease)[on]
+    return o
+
+
 def bake(room, spp=192, quick=False, mid=False):
     """quick: 1/4 size, 24 spp (about 20 s). mid: half size, 64 spp. final: full size (only the lead runs it)"""
     import bpy
@@ -106,10 +114,13 @@ def bake(room, spp=192, quick=False, mid=False):
         u = me.uv_layers.new(name="lm"); u.data.foreach_set("uv", w["L"][li].astype(np.float32).ravel())
         if not lm: me.color_attributes.new("bake", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = me.color_attributes["bake"]
         me.update(); me.normals_split_custom_set_from_vertices(w["N"]); ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
-        if names[0] in ("glass", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
+        if names[0] in ("glass", *CLEAR, "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard") or "door_in" in name: ob.visible_shadow = ob.visible_diffuse = False                      # light goes through panes
         objs.append((ob, lm, w, g, names)); return ob
     for n, l in room.L.items(): add("L:" + n, merge(l), True)
-    for n, l in room.V.items(): add("V:" + n, merge(l), False)
+    for n, l in room.V.items():                                                           # a jar: its glass is a separate object in the bake, so that light reaches what stands inside
+        g = merge(l); c = np.array([q in CLEAR for q in g.M])
+        if c.any() and not c.all() and "door_in" not in n: add("V:" + n, part(g, ~c), False); add("V:" + n + ".clear", part(g, c), False)
+        else: add("V:" + n, g, False)
     pg = probes(room)
     if pg is not None: add("P:probes", pg, False)
     for i, g in enumerate(room.block): add(f"B:{i}", g, False)
@@ -144,14 +155,14 @@ def bake(room, spp=192, quick=False, mid=False):
             for o in sc.objects: o.select_set(False)
             t1 = time.time()
             def show(v):
-                for q in objs: a_ = room.alt.get(q[0].name[2:]); q[0].hide_render = a_ is not None and a_ != v
+                for q in objs: a_ = room.alt.get(q[0].name[2:].split(".")[0]); q[0].hide_render = a_ is not None and a_ != v
             show(0)
             if lm:
                 for k, o in enumerate(sel): o[0].select_set(True)
                 bpy.context.view_layer.objects.active = sel[0][0]; bpy.ops.object.bake(type="DIFFUSE", target="IMAGE_TEXTURES", use_clear=True); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); out[f"lm{half}"] = a.reshape(size, size, 4)[..., :3].copy()
             else:
                 for o in sel:
-                    show(room.alt.get(o[0].name[2:], 0))
+                    show(room.alt.get(o[0].name[2:].split(".")[0], 0))
                     for q in sc.objects: q.select_set(False)
                     o[0].select_set(True); bpy.context.view_layer.objects.active = o[0]; bpy.ops.object.bake(type="DIFFUSE", target="VERTEX_COLORS", use_clear=True); ca = o[0].data.color_attributes["bake"]; a = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get("color", a); o[2][f"vc{half}"] = a.reshape(-1, 4)[:, :3].copy()
             print(f"  bake half {half} {'map' if lm else 'verts'} {time.time()-t1:.1f}s", flush=True)

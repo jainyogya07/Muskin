@@ -2,6 +2,7 @@
 // World: colliders, floors, line of sight. All metadata is in house numbers (x east, y north, z up); see space.js.
 import * as THREE from 'three';
 import { clamp } from './space.js';
+import { createFlames } from '../fx/flames.js';
 
 const PI = Math.PI, CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
 const COLORS = {
@@ -72,7 +73,7 @@ export function createPlaces(ctx) {
       const wantLm = meshes.some((m) => m.material.name.endsWith('@lm'));
       if (wantLm) { const [a, b] = await Promise.all([assets.light(name + '_lm0').catch(() => null), assets.light(name + '_lm1').catch(() => null)]); if (a) P.u.tLm0.value = a; if (b) P.u.tLm1.value = b; }
       await Promise.all(meshes.map(async (m) => { const n = m.material.name; m.material = await mats.env(P, n); const see = m.material.transparent || /^(glow|shaft|glass|bulb)/.test(n); m.receiveShadow = !see; m.castShadow = !see && !/^(ceiling|sky)/.test(m.name); m.frustumCulled = true; if (see) m.renderOrder = /^shaft/.test(n) ? 3 : 2; }));
-      P.meshes = meshes; g.scene.updateMatrixWorld(true); all.set(name, P); scene.add(P.group);
+      P.meshes = meshes; if (P.flames.length) P.group.add(createFlames(P, mats.G.uTime)); g.scene.updateMatrixWorld(true); all.set(name, P); scene.add(P.group);
       P.solids = (P.meta.col ?? []).map((c) => ({ ...c, on: c.on !== false, place: P })); P.floors = P.meta.floor ?? [];
       const tx = new Set([P.u.tLm0.value, P.u.tLm1.value]); for (const m of P.mats.values()) for (const t of [m.map, m.normalMap, m.roughnessMap, ...Object.values(m.userData.u ?? {}).map((u) => u.value)]) if (t?.isTexture) tx.add(t);
       // in the background, while the player walks: a few textures per picture, shaders compiled by the driver on the side. So nothing jerks
@@ -98,7 +99,7 @@ export function createPlaces(ctx) {
   /** uniforms of one place: group colours, lamp slots (nearest and brightest lamps, faded in and out), reflection strength */
   function push(P, dt, at, now) {
     const { uGc, uLp, uLd, uLg, uLh, uLc } = P.u; for (let i = 0; i < 6; i++) { const k = P.level[i] * P.flick[i], c = P.color[i]; uGc.value[i].set(c[0] * k, c[1] * k, c[2] * k); }
-    total(P, tot); P.envK.set(Math.min(tot[0] / P.cap[0], 4), Math.min(tot[1] / P.cap[1], 4), Math.min(tot[2] / P.cap[2], 4)); for (const g of P.glows) { const k = (g.d.glowK ?? 1) * P.level[g.g] * P.flick[g.g]; g.u.value.set(g.d.glow[0] * k, g.d.glow[1] * k, g.d.glow[2] * k); }
+    P.flameSet?.(P.level, P.flick); total(P, tot); P.envK.set(Math.min(tot[0] / P.cap[0], 4), Math.min(tot[1] / P.cap[1], 4), Math.min(tot[2] / P.cap[2], 4)); for (const g of P.glows) { const k = (g.d.glowK ?? 1) * P.level[g.g] * P.flick[g.g]; g.u.value.set(g.d.glow[0] * k, g.d.glow[1] * k, g.d.glow[2] * k); }
     const L = P.lights, n = L.length; if (!n) return;
     for (let i = 0; i < n; i++) { const l = L[i], d2 = l.pos.distanceToSquared(at); l.sc = l.size > 5 ? 1e3 * P.level[l.g] : (P.level[l.g] * Math.min(l.k, 2)) / (d2 + 2); l.in = -1; }
     for (let s = 0; s < NF; s++) if (P.slot[s] >= 0) { L[P.slot[s]].in = s; L[P.slot[s]].sc *= 1.3; }

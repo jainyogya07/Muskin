@@ -1,0 +1,73 @@
+// Loop 2, cutscene 4: Throne. There is no bed in the master suite. The host sits high above everybody and eats, and what he eats was a part of Muskin.
+import * as THREE from 'three';
+import { dressSuite, supper, SUITE_SOUNDS, at } from './suitekit.js';
+import { createOwner } from '../actors/owner.js';
+import { wornLabel } from '../fx/papers.js';
+import { POSES } from '../core/rig.js';
+import { rad, clamp, damp, rand, wrap } from '../core/space.js';
+
+const SIT = { seat: 0.52, hips: { fwd: -5 }, spine1: { fwd: -2 }, spine2: { fwd: 0 }, chest: { fwd: 3 }, neck: { fwd: 10 }, head: { fwd: 4, left: 5 }, thighL: { fwd: 84, out: 5 }, shinL: { bend: 80 }, thighR: { fwd: 98, out: -15 }, shinR: { bend: 74 }, footR: { up: -16 }, arm: { fwd: 30, out: 16 }, fore: { bend: 62, turn: 30 }, gripL: { index: 0.42, mid: 0.46, ring: 0.5, pinky: 0.55, thumb: 0.3, spread: 0.3 }, gripR: { index: 0.42, mid: 0.52, ring: 0.62, pinky: 0.7, thumb: 0.42, spread: 0.1 } };
+Object.assign(POSES, { ownThrone: SIT, ownThroneLean: { ...SIT, hips: { fwd: 24 }, spine1: { fwd: 13 }, spine2: { fwd: 13 }, chest: { fwd: 12 }, neck: { fwd: 12 }, head: { fwd: -48, left: 16 } } });
+const v = new THREE.Vector3(), w = new THREE.Vector3(), d = new THREE.Vector3(), T = new THREE.Vector3(), UP = new THREE.Vector3(0, -1, 0), q = new THREE.Quaternion();
+
+/** white letters over the picture: a thing he remembers, and then the name in it goes, letter by letter */
+export async function forget(ctx, s, a, name, b) {
+  const el = document.createElement('p'); el.style.cssText = 'position:fixed;left:0;right:0;top:63%;margin:0;text-align:center;font:italic 500 clamp(19px,2.5vw,34px)/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.03em;color:#f3e6d2;text-shadow:0 0 18px rgba(0,0,0,.9),0 1px 3px #000;opacity:0;transition:opacity 1.1s;pointer-events:none;z-index:30';
+  el.append(a); const L = [...name].map((c) => { const x = document.createElement('span'); x.textContent = c; x.style.cssText = 'display:inline-block;transition:opacity .9s,filter .9s,transform 1.4s'; el.append(x); return x; }); el.append(b); document.body.append(el); const off = () => el.remove(); s.keep(off); requestAnimationFrame(() => { el.style.opacity = 0.92; });
+  return { async eat() { for (const x of L.slice().sort(() => rand() - 0.5)) { x.style.opacity = 0; x.style.filter = 'blur(6px)'; x.style.transform = 'translateY(-7px)'; await s.wait(0.2); } await s.wait(1.9); el.style.opacity = 0; await s.wait(1.2); off(); } };
+}
+
+export default {
+  id: 's14b', title: 'Throne', places: ['suite'], exposure: 17, fog: { d: 0.010, c: 0x050302 }, sounds: [...SUITE_SOUNDS, 's14b_*'],
+  async run(ctx, s) {
+    const pl = ctx.player, A = ctx.audio, K = await dressSuite(ctx, s), { P } = K, own = await createOwner(ctx), again = s.from === 'bhaago'; ctx.actorsOW = own; own.solid = false; own.restless = 0; own.look = true; let alive = true, watch = null; const tp = pl.torchPower;
+    const lab = document.createElement('canvas'); lab.width = 256; lab.height = 128; wornLabel(['Umar 19', 'pehla pyaar'], 0.1, 19)(lab.getContext('2d'), 256, 128); const tl = new THREE.CanvasTexture(lab); tl.colorSpace = THREE.SRGBColorSpace; const eat = supper(ctx, own.set, { label: tl }); ctx.scene.add(eat.jar, eat.spoon);
+    s.keep(() => { alive = false; ctx.actorsOW = null; eat.dispose(); own.dispose(); pl.fovAdd = 0; pl.roll = 0; pl.torchPower = tp; ctx.post.set({ desat: 0.12, vignette: 0.5, blur: 0, hurt: 0 }); P.setLight(0, 1); P.setLight(1, 1); P.setLight(2, 1); P.setLight(3, 0.8); });
+    // ---- his table manners: the left hand holds the jar in his lap, the right one carries the spoon. e: 0 in the jar .. 1 inside the face
+    const E = { e: 0, up: 0, k: 1, rest: 0 }, REST = at(-0.415, 10.50, 2.335), seat = { p: at(0, 10.98, 1.39), yaw: Math.PI, pitch: 0, roll: 0, L: new THREE.Vector3(), R: new THREE.Vector3(), kL: 1, kR: 1 }, JAR = at(0.13, 10.55, 2.20);
+    const sit = () => { own.pose = own.from = 'ownThrone'; own.bt = own.bT = 1; own.hang = seat; own.show(true); eat.jar.visible = eat.spoon.visible = true; }; const carry = (dt) => { if (!own.on || !own.hang) return; seat.L.copy(JAR).add(v.set(0.045, 0.045, -0.015)); own.eye(w); const e = clamp(E.e), h = clamp(E.up);
+      T.copy(JAR); T.y += 0.075 + 0.17 * h + 0.004 * Math.sin(ctx.clock.t * 1.1); T.z += 0.02; w.z += 0.055 - 0.10 * e; w.y -= 0.015; T.lerp(w, e); T.z += 0.12 * Math.sin(e * Math.PI); d.set(0.10, -1, -0.16).lerp(v.set(0.16, 0.10, -1), clamp(e * 1.6)).normalize(); if (E.rest > 0) d.lerp(v.set(0.25, -0.55, 0.80), E.rest).normalize(); eat.spoon.quaternion.setFromUnitVectors(UP, d); seat.R.copy(T).addScaledVector(d, -0.255); seat.R.x -= 0.02; seat.R.lerp(REST, E.rest); eat.spoon.position.copy(seat.R).addScaledVector(d, 0.087); eat.spoon.position.x += 0.02 * (1 - E.rest); eat.jar.position.copy(JAR); void dt; };
+    s.loop((dt) => { if (!alive) return false; carry(dt); own.update(dt, watch ?? ctx.camera.position); });
+    ctx.flags.torch = true; ctx.combat?.give?.('axe'); pl.canRun = true; pl.torchPower = 21;
+
+    if (!again) {
+      s.checkpoint('s14b'); sit(); watch = at(0.13, 10.2, 1.9); K.shade(0.92); P.setLight(0, 0.8); P.setLight(1, 0.8); P.setLight(2, 0.9); P.setLight(3, 0.8); P.setLight(4, 0.35);
+      // ---- up the stairs, in the dark of the cut
+      s.fade(1, 0); s.put([0, -2.55, 0, 0]); pl.lock('look'); for (let i = 0; i < 5; i++) { A?.play?.('st_wood', { v: 0.8 - i * 0.06 }); if (i === 3) A?.play?.('su_chime', { at: at(0, 3, 2.6), v: 0.4 }); await s.wait(0.52); } s.fade(0, 1.6); await s.wait(1.2); s.goal('Darwaza kholo.');
+      const gate = ctx.world.add({ b: [-0.95, -0.14, 0.95, 0.0], z: [0, 2.8] }); s.keep(() => gate.remove()); pl.lock('none'); await s.use(at(0, -0.10, 1.15), 'Dhakka do', { r: 1.7 }); s.goal(null); A?.play?.('door_main_open', { at: at(0, 0, 1.2), v: 0.9, rate: 0.92 }); ctx.hands?.stand?.('take'); gate.remove();
+      s.door(P.node('door_in_l'), 96, 3.2, { ease: 'inOut' }); await s.door(P.node('door_in_r'), -96, 3.6, { ease: 'inOut' }); ctx.hands?.stand?.('idle');
+      // ---- a very long carpet. Somebody at the end of it is having his supper
+      let clink = 1.2; const table = s.loop((dt) => { if (E.busy) return; if ((clink -= dt) < 0) { clink = 3.4 + rand() * 1.4; E.busy = true; (async () => { await s.tween(0.8, (k) => { E.up = 0.35 * Math.sin(k * Math.PI); }); A?.play?.('su_spoon', { at: JAR, v: 0.9 }); E.busy = false; })(); } });
+      s.use(at(1.10, 8.30, 0.10), 'Dekho', { r: 2.0, ang: 24, on: async () => { A?.play?.('br_hold', { v: 0.7 }); ctx.director?.level?.(0.35); await s.wait(0.6); A?.play?.('heart', { v: 0.7 }); } });
+      await s.until(() => -pl.pos.z > 4.2); ctx.director?.level?.(0.4); await s.until(() => -pl.pos.z > 6.35 && Math.abs(pl.pos.x) < 2.2, 240); s.unuse('Dekho'); pl.lock('look'); ctx.hands?.stand?.('low'); table(); await s.until(() => !E.busy, 2); { const a = pl.pos.clone(), b = at(0, 6.9); s.tween(1.4, (k) => { pl.pos.lerpVectors(a, b, k); }, 'inOut'); } await pl.turnTo(at(0, 11, 2.75), 1.2);
+      // ---- he looks up. Not at once
+      A?.hush?.(3, 0.5); await s.wait(0.8); watch = ctx.camera.position; s.tween(2.6, (k) => { pl.fovAdd = -20 * k; }, 'inOut'); await s.wait(1.9);
+      // ---- a spoonful of Umar 19
+      A?.play?.('su_spoon', { at: JAR, v: 1.1 }); eat.glow.value = 0; await s.tween(0.7, (k) => { E.up = k; eat.glow.value = k; }, 'inOut'); const mem = s.sound('ki_mem_2', { v: 0.55 }), txt = await forget(ctx, s, 'Uska naam ', 'Meera', ' tha.'); await s.wait(1.5); A?.play?.('own_open', { at: K.eye, v: 0.45, rate: 1.25 }); own.open(0.34, 0.7); await s.tween(1.5, (k) => { E.e = k; }, 'inOut'); await s.wait(0.25);
+      mem?.stop?.(0.05); eat.glow.value = 0; A?.play?.('su_eat', { at: K.eye, v: 1 }); ctx.post.to({ desat: 0.72, vignette: 0.66 }, 0.5); const gone = txt.eat(); await s.tween(0.7, (k) => { E.e = 1 - k; }, 'inOut'); own.open(0, 0.3); A?.play?.('own_knock', { at: K.eye, v: 0.5 }); E.up = 1; s.tween(0.8, (k) => { E.up = 1 - k; }); await gone; ctx.post.to({ desat: 0.22, vignette: 0.5 }, 3); await s.wait(0.5);
+      // ---- small talk
+      await s.say('s14b_01', { at: K.eye, gap: 0.15 }); K.stir = 0.03; A?.play?.('own_keys', { at: at(0.3, 10.6, 2.4), v: 0.9 }); await s.wait(0.9); await s.say('s14b_02', { at: K.eye, gap: 0.6 }); await s.say('s14b_03', { gap: 0.5 }); await s.say('s14b_04', { at: K.eye, gap: 0.2 });
+      // ---- he leans forward, and the room leans with him
+      A?.play?.('su_lean', { v: 1 }); own.to('ownThroneLean', 2.4); seat.kL = 1; s.tween(1.5, (k) => { E.rest = k; }); K.bend(1, 2.6); K.stir = 0.02; for (const i of [0, 1]) P.lightTo(i, 0.55, 2.6); P.lightTo(2, 1.7, 2.6); P.lightTo(4, 0.1, 2); s.tween(2.6, (k) => { pl.roll = rad(3.2) * k; pl.fovAdd = -20 - 7 * k; }, 'inOut'); await s.wait(2.5); await s.say('s14b_05', { at: K.eye, gap: 0.3 });
+      // ---- his hands do not move. The shadow lifts its arm
+      A?.play?.('su_shade', { at: at(2.7, 12.2, 2.6), v: 1 }); s.tween(1.6, (k) => { pl.fovAdd = -27 + 20 * k; pl.roll = rad(3.2) * (1 - k); }, 'inOut'); pl.turnTo(at(1.5, 11.6, 2.1), 1.3); await K.point(1, 1.7); await s.wait(0.35); A?.play?.('su_shade', { at: at(1.6, 9.6, 0.4), v: 1, rate: 0.9 }); A?.play?.('br_hold', { v: 0.8 }); const go = K.reach(1, 3.9, (k) => 0.30 * k + 0.70 * k * k); await s.wait(0.5); await pl.turnTo(at(0.8, 9.0, 0.1), 1.5); pl.turnTo(at(0.22, 7.75, 0.0), 1.7); await go; A?.play?.('heart', { v: 1 }); await s.wait(0.35);
+    } else { s.fade(1, 0); s.put([0, 6.9, 0, 0]); for (const k of ['l', 'r']) P.node('door_in_' + k).rotation.y = rad(k === 'l' ? 96 : -96); K.shade(0.92); s.fade(0, 0.4); }
+
+    // ---- it touches his shoes, and every flame in the room goes out
+    s.checkpoint('bhaago'); pl.lock('all'); A?.play?.('candle_out', { at: at(-2, 10, 2.4), v: 1 }); A?.play?.('candle_out', { at: at(2, 10, 2.4), v: 1 }); for (const i of [0, 1, 3]) P.lightTo(i, 0, 0.10); P.lightTo(4, 0.03, 0.2); P.setLight(2, 0); K.shade(0); K.uA.uG.value = 0; K.arm.visible = false; own.hang = null; own.show(false); eat.jar.visible = eat.spoon.visible = false; ctx.hands?.stand?.('idle'); pl.fovAdd = 0; pl.roll = 0; pl.shake(0.25); A?.hush?.(3, 0.9); ctx.post.set({ desat: 0.12, vignette: 0.56 });
+    for (const k of ['l', 'r']) P.node('door_in_' + k).rotation.y = 0; const bar = ctx.world.add({ b: [-0.95, -0.14, 0.95, 0.0], z: [0, 2.8] }); s.keep(() => bar.remove()); s.after(0.35, () => A?.play?.('door_main_shut', { at: at(0, 0, 1.2), v: 0.8 })); await s.wait(1.1); await pl.turnTo(at(0, 11, 2.9), 0.5); A?.play?.('lamp_click', { v: 0.7 }); pl.torch(true); A?.play?.('br_gasp', { v: 0.9 }); ctx.director?.scared?.(0.8); await s.wait(1.15);
+    // the chair is empty. Behind it the red light comes back, and then the keys begin to ring: first over there, then nearer
+    P.setLight(2, 0); P.lightTo(2, 1.3, 2.5); for (let i = 0; i < 4; i++) { A?.play?.('su_chime', { at: at((i % 2 ? 1 : -1) * 0.8, 10.8 - i * 1.15, 2.8), v: 0.7 + i * 0.12, rate: 1 - i * 0.04 }); K.stir = 0.03 + i * 0.02; await s.wait(0.36); }
+    s.goal('Bhaago.'); P.lightTo(3, 1, 0.3); pl.lock('none'); pl.canRun = true; A?.play?.('su_steps', { v: 0.9 }); ctx.director?.level?.(1); const beat = s.sound('su_steps', { loop: true, v: 0.55 });
+    // ---- he comes under the keys, bent, with an open face. Turning round costs time, and time is what he collects
+    const diff = ctx.settings?.get?.('diff') ?? 'darr', V = { kahani: 1.7, darr: 2.75, 215: 3.2 }[diff] ?? 2.75; own.place(at(0, 9.6, 0.32), Math.PI); own.pos.y = 0.32; own.solid = false; own.pose = own.from = 'ownReach'; own.walkPose = 'ownReach'; own.stop(); own.open(0.9, 0.7); own.fig = 1.05; own.come(0.55, 0.6); own.show(true); own.set.fresh = true; watch = ctx.camera.position; let t = 0, out = false, dead = false, near = 9;
+    s.loop((dt) => { if (!alive || out || dead) return false; t += dt; K.stir = 0.07; const x = pl.pos.x - own.pos.x, z = pl.pos.z - own.pos.z, D = Math.hypot(x, z), sp = V * Math.min(1, Math.max(0, t - 0.55) * 0.9); own.yaw += wrap(Math.atan2(x, -z) - own.yaw) * Math.min(1, dt * 5); own.pos.x += x / D * sp * dt; own.pos.z += z / D * sp * dt; const y = -own.pos.z; own.pos.y = damp(own.pos.y, y > 9.79 ? 0.48 : y > 9.42 ? 0.32 : y > 9.05 ? 0.16 : 0, 9, dt); own.bob = (own.bob ?? 0) + sp * dt; near = D; ctx.post.set({ vignette: 0.56 + 0.3 * clamp(1 - D / 3.5) }); if (D < 0.95) dead = true; });
+    s.loop(() => { if (!alive || out || dead) return false; if (Math.floor((own.bob ?? 0) / 0.85) !== own.bi) { own.bi = Math.floor((own.bob ?? 0) / 0.85); A?.play?.('st_wood', { at: own.pos, v: 1.5, rate: 0.8 }); A?.play?.('own_keys', { at: own.pos, v: 0.6 }); } });
+    const pull = s.use(at(0, 0.06, 1.12), 'Kheencho', { r: 1.75, ang: 32, hold: diff === 'kahani' ? 0.8 : 1.15, once: true }).then(() => { out = true; }); void pull; await s.until(() => dead || out);
+    if (dead) { s.unuse('Kheencho'); pl.lock('all'); A?.scare?.('own_rush'); pl.shake(1); own.eye(v); pl.turnTo(v.clone(), 0.15); s.fade(1, 0.28); ctx.emit('death', 'Mehmaan apni marzi se aata hai.'); return null; }
+    // ---- through the gap. He does not follow. He stands up straight, thanks him for the visit and closes the doors himself, like a good host
+    beat?.stop?.(1.2); pl.lock('look'); bar.remove(); A?.play?.('door_main_open', { at: at(0, 0, 1.2), v: 1, rate: 1.35 }); const DL = P.node('door_in_l'), DR = P.node('door_in_r'); s.door(DL, 58, 0.5, { ease: 'out' }); s.door(DR, -62, 0.55, { ease: 'out' }); { const a = pl.pos.clone(), b = at(0, -2.35); s.tween(1.0, (k) => { pl.pos.lerpVectors(a, b, k); }, 'inOut'); } await s.wait(0.55); own.place(at(0, 1.25), Math.PI); own.pose = own.from = 'ownStand'; own.bt = own.bT; own.open(0, 0.05); own.come(0, 9); own.fig = 1; own.show(true); own.set.fresh = true; K.stir = 0.12; P.lightTo(2, 1.5, 0.3); P.lightTo(3, 0.55, 0.3); await pl.turnTo(at(0, 1.2, 2.05), 0.55); A?.hush?.(3, 0.8); A?.play?.('br_gasp', { v: 0.9 }); void near;
+    s.tween(1.8, (k) => { pl.fovAdd = -14 * k; }, 'inOut'); await s.wait(0.85); own.to('ownBow', 1.3); A?.play?.('own_keys', { at: own.pos, v: 0.8 }); s.after(0.35, () => { s.door(DL, 0, 2.5, { ease: 'inOut' }); s.door(DR, 0, 2.7, { ease: 'inOut' }); A?.play?.('door_creak', { at: at(0, 0, 1.2), v: 0.8 }); }); await s.wait(2.95); A?.play?.('door_shut', { at: at(0, 0, 1.2), v: 0.8 }); own.show(false); await s.wait(0.55); A?.play?.('door_lock', { at: at(0, 0, 1.1), v: 1 }); await s.wait(0.75); pl.fovAdd = 0; A?.play?.('br_winded', { v: 0.8 }); s.fade(1, 0.5); for (let i = 0; i < 4; i++) { A?.play?.('st_wood', { v: 0.9, rate: 1.06 }); await s.wait(0.24); }
+    return 's14c';
+  },
+};

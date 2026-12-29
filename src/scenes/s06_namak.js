@@ -21,7 +21,8 @@ export default {
     ctx.audio?.hush?.(5, 0.8); const face = at(px, py, 1.7).add(back.sub(at(px, py, 1.7)).setY(0).normalize().multiplyScalar(0.35)); for (let i = 0; i < 2; i++) { ctx.audio?.play?.('br_out', { at: face, v: 1.7, rate: 0.72 }); await s.wait(1.5); } await s.say('s06_01'); await s.wait(1.2);
     // and he goes first
     let x = px, y2 = py; const g = P.at('gate') ?? [-1.45, 8.11]; for (let i = 0; i < 6; i++) { const a = Math.atan2(g[0] - 0.6 - x, g[1] - y2); x += Math.sin(a) * 0.6; y2 += Math.cos(a) * 0.6; put(x, y2, a); if (x < -1.5) break; await s.wait(0.55); } pl.lock('none'); s.goal('Uske peeche jao.', { quiet: true });
-    const gate = P.node('gate'); await s.wait(0.6); ctx.audio?.play?.('gate_iron', { at: gate }); await s.wait(0.4); await s.until(() => s.isNear(gate, 1.9)); pl.lock('all'); await pl.turnTo(at(-3.2, 8.11, 1.5), 0.8); P.lightTo(2, 0.15, 1.2); await s.wait(1.6); ctx.audio?.hush?.(3, 0.9); ctx.audio?.play?.('floor_creak', { at: at(-4, 8.1, 1.5) }); await s.wait(1.4); void damp;
-    for (let i = 0; i < 6; i++) P.lightTo(i, 0, 0.08); ctx.audio?.play?.('candle_out'); await s.wait(0.5); ctx.audio?.scare?.('door_shut'); s.fade(1, 0.05); await s.wait(1.6); await s.card('2:15', 'Loop 2. Hamshakl', 3.6); return 's10';
+    const gate = P.node('gate'); await s.wait(0.6); ctx.audio?.play?.('gate_iron', { at: gate }); await s.wait(0.4); await s.until(() => s.isNear(gate, 1.9)); pl.lock('all'); await pl.turnTo(at(-3.2, 8.11, 1.5), 0.8); P.lightTo(2, 0.35, 1.2); await s.wait(0.9); for (let i = 0; i < 6; i++) { ctx.audio?.play?.('st_wood', { at: at(-2.3 - i * 0.22, 8.11, 0.2 + i * 0.36), v: 1.4 - 0.12 * i }); await s.wait(0.52); } void damp;
+    // up there is light, and the smell of nothing at all
+    pl.lock('none'); s.goal('Upar kitchen mein jao.'); await s.use(gate, 'Upar jao', { r: 2.2, ang: 55 }); pl.lock('all'); s.goal(null); ctx.audio?.play?.('gate_iron', { at: gate }); s.fade(1, 1.3); for (let i = 0; i < 5; i++) { ctx.audio?.play?.('st_wood', { v: 0.5 }); await s.wait(0.46); } await s.wait(0.5); return 's07';
   },
 };

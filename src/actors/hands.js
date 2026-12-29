@@ -35,6 +35,7 @@ const FI = {
 const PALM = { p: [-0.055, -0.115, -0.40], f: [0.12, 0.98, -0.16], n: [0.10, 0.10, 1], g: 0.10 };
 AX.palm = P({ axe: { p: [0.25, -0.40, -0.34], d: [0.10, 0.45, -0.85], e: [-0.2, -0.9, -0.3] }, wl: 0, ro: 0.05, lo: -0.13, L: PALM }); FI.palm = P({ R: { p: [0.21, -0.40, -0.26], f: [-0.3, 0.6, -0.6], n: [-0.7, -0.2, 0.6], g: 0.6 }, L: PALM });
 const NO = { idle: P(), hurt: P(), block: FI.block, shove: FI.shove, mouth: P({ R: { p: [0.015, -0.135, -0.135], f: [-0.96, 0.22, -0.05], n: [0, 0.18, 1], g: 0.12 } }), caught: P({ L: { p: [-0.05, -0.20, -0.50], f: [0.1, 0.45, -0.85], n: [0.4, -0.8, 0.2], g: 0.35 } }), palm: P({ L: PALM }),
+  jar: P({ R: { p: [0.116, -0.255, -0.46], f: [-0.22, 0.30, -0.93], n: [-0.97, -0.08, 0.20], g: 0.34 }, L: { p: [-0.116, -0.255, -0.46], f: [0.22, 0.30, -0.93], n: [0.97, -0.08, 0.20], g: 0.34 } }), jarUp: P({ R: { p: [0.116, -0.060, -0.42], f: [-0.20, 0.42, -0.88], n: [-0.97, -0.08, 0.20], g: 0.34 }, L: { p: [-0.116, -0.060, -0.42], f: [0.20, 0.42, -0.88], n: [0.97, -0.08, 0.20], g: 0.34 } }),
   take: P({ R: { p: [0.05, -0.14, -0.56], f: [-0.12, 0.35, -0.92], n: [-0.55, -0.75, 0.1], g: 0.25 } }), reach: P({ R: { p: [0.115, -0.120, -0.47], f: [-0.80, 0.30, -0.52], n: [-0.15, -0.90, -0.40], g: 0.48, x: 1 } }), pinch: P({ R: { p: [0.085, -0.135, -0.36], f: [-0.62, 0.62, -0.48], n: [-0.62, -0.62, -0.48], g: 0.50 } }), look: P({ R: { p: [0.03, -0.115, -0.36], f: [-0.15, 0.95, -0.22], n: [0.25, 0.1, 1], g: 0.18 } }),
   push: P({ R: { p: [0.10, -0.08, -0.60], f: [-0.05, 0.95, -0.3], n: [0, 0.15, -1], g: 0.03 } }) };
 const SET = { none: NO, fist: FI, axe: AX, hook: FI };
@@ -55,7 +56,7 @@ export async function createHands(ctx) {
   const cur = P(), base = P(), from = P(), out = P(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), ax = new THREE.Vector3(), ay = new THREE.Vector3(); let kind = 'none', stance = 'idle', act = null, back = 1, lag = { x: 0, y: 0 }, kick = V(0, 0, 0), kv = V(0, 0, 0), ph = 0, fear = 0, t = 0; mix(NO.idle, NO.idle, 0, cur); mix(NO.idle, NO.idle, 0, base);
   const pose = (n) => (typeof n === 'string' ? SET[kind][n] ?? NO[n] ?? SET[kind].idle : n);
   const api = {
-    object, rig, things, set, get kind() { return kind; }, get busy() { return !!act; }, get stance() { return stance; }, fear: 0, /** fix(cur, camera) sets the hands to exact places, e.g. on a steering wheel */ fix: null, lampAt,
+    object, rig, things, set, get kind() { return kind; }, get busy() { return !!act; }, get stance() { return stance; }, get cur() { return cur; }, fear: 0, /** fix(cur, camera) sets the hands to exact places, e.g. on a steering wheel */ fix: null, lampAt,
     /** 'none' | 'fist' | 'axe' | 'hook' */
     hold(k) { if (k === kind) return; kind = k; act = null; back = 0; mix(cur, cur, 0, from); for (const n in things) things[n].visible = n === k; if (k !== 'none') { from.ap.set(0.2, -0.8, -0.3); } },
     /** 'idle' | 'block' | 'mouth' | 'caught' | 'palm' … stays until the next call */
