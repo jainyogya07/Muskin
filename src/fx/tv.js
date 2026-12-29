@@ -20,7 +20,7 @@ void main(){
   vec2 s = q; s.x += band * ( h1( bk + t24 ) - .5 ) * .30 * uGlitch + lead * .016; s.y = fract( s.y + uRoll ); float bar = smoothstep( .03, .0, abs( fract( s.y + uTime * .11 ) - .5 ) - .012 );
   vec3 c = vec3( 0. );
   if ( uMix.w > .003 ) c += flame( s, 1.02 + .25 * uBurn ) * uMix.w;
-  if ( uMix.x > .003 ) { vec2 z = s; if ( uMix.w > .003 ) z += ( vec2( n2( vec2( s.x * 9., s.y * 14. - uTime * 3.4 ) ), n2( vec2( s.x * 9. + 5., s.y * 14. - uTime * 3.1 ) ) ) - .5 ) * .016 * uMix.w; float ca = .0012 + .010 * uGlitch; vec4 a = texture2D( tA, z ); vec3 l = vec3( texture2D( tA, z + vec2( ca, 0. ) ).r, a.g, texture2D( tA, z - vec2( ca, 0. ) ).b ); l = 1. - exp( - l * uExp ); l = pow( l, vec3( 1.12 ) ); l = mix( l, vec3( dot( l, vec3( .3, .59, .11 ) ) ), uMono ); float k = uMix.x * mix( 1., clamp( a.a, 0., 1. ), step( .003, uMix.w ) ); c = mix( c, l, k );
+  if ( uMix.x > .003 ) { vec2 z = s; if ( uMix.w > .003 ) z += ( vec2( n2( vec2( s.x * 9., s.y * 14. - uTime * 3.4 ) ), n2( vec2( s.x * 9. + 5., s.y * 14. - uTime * 3.1 ) ) ) - .5 ) * .016 * uMix.w; float ca = .0012 + .010 * uGlitch; vec4 a = texture2D( tA, z ); vec3 l = vec3( texture2D( tA, z + vec2( ca, 0. ) ).r, a.g, texture2D( tA, z - vec2( ca, 0. ) ).b ); l = 1. - exp( - min( max( l, vec3( 0. ) ), vec3( 9. ) ) * uExp ); l = pow( l, vec3( 1.12 ) ); l = mix( l, vec3( dot( l, vec3( .3, .59, .11 ) ) ), uMono ); float k = uMix.x * mix( 1., clamp( a.a, 0., 1. ), step( .003, uMix.w ) ); c = mix( c, l, k );
     if ( uMix.w > .003 ) { vec3 f = flame( s * vec2( 1.25, 1. ) + vec2( .37, 0. ), .30 + .55 * uBurn ); c = mix( c, max( c, f ), min( uMix.w, 1. ) ); } }
   vec4 k = texture2D( tC, q ); c = mix( c, k.rgb, k.a * uMix.z );
   vec2 g = floor( s * vec2( 400., 225. ) ); float sn = h2( g + vec2( h1( t24 ) * 311., h1( t24 + 4. ) * 173. ) ), sl = h2( vec2( g.x * .22, g.y ) + t24 * 1.7 ); sn = mix( sn * sn, sl, .35 ); c = mix( c, vec3( sn * ( .55 + .5 * h1( floor( s.y * 26. ) + t24 ) ) ) * vec3( .86, .95, 1.08 ), clamp( uMix.y + band * uGlitch * .5, 0., 1. ) );
@@ -41,7 +41,7 @@ export function createTV(ctx, P, { size } = {}) {
   const lamps = []; scene.traverse((o) => { if (o.isLight && !(o.layers.mask & (1 << TVL))) { o.layers.enable(TVL); lamps.push(o); } }); // the same lamps for both cameras, or every shader is built twice
 
   const tv = {
-    glow, cam, U, frame, screen, plug, power: 0, powerTo: 0, powerSec: 0.35, flick: 0, light: 1, mix: { live: 0, noise: 1, card: 0, fire: 0 }, to: { live: 0, noise: 1, card: 0, fire: 0 }, speed: 14, glitch: 0.12, _g: 0, fps: 25, bg: null, hum: null, centre: v3(M[0], M[1] - 0.0265, M[2]),
+    glow, cam, U, frame, screen, plug, power: 0, powerTo: 0, powerSec: 0.35, flick: 0, light: 1, mix: { live: 0, noise: 1, card: 0, fire: 0 }, to: { live: 0, noise: 1, card: 0, fire: 0 }, speed: 14, glitch: 0.12, _g: 0, fps: 25, bg: null, hum: null, lit: null /* {P, level: [6]}: on television the room has other lamps on */, centre: v3(M[0], M[1] - 0.0265, M[2]),
     /** what is on: any of live, noise, card, fire (0..1). sec 0 = cut */
     show(o, sec = 0.12) { for (const k in tv.to) { tv.to[k] = o[k] ?? 0; if (!sec) tv.mix[k] = tv.to[k]; } tv.speed = sec ? 3 / sec : 1e3; if (o.mono != null) U.uMono.value = o.mono; if (o.tint) U.uTint.value.setRGB(...o.tint); if (o.exp) U.uExp.value = o.exp; return tv; },
     on(sec = 0.35) { tv.powerTo = 1; tv.powerSec = sec; if (!sec) tv.power = 1; glow.visible = true; return tv; }, off(sec = 0.28) { tv.powerTo = 0; tv.powerSec = sec; if (!sec) { tv.power = 0; glow.visible = false; } return tv; },
@@ -68,7 +68,7 @@ export function createTV(ctx, P, { size } = {}) {
     pass: {
       before(r) {
         if (!filming || !glow.visible || tv.power <= 0 || (tv.mix.live < 0.01 && tv.to.live < 0.01)) return; if (acc < 1 / tv.fps) return; acc = acc > 1 ? 0 : acc % (1 / tv.fps);
-        eye(cam, ctx.clock.t); cam.updateMatrixWorld(); const was = r.getRenderTarget(), bg = scene.background; scene.background = null; r.getClearColor(old); const al = r.getClearAlpha(); const n = 1 - cur; U.tA.value = rt[cur].texture; r.setRenderTarget(rt[n]); if (tv.bg) r.setClearColor(tv.bg, 1); else r.setClearColor(0x000000, 0); r.clear(); r.render(scene, cam); r.setClearColor(old, al); scene.background = bg; r.setRenderTarget(was); cur = n; U.tA.value = rt[cur].texture;
+        eye(cam, ctx.clock.t); cam.updateMatrixWorld(); const was = r.getRenderTarget(), bg = scene.background; scene.background = null; r.getClearColor(old); const al = r.getClearAlpha(); const n = 1 - cur; U.tA.value = rt[cur].texture; r.setRenderTarget(rt[n]); if (tv.bg) r.setClearColor(tv.bg, 1); else r.setClearColor(0x000000, 0); r.clear(); const L = tv.lit, G = L?.P.u.uGc.value; if (L) { L.k ??= G.map((q) => q.clone()); G.forEach((q, i) => { L.k[i].copy(q); q.fromArray(L.color?.[i] ?? L.P.meta.colors?.[i] ?? [1, 1, 1]).multiplyScalar(L.level[i]); }); } r.render(scene, cam); if (L) G.forEach((q, i) => q.copy(L.k[i])); r.setClearColor(old, al); scene.background = bg; r.setRenderTarget(was); cur = n; U.tA.value = rt[cur].texture;
       }, after() {},
     },
     update(dt, t) {

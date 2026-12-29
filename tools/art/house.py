@@ -159,7 +159,7 @@ def hall(state, L):
             m, cr, pt = lux.crystal_chandelier(.58, 3, 1.15, .42, seed=int(y * 10), bulb="bulb0"); R.vert(m.mv(0, y, HH - .25)); R.vert(cr.mv(0, y, HH - .25), "crystals")
             for i in range(4): a_ = i * np.pi / 2 + .78; R.light("point", [.36 * np.cos(a_), y + .36 * np.sin(a_), HH - .25 - .92], 13, za if i in (2, 3) else zb, r=.05)
     # moon and lightning through the back door glass, light spilling down the stairs, soft fill
-    R.light("area", [0, L + 1.6, 3.0], 260, 4, dir=[0, -1, -.42], size=(2.2, 2.6)); R.light("point", [-4.2, 8.1, 4.3], 60, 2, r=.25); R.light("area", [2.28, 3.0, 1.25], 34, 5, dir=[-1, 0, -.12], size=(1.36, 2.3))   # 5: what comes out of the living room when its door is open
+    R.light("area", [0, L + 1.6, 3.0], 260, 4, dir=[0, -1, -.42], size=(2.2, 2.6)); R.light("point", [-4.2, 8.1, 4.3], 60, 2, r=.25); R.light("area", [2.09, 3.0, 1.25], 12, 5, dir=[-1, 0, -.12], size=(1.30, 2.3))   # 5: what comes out of the living room when its door is open
     R.meta.update(L=L, flames=fl, portraits=ports, big=[-1.9, 10.42, .34, 1.24, 2.30], doors=dict(bed=[-1.9, 2.25, 3.25]))
     # what the game needs: reflection box, colliders, floors, named points [x, y, z, yaw]
     w = lambda y0, y1, **k: dict(b=[-2.17, y0, -1.9, y1], z=[k.pop("z0", 0), 5.2], **k); s0, s1 = 7.46, 8.76
