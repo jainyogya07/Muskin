@@ -27,6 +27,11 @@ for m in bpy.data.materials:
     else:
         c, r, me = PLAIN.get(n, ((.35, .33, .30), .6, 0)); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = me
         if n == "glass": b.inputs["Transmission Weight"].default_value = 1
+if any("carousel" in q for q in (a.glb,)):                                          # enamel in COLOR_0 (sqrt), a = ambient occlusion, worn by noise
+    for m in bpy.data.materials:
+        nt = m.node_tree; L = nt.links.new; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); at = nt.nodes.new("ShaderNodeVertexColor"); at.layer_name = "Color"; g = nt.nodes.new("ShaderNodeGamma"); g.inputs[1].default_value = 2.0; L(at.outputs[0], g.inputs[0]); bs = b.inputs["Base Color"]; src = bs.links[0].from_socket if bs.links else None
+        no = nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 7; no.inputs["Detail"].default_value = 6; th = nt.nodes.new("ShaderNodeMath"); th.operation = "GREATER_THAN"; th.inputs[1].default_value = .47; L(no.outputs[0], th.inputs[0]); sp = nt.nodes.new("ShaderNodeSeparateColor"); L(at.outputs[0], sp.inputs[0]); ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "ADD"; L(sp.outputs[0], ad.inputs[0]); L(sp.outputs[1], ad.inputs[1]); gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = .02; L(ad.outputs[0], gt.inputs[0]); mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L(gt.outputs[0], mu.inputs[0]); L(th.outputs[0], mu.inputs[1])
+        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; L(mu.outputs[0], mx.inputs[0]); L(g.outputs[0], mx.inputs[7]); (L(src, mx.inputs[6]) if src else setattr(mx.inputs[6], "default_value", bs.default_value)); ao = nt.nodes.new("ShaderNodeMix"); ao.data_type = "RGBA"; ao.blend_type = "MULTIPLY"; ao.inputs[0].default_value = .0; L(mx.outputs[2], ao.inputs[6]); L(ao.outputs[2], bs)
 C = V(a.cam); T = V(a.to); cd = bpy.data.cameras.new("c"); cd.angle = a.fov * 3.14159 / 180; cd.clip_start = .02; co = bpy.data.objects.new("c", cd); co.location = C; co.rotation_euler = (T - C).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(co); sc.camera = co
 def lamp(kind, p, e, col=(1, 1, 1), to=None, **k):
     l = bpy.data.lights.new("l", kind); l.energy = e; l.color = col

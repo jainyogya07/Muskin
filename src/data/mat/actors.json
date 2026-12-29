@@ -42,5 +42,17 @@
  "tie": {
   "color": "#3a0a0c",
   "rough": 0.42
+ },
+ "caro_skin": {
+  "color": "#3a2426",
+  "rough": 0.46
+ },
+ "caro_eye": {
+  "color": "#ffffff",
+  "rough": 0.4
+ },
+ "caro_rag": {
+  "tex": "linen",
+  "side": 2
  }
 }

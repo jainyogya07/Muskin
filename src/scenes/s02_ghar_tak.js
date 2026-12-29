@@ -5,6 +5,7 @@ import { createRain } from '../fx/rain.js';
 import { createSteam } from '../fx/steam.js';
 import { paper, card, money } from '../fx/papers.js';
 import { look } from './roomkit.js';
+import { plant } from './yardkit.js';
 import { v3, rad, rand } from '../core/space.js';
 const OUT = ['highway', 'grounds', 'facade', 'highway_car'];
 export default {
@@ -16,6 +17,7 @@ export default {
     const out = async (go) => { ctx.places.only('hall_a'); sky.auto = false; rain.amount = 0; sky.mesh.visible = false; rain.streaks.visible = rain.splash.visible = false; ctx.scene.fog.density = 0.014; sky.update = () => {}; ctx.scene.fog.color.setRGB(0.0004, 0.0004, 0.0004); ctx.scene.background.set(0x000000); if (pl.torchOn && go) { A?.play?.('torch_click'); pl.torch(false); } };
     const sky = s.fx(createSky(ctx, { places: O, level: 0.55, every: [9, 17], fog: [0.0014, 0.0019, 0.0030] })), rain = s.fx(createRain(ctx, { sky, roofs: [[-5.4, -3.05, 5.4, 0.6, 4.4], [-11.35, -30.1, -7.65, -28.5, 0.22], [-3, 0, 3, 16, 8]], lamps: [[-5.55, -24.7, 1.75, 0.07], [5.55, -24.7, 1.75, 0.07], [-5, -5.6, -0.15, 0.05], [5, -5.6, -0.15, 0.05]] }));
     ctx.flags.torch = true; pl.canRun = true; const tp = pl.torchPower; pl.torchPower = 15; s.keep(() => { pl.torchPower = tp; });
+    const ride = hall || door ? null : await plant(ctx, s); if (ride) s.until(() => -pl.pos.z > -4.6 && Math.abs(pl.pos.x) < 5.3).then(() => { ride.show(false); }); // behind the swings stands something for children. It is only a merry-go-round
 
     if (!hall) {
       A?.room?.('out'); A?.bed?.('rain_out', 1.4); const wind = s.sound('wind', { loop: true, v: 0.55 }); void wind;

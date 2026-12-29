@@ -1,7 +1,8 @@
 // node tools/pack.mjs raw.glb out.glb  — reorder, quantise, meshopt-compress. Custom vertex light (_VL0/_VL1) and morphs survive.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { meshopt, prune, dedup, quantize, reorder } from '@gltf-transform/functions';
+import { meshopt, prune, dedup, quantize, reorder, simplify } from '@gltf-transform/functions';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import fs from 'node:fs';
@@ -13,7 +14,8 @@ const [, , a, b, ...opt] = process.argv;
 const raw = fs.readFileSync(a); const js = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()); fs.writeFileSync(b.replace(/\.glb$/, '.json'), JSON.stringify(js.extras ?? {}));
 const warn = console.warn; console.warn = () => {};
 const doc = await io.read(a);
-const skin = opt.includes('--skin');
+const skin = opt.includes('--skin'), less = opt.find((o) => o.startsWith('--less='));
+if (less) { await MeshoptSimplifier.ready; await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: +less.slice(7), error: +(opt.find((o) => o.startsWith('--err=')) ?? '--err=0.004').slice(6), lockBorder: false })); } // a lighter copy for phones
 // every mesh goes into a child, so the named node keeps its pivot (hinge) after quantisation moves the mesh node
 if (!skin) for (const n of doc.getRoot().listNodes()) if (n.getMesh()) { const c = doc.createNode(n.getName() + '_m').setMesh(n.getMesh()); n.setMesh(null).addChild(c); }
 if (opt.includes('--metres')) { // positions stay in metres (shaders that move vertices need that)

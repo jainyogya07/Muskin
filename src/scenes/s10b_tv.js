@@ -26,7 +26,7 @@ export default {
     if (!late) {
       const cont = !s.from && pl.pos.lengthSq() > 0.01 && pl.pos.x > -1.95 && pl.pos.x < 1.9 && -pl.pos.z < 5; if (!cont) { s.put([-1.0, 2.75, 0, 90]); s.fade(1, 0); s.fade(0, 0.8); } s.checkpoint('s10b');
       // ---- the double door stands open a hand's width. Blue light walks over the floor of the hall
-      tv.show({ noise: 1 }, 0).on(0); K.door.set(0.16); ctx.places.show('baithak_b', true); ctx.world.solid('door_lounge', true); const spill = s.loop(() => { H.setLight(5, 0.55 * tv.flick, [0.55, 0.75, 1]); }); H.lightTo(0, 0.45, 2); H.lightTo(1, 0.4, 2);
+      tv.show({ noise: 1 }, 0).on(0); K.door.set(0.16); ctx.places.show('baithak_b', true); ctx.world.solid('door_lounge', true); const spill = s.loop(() => { H.setLight(5, 2.6 * tv.flick, [0.55, 0.75, 1]); }); H.lightTo(0, 0.45, 2); H.lightTo(1, 0.4, 2);
       await s.wait(0.7); pl.turnTo(at(1.95, 3.0, 1.3), 0.9); await s.wait(0.6); A?.play?.('intercom_on'); await s.say('s10_05'); s.goal('TV band karo.');
       await s.use(at(1.86, 3.0, 1.2), 'Darwaza', { r: 1.9, ang: 45 }); await K.door.open(1.7, { sound: 'door_creak', v: 0.9, rate: 0.9 });
       await s.until(() => pl.pos.x > 2.9); await s.wait(0.8); await s.say('s10_06', { wait: false });
