@@ -42,6 +42,8 @@ const RAISE = { p: [-0.150, -0.035, -0.50], f: [0.06, 0.98, -0.16], n: [0.02, 0.
 AX.raise = P({ axe: { p: [0.26, -0.40, -0.34], d: [0.02, 0.42, -0.88], e: [-0.2, -0.9, -0.3] }, wl: 0, ro: 0.05, lo: -0.13, L: RAISE }); FI.raise = P({ R: { p: [0.22, -0.42, -0.26], f: [-0.3, 0.6, -0.6], n: [-0.7, -0.2, 0.6], g: 0.6 }, L: RAISE }); NO.raise = P({ L: RAISE });
 FI.down = P({ R: { p: [0.23, -0.50, -0.20], f: [-0.1, -0.2, -1], n: [-0.9, -0.3, 0], g: 0.35 }, L: { p: [-0.22, -0.50, -0.20], f: [0.1, -0.2, -1], n: [0.9, -0.3, 0], g: 0.35 } }); // he lets them hang
 const SET = { none: NO, fist: FI, axe: AX, hook: FI };
+/** for him who does what these hands do (src/fx/glassman.js) */
+export { FI as FIST, P as newPose, mix as mixPose, EZ as EASES };
 
 const FG = { index: 0, mid: 0, ring: 0, pinky: 0, thumb: 0 }, fing = (c) => { FG.index = c.g + (0.04 - c.g) * c.x; FG.mid = c.g * (1 - 0.25 * c.x); FG.ring = c.g; FG.pinky = c.g * (1 + 0.12 * c.x); FG.thumb = c.g * (1 - 0.45 * c.x); return FG; };
 export async function createHands(ctx) {

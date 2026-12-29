@@ -14,6 +14,7 @@ export function createAssets(renderer, q) {
   const progress = { done: 0, total: 0, on: null };
   const once = (key, make) => { if (!cache.has(key)) { progress.total++; const p = make(); cache.set(key, p); const f = () => { progress.done++; progress.on?.(progress.done / progress.total); }; p.then(f, f); } return cache.get(key); };
   const json = (p) => once('j:' + p, async () => { const r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
+  const bin = (p) => once('b:' + p, async () => { const r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.arrayBuffer(); });
   const index = json('tex/index.json').then((l) => new Set(l), () => new Set());
 
   async function tex(name, { srgb = name.endsWith('_a'), repeat = true } = {}) {
@@ -35,5 +36,5 @@ export function createAssets(renderer, q) {
     return { scene: g.scene, animations: g.animations, meta, nodes, node: (n) => nodes.get(n) };
   });
   function drop(key) { const p = cache.get(key); cache.delete(key); p?.then((v) => v?.dispose?.(), () => {}); }
-  return { glb, tex, light, json, index, progress, url, drop, has: async (n) => (await index).has(n), cache };
+  return { glb, tex, light, json, bin, index, progress, url, drop, has: async (n) => (await index).has(n), cache };
 }

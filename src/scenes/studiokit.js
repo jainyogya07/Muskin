@@ -5,7 +5,7 @@ import { v3, rad, noise } from '../core/space.js';
 
 export const STUDIO_SOUNDS = ['rain_far', 'thunder', 'wind', 'handle', 'door_creak', 'door_shut', 'door_lock', 'st_*', 'floor_creak', 'wood_creak', 'cloth', 'br_*', 'heart', 'paper', 'glass_*', 'mu_*'];
 /** from the old woman's chair through the double door, up the hallway, under the small door */
-const HALL = [[7.95, 4.55, 0.47], [7.55, 4.25, 0.30], [7.05, 4.0], [5.4, 3.35], [3.3, 3.1], [1.5, 2.95], [0.35, 3.5], [-0.25, 5.3], [0.4, 7.6], [-0.25, 9.7], [-0.9, 11.5], [-1.62, 12.42], [-2.3, 12.6]], IN = [[-2.3, 12.6], [-3.4, 12.78], [-4.8, 12.42], [-6.4, 12.72], [-7.7, 12.5], [-8.55, 12.62], [-8.86, 12.6, 0.25], [-8.9, 12.58, 1.15]];
+const HALL = [[7.95, 4.55, 0.47], [7.55, 4.25, 0.30], [7.05, 4.0], [5.4, 3.35], [3.3, 3.1], [1.5, 2.95], [0.35, 3.5], [-0.25, 5.3], [0.4, 7.6], [-0.25, 9.7], [-0.9, 11.5], [-1.62, 12.42], [-2.3, 12.6]], IN = [[-2.3, 12.6], [-3.4, 12.74], [-4.7, 12.2], [-5.9, 11.05], [-6.72, 10.26], [-6.93, 10.18]];
 export const hallWool = (ctx, s, { from = 0 } = {}) => { const w = createThread(ctx, HALL.slice(from)); s.keep(w); s.loop((dt) => w.update(dt)); return w; };
 export const studioWool = (ctx, s) => { const w = createThread(ctx, IN); s.keep(w); s.loop((dt) => w.update(dt)); return w; };
 
@@ -21,5 +21,5 @@ export function cloakDoor(ctx, s, S) {
 export function dressStudio(ctx, s, { lamp = 0, sky = 0.35, moon = 0.75, bed = true } = {}) {
   const P = ctx.places.get('studio'), n = (k) => P.node(k), pt = (k) => P.meta.pt[k]; for (let i = 0; i < 6; i++) P.setLight(i, 0); P.setLight(0, lamp); P.setLight(3, sky);
   const night = createNight(ctx, { x: -6, y: 27, z: 9, w: 46, h: 26, dir: [0, -1], P, storm: 5 }); s.fx(night); if (bed) { ctx.audio?.room?.('hall'); ctx.audio?.bed?.(null, 2); s.sound('rain_far', { loop: true, v: 0.9 }); }
-  const S = { P, night, n, pt, moon, /** which pose the little wooden man has */ lay(i) { for (let k = 0; k < 3; k++) { const o = n('lay_' + k); if (o) o.visible = k === i; } S.pose = i; }, pose: 0 }; S.lay(0); s.keep(() => S.lay(0)); s.loop((dt, t) => { P.setLight(4, S.moon * (0.62 + 0.55 * noise(t * 0.13) + 0.12 * noise(t * 0.41 + 7))); }); /* clouds */ return S;
+  const S = { P, night, n, pt, moon, /** which pose the little wooden man has */ lay(i) { for (let k = 0; k < 4; k++) { const o = n('lay_' + k); if (o) o.visible = k === i; } S.pose = i; }, pose: 0 }; S.lay(0); s.keep(() => S.lay(0)); s.loop((dt, t) => { P.setLight(4, S.moon * (0.62 + 0.55 * noise(t * 0.13) + 0.12 * noise(t * 0.41 + 7))); }); /* clouds */ return S;
 }

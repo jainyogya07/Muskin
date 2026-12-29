@@ -62,7 +62,7 @@ def rag(seed=0, w=.30):
 
 
 def lay(pose):
-    """the wooden man, 32 cm. 0 his arms hang, 1 the right hand is up, 2 both palms forward. Looks to +y"""
+    """the wooden man, 32 cm. 0 his arms hang, 1 the right hand is up, 2 both palms forward, 3 the left arm points to the side. Looks to +y"""
     g = [lathe([[0, 0], [.050, 0], [.052, .004], [.050, .012], [.012, .016], [0, .016]], 22, "lay"), tube([[0, -.012, .012], [0, -.012, .15]], .0018, 6, "lay")]
     def egg(p, r, z, m="lay"): a = np.linspace(0, np.pi, 9); return lathe([[r * np.sin(t) * (1 + .10 * np.cos(t)), -z * np.cos(t)] for t in a], 12, m).mv(*p)
     def limb(a, b, r0, r1): a, b = A(*a), A(*b); L = mm(b - a); d = (b - a) / L; return tube(np.linspace(a + d * .004, b - d * .004, 7), np.array([.35, .85, 1, .95, .85, .75, .35]) * np.linspace(r0, r1, 7), 9, "lay")
@@ -70,7 +70,7 @@ def lay(pose):
     g += [egg(hip, .0205, .017), B([0, 0, .193], .009), egg(ch, .0255, .026), tube([[0, 0, .246], [0, .002, .260]], .0058, 8, "lay"), egg([0, .003, .282], .0165, .0225)]
     for s in (-1, 1):
         k, f = A(s * .0125, .004, .092), A(s * .0135, -.001, .020); g += [B([s * .0115, 0, .162]), limb([s * .0115, 0, .158], k, .0100, .0080), B(k), limb(k, f, .0080, .0060), B(f, .0045), egg([s * .0135, .010, .0205], .0062, .0045).sc(1, 1, 1)]; sh = A(s * .0315, 0, .238); g.append(B(sh, .0065)); up = (pose == 2) or (pose == 1 and s == 1)
-        e, h = (sh + [s * .010, .020, -.004], sh + [s * .006, .036, .050]) if up else (sh + [s * .008, -.002, -.056], sh + [s * .010, .010, -.108]); g += [limb(sh, e, .0072, .0058), B(e, .0050), limb(e, h, .0058, .0045), egg(h + ([0, .002, .010] if up else [0, .002, -.010]), .0060, .0110)]
+        e, h = (sh + [s * .010, .020, -.004], sh + [s * .006, .036, .050]) if up else (sh + [s * .053, .004, .004], sh + [s * .106, .012, .010]) if pose == 3 and s == -1 else (sh + [s * .008, -.002, -.056], sh + [s * .010, .010, -.108]); g += [limb(sh, e, .0072, .0058), B(e, .0050), limb(e, h, .0058, .0045), egg(h + ([0, .002, .010] if up else [0, .002, -.010]), .0060, .0110)]
     return merge(g)
 
 
@@ -150,8 +150,8 @@ def make(name):
     # ---- where they had to sit: a low platform, a chair, a cloth behind it
     px, py = -4.05, 10.38; v(fine(box(px - .72, px + .72, py - .62, py + .62, 0, .17, "oak_dark", .006, "x"), .3), "podium"); v(fine(chair().rot("z", 24).mv(px - .02, py - .02, .17), .2), "podium"); cu = X.curtain(1.72, 2.30, 8, .050, 5, "velvet"); v(fine(Ws(cu.mv(X1 - px - .86, .20, .02)), .3), "podium"); v(tube([[px - .98, Y0 + .10, 2.52], [px + .98, Y0 + .10, 2.52]], .013, 9, "oak_dark"), "podium")
     # ---- the wooden man on a high stool beside the mirror
-    sx, sy = -8.72, 11.18; st = [rbox(.30, .30, .030, .010, "wood_raw").mv(sx, sy, .785)] + [bar([sx + a * .16, sy + b * .16, 0], [sx + a * .11, sy + b * .11, .775], .030, .030) for a in (-1, 1) for b in (-1, 1)] + [bar([sx - .14, sy + b * .14, .30], [sx + .14, sy + b * .14, .30], .020, .020) for b in (-1, 1)] + [bar([sx + a * .135, sy - .13, .42], [sx + a * .135, sy + .13, .42], .020, .020) for a in (-1, 1)]; v(fine(merge(st), .22), "table")
-    for k in range(3): v(lay(k).rot("z", -84).mv(sx, sy, .80), f"lay_{k}"); R.alt[f"lay_{k}"] = k
+    sx, sy = -8.80, 14.02; st = [rbox(.30, .30, .030, .010, "wood_raw").mv(sx, sy, .785)] + [bar([sx + a * .16, sy + b * .16, 0], [sx + a * .11, sy + b * .11, .775], .030, .030) for a in (-1, 1) for b in (-1, 1)] + [bar([sx - .14, sy + b * .14, .30], [sx + .14, sy + b * .14, .30], .020, .020) for b in (-1, 1)] + [bar([sx + a * .135, sy - .13, .42], [sx + a * .135, sy + .13, .42], .020, .020) for a in (-1, 1)]; v(fine(merge(st), .22), "table")
+    for k in range(4): v(lay(k).rot("z", -84).mv(sx, sy, .80), f"lay_{k}"); R.alt[f"lay_{k}"] = k
     # ---- the big mirror
     v(fine(Ww(frame_s(MW, MH).mv(MY - Y0, 0, MD - .0255)), .4), "mirror_frame"); nb = 6; bw = (MW + .04) / nb
     v(merge([Ww(quad([MY - Y0 - MW / 2 - .02 + i * bw + .002, MZ - MH / 2 - .02, MD - .012 - .002 * (i % 3)], [MY - Y0 - MW / 2 - .02 + (i + 1) * bw - .002, MZ - MH / 2 - .02, MD - .012 - .002 * (i % 3)], [MY - Y0 - MW / 2 - .02 + (i + 1) * bw - .002, MZ + MH / 2 + .02, MD - .012 - .002 * (i % 3)], [MY - Y0 - MW / 2 - .02 + i * bw + .002, MZ + MH / 2 + .02, MD - .012 - .002 * (i % 3)], "wood_raw", 2, 9, off=(i * .37, i * .13))) for i in range(nb)] + [Ww(quad([MY - Y0 - MW / 2 - .03, MZ - MH / 2 - .03, MD - .018], [MY - Y0 + MW / 2 + .03, MZ - MH / 2 - .03, MD - .018], [MY - Y0 + MW / 2 + .03, MZ + MH / 2 + .03, MD - .018], [MY - Y0 - MW / 2 - .03, MZ + MH / 2 + .03, MD - .018], "black"))]), "mirror_back")
