@@ -119,7 +119,10 @@ def hall(state, L):
         if two:
             for s in (0, 1): lf = P.door_leaf(w / 2 - .002, h - .008, P.two_panel(w / 2, h), handle="right" if s == 0 else "left", off=(s * .4 + st, .2)); R.vert(Wl(lf.mv(x0 + s * (w / 2 + .002), .006, -.10)))
         else: R.vert(Wl(P.door_leaf(w - .004, h - .008, P.two_panel(w, h), handle="right", off=(st, .3)).mv(x0 + .002, .006, -.10)))
-    shut(W, *door["lib"][:2], 2.3, False, .5); shut(W, *door["cloak"][:2], 2.2, False, 1.1); shut(E, e(3.7), e(2.3), 2.4, True, .7); shut(E, e(11.0), e(9.8), 2.2, False, 1.7)
+    shut(W, *door["lib"][:2], 2.3, False, .5); shut(W, *door["cloak"][:2], 2.2, False, 1.1); shut(E, e(11.0), e(9.8), 2.2, False, 1.7)
+    # double door of the big living room: both leaves swing in there, hinges on the far sides
+    a, b = e(3.7), e(2.3); R.vert(E(P.casing(a, b, 2.4))); R.vert(E(P.reveal(a, b, 2.4, .30))); q = quad([1.9, 2.3, .001], [2.2, 2.3, .001], [2.2, 3.7, .001], [1.9, 3.7, .001], "oak_dark", 2, 5); q.UV = q.V[:, [1, 0]] / 1.2; R.vert(q)
+    for s in (0, 1): o = [a + .002 if s == 0 else b - .002, .006, -.275]; lf = P.door_leaf(.697, 2.39, P.two_panel(.70, 2.4), handle="right", off=(s * .4 + .7, .2)); lf = lf if s == 0 else lf.sc(-1, 1, 1); R.vert(E(lf.mv(*o)), f"door_lounge_{'lr'[s]}", E(Geo([o], [[0, 0, 0]], [[0, 0]])).V[0])
     # bedroom doorway: leaf is dynamic, swings into the hall, hinge on the south side
     R.vert(W(P.casing(2.25, 3.25, 2.2))); R.vert(W(P.reveal(2.25, 3.25, 2.2, .27)))
     R.vert(W(P.door_leaf(.994, 2.19, P.two_panel(1.0, 2.2), handle="right", off=(.9, .1)).mv(2.253, .006, -.030)), "door_bed", W(Geo([[2.253, .006, -.030]], [[0, 0, 0]], [[0, 0]])).V[0])
@@ -148,16 +151,22 @@ def hall(state, L):
     ty = 1.05; tb = P.console_table().rot("z", -90).mv(1.9 - .245, ty, 0); R.vert(tb); R.vert(P.plate().mv(1.66, ty + .10, .82), "plate", [1.66, ty + .10, .82]); vs = P.vase(); R.vert(vs.mv(1.70, ty - .34, .82)); R.vert(P.bouquet(dead=B).mv(1.70, ty - .34, 1.118))
     st = P.umbrella_stand().mv(1.68, .27, 0); R.vert(st)
     for i, (ax, ay, t) in enumerate(((.03, .02, 9), (-.04, -.03, -8), (.0, .05, 12))[: 2 if B else 1]): R.vert(P.umbrella(i).rot("x", t).rot("z", 70 * i + 20).mv(1.68 + ax, .27 + ay, .02))
-    for y in ((L / 2 - 2.4, L / 2 + 3.2) if B else (L / 2,)): R.vert(P.chandelier(seed=int(y * 10)).mv(0, y, HH - .25))
+    if B:
+        for y in (L / 2 - 2.4, L / 2 + 3.2): R.vert(P.chandelier(seed=int(y * 10)).mv(0, y, HH - .25))
+    else:                                                                                      # the house as it was: crystal and light
+        import lux
+        for y, (za, zb) in ((3.55, (0, 1)), (10.45, (2, 3))):
+            m, cr, pt = lux.crystal_chandelier(.58, 3, 1.15, .42, seed=int(y * 10), bulb="bulb0"); R.vert(m.mv(0, y, HH - .25)); R.vert(cr.mv(0, y, HH - .25), "crystals")
+            for i in range(4): a_ = i * np.pi / 2 + .78; R.light("point", [.36 * np.cos(a_), y + .36 * np.sin(a_), HH - .25 - .92], 13, za if i in (2, 3) else zb, r=.05)
     # moon and lightning through the back door glass, light spilling down the stairs, soft fill
-    R.light("area", [0, L + 1.6, 3.0], 260, 4, dir=[0, -1, -.42], size=(2.2, 2.6)); R.light("point", [-4.2, 8.1, 4.3], 60, 5, r=.25)
+    R.light("area", [0, L + 1.6, 3.0], 260, 4, dir=[0, -1, -.42], size=(2.2, 2.6)); R.light("point", [-4.2, 8.1, 4.3], 60, 2, r=.25); R.light("area", [2.28, 3.0, 1.25], 34, 5, dir=[-1, 0, -.12], size=(1.36, 2.3))   # 5: what comes out of the living room when its door is open
     R.meta.update(L=L, flames=fl, portraits=ports, big=[-1.9, 10.42, .34, 1.24, 2.30], doors=dict(bed=[-1.9, 2.25, 3.25]))
     # what the game needs: reflection box, colliders, floors, named points [x, y, z, yaw]
     w = lambda y0, y1, **k: dict(b=[-2.17, y0, -1.9, y1], z=[k.pop("z0", 0), 5.2], **k); s0, s1 = 7.46, 8.76
-    col = [w(-.4, 2.25), w(2.25, 3.25, id="door_bed"), w(3.25, 4.05), w(4.05, 4.85, id="panel"), w(4.85, s0), w(s0, s1, id="gate"), w(s1, 9.80), w(9.80, 11.04, id="bigframe"), w(11.04, L + .4), dict(b=[1.9, -.4, 2.3, L + .4], z=[0, 5.2]),
+    col = [w(-.4, 2.25), w(2.25, 3.25, id="door_bed"), w(3.25, 4.05), w(4.05, 4.85, id="panel"), w(4.85, s0), w(s0, s1, id="gate"), w(s1, 9.80), w(9.80, 11.04, id="bigframe"), w(11.04, L + .4), dict(b=[1.9, -.4, 2.2, 2.3], z=[0, 5.2]), dict(b=[1.9, 3.7, 2.2, L + .4], z=[0, 5.2]), dict(b=[1.9, 2.3, 2.2, 3.7], z=[0, 5.2], id="door_lounge"),
            dict(b=[-2.3, -.4, -.95, 0], z=[0, 5.2]), dict(b=[.95, -.4, 2.3, 0], z=[0, 5.2]), dict(b=[-.95, -.4, .95, 0], z=[0, 5.2], id="door_main"), dict(b=[-2.3, L, -.8, L + .4], z=[0, 5.2]), dict(b=[.8, L, 2.3, L + .4], z=[0, 5.2]), dict(b=[-.8, L, .8, L + .4], z=[0, 5.2], id="door_back"),
            dict(b=[1.40, .50, 1.9, 1.60], z=[0, .85], id="table"), dict(c=[1.68, .27, .16], z=[0, .8])]
-    R.meta.update(box=[-1.9, 0, 0, 1.9, L, HH], col=col, floor=[dict(b=[-1.9, 0, 1.9, L], z=0, m="marble"), dict(b=[-.8, .62, .8, L - .62], z=.012, m="carpet"), dict(b=[-2.4, 2.25, -1.9, 3.25], z=0, m="wood"), dict(b=[-2.4, 4.05, -1.9, 4.85], z=0, m="wood"), dict(b=[-.95, -.6, .95, 0], z=0, m="stone")],
+    R.meta.update(box=[-1.9, 0, 0, 1.9, L, HH], col=col, levels=[1, 1, 1, 1, 1, 0], colors=[None] * 5 + [[1, .62, .33]] if B else [[1, .58, .27]] * 4 + [None, [1, .62, .33]], floor=[dict(b=[-1.9, 0, 1.9, L], z=0, m="marble"), dict(b=[-.8, .62, .8, L - .62], z=.012, m="carpet"), dict(b=[-2.4, 2.25, -1.9, 3.25], z=0, m="wood"), dict(b=[-2.4, 4.05, -1.9, 4.85], z=0, m="wood"), dict(b=[-.95, -.6, .95, 0], z=0, m="stone")],
                   pt=dict(main=[0, 1.0, 0, 0], bed_in=[-1.45, 2.75, 0, 90], back_in=[0, L - 1.1, 0, 180], plate=[1.66, ty + .10, .86, 90], table=[1.35, ty, 0, 90], gate=[-1.45, 8.11, 0, 270], panel=[-1.4, 4.45, 0, 270], big=[-1.35, 10.42, 0, 270], big_eye=[-1.9, 10.42, 1.55, 90], back_door=[0, L, 1.1, 0], main_door=[0, 0, 1.1, 180]))
     return R
 

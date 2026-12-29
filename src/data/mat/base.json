@@ -293,5 +293,169 @@
   "color": "#25401b",
   "rough": 0.45,
   "side": 2
+ },
+ "plaster_w": {
+  "color": "#b9b0a0",
+  "rough": 0.9
+ },
+ "brass_p": {
+  "color": "#c08a3e",
+  "rough": 0.24,
+  "metal": 1
+ },
+ "lacquer": {
+  "color": "#050506",
+  "rough": 0.07
+ },
+ "crystal": {
+  "color": "#dfe8f0",
+  "rough": 0.03,
+  "metal": 0.55
+ },
+ "led": {
+  "color": "#ffe9c8",
+  "rough": 0.5,
+  "glow": [
+   1,
+   0.62,
+   0.33
+  ],
+  "glowK": 9,
+  "group": 0
+ },
+ "ledoff": {
+  "color": "#6b675e",
+  "rough": 0.5
+ },
+ "bulb1": {
+  "color": "#ffe2b0",
+  "rough": 0.3,
+  "glow": [
+   1,
+   0.66,
+   0.36
+  ],
+  "glowK": 22,
+  "group": 1
+ },
+ "bulb2": {
+  "color": "#ffe2b0",
+  "rough": 0.3,
+  "glow": [
+   1,
+   0.52,
+   0.22
+  ],
+  "glowK": 9,
+  "group": 2
+ },
+ "drape": {
+  "tex": "boucle",
+  "tint": [
+   0.1,
+   0.105,
+   0.12
+  ],
+  "side": 2,
+  "normalK": 0.5
+ },
+ "boucle": {
+  "tex": "boucle"
+ },
+ "leather_t": {
+  "color": "#6a3214",
+  "rough": 0.42
+ },
+ "steel_b": {
+  "color": "#0a0a0b",
+  "rough": 0.38,
+  "metal": 0.6
+ },
+ "ivory": {
+  "color": "#d8cfb8",
+  "rough": 0.18
+ },
+ "tea": {
+  "color": "#4a1d06",
+  "rough": 0.05
+ },
+ "bottle_g": {
+  "color": "#0c1a0e",
+  "rough": 0.06
+ },
+ "bottle_a": {
+  "color": "#3d1c06",
+  "rough": 0.06
+ },
+ "bottle_c": {
+  "color": "#8d9499",
+  "rough": 0.05,
+  "metal": 0.3
+ },
+ "pebble": {
+  "color": "#3a3835",
+  "rough": 0.7
+ },
+ "tv_screen": {
+  "color": "#020203",
+  "rough": 0.09
+ },
+ "bulb0": {
+  "color": "#ffe2b0",
+  "rough": 0.3,
+  "glow": [
+   1,
+   0.66,
+   0.36
+  ],
+  "glowK": 14,
+  "group": 0
+ },
+ "marble_black": {
+  "tex": "marble_black",
+  "tint": [
+   0.42,
+   0.4,
+   0.39
+  ],
+  "normalK": 0.25
+ },
+ "coat_b": {
+  "tex": "coat",
+  "side": 2,
+  "alpha": 0.5
+ },
+ "firebrick": {
+  "color": "#1a100a",
+  "rough": 0.95
+ },
+ "coal": {
+  "color": "#0a0807",
+  "rough": 0.95
+ },
+ "claw": {
+  "color": "#0b0908",
+  "rough": 0.34
+ },
+ "cravat": {
+  "tex": "damask_red",
+  "tint": [
+   0.55,
+   0.42,
+   0.42
+  ],
+  "side": 2
+ },
+ "own_in": {
+  "color": "#2c0708",
+  "rough": 0.42
+ },
+ "own_eye": {
+  "color": "#000000",
+  "rough": 0.6
+ },
+ "own_hall": {
+  "color": "#000000",
+  "rough": 0.9
  }
 }

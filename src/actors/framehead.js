@@ -6,18 +6,21 @@ import { PARS, EYES } from '../fx/paintglsl.js';
 
 const NFACE = 13, WINKER = 5, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion();
 
+/** jaw, lids, smile and gaze of up to 16 faces in one draw call (attributes from tools/art/framehead.py) */
+export const fleshPatch = (uFace, uLook) => ({ uniforms: { uFace, uLook }, vpars: 'attribute vec3 _jaw; attribute vec3 _blk; attribute vec3 _sml; attribute vec2 _fid; uniform vec4 uFace[ 16 ]; uniform vec3 uLook[ 16 ]; varying float vIn;',
+      vbegin: `{ int f = int( _fid.x * 16.0 + 0.5 ); vec4 s = uFace[ f ]; vec3 l = uLook[ f ]; vIn = f < 13 ? clamp( ( - 0.045 - transformed.z ) * 9.0, 0.0, 1.0 ) : 1.0;
+        if ( _fid.y < 0.5 ) transformed += ( _jaw * s.x + _blk * s.y + _sml * s.z ) * 0.05;
+        else { vec3 c = _jaw * 0.05, p = c; float a = cos( l.x ), b = sin( l.x ); p = vec3( a * p.x + b * p.z, p.y, a * p.z - b * p.x ); a = cos( l.y ); b = sin( l.y ); p = vec3( p.x, a * p.y - b * p.z, b * p.y + a * p.z ); transformed += p - c; }
+        if ( f < 13 ) { transformed.z -= s.w * 0.05 + min( l.z, 1.0 ) * 0.10; transformed.y -= l.z; } }`,
+      fpars: 'varying float vIn;', fcolor: 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.45 ) ) * 1.35; diffuseColor.rgb *= mix( vec3( 0.06, 0.025, 0.02 ), vec3( 1.0 ), vIn * vIn );' });
+
 export async function createFrameHead(ctx) {
   const { assets, mats, scene, world } = ctx, g = await assets.glb('framehead'), root = new THREE.Group(); root.name = 'framehead'; root.visible = false; const holder = g.scene; root.add(holder); scene.add(root);
   const set = mats.lightSet(root, { h: 1.7, wrap: 0.12 }), jobs = [];
   const uFace = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, uLook = { value: Array.from({ length: 16 }, () => new THREE.Vector3()) }, uCoat = { value: new THREE.Vector4() }, uMelt = { value: 0 }, uGold = { value: 0 };
   const paint2 = assets.tex('paint2_a', { srgb: true, repeat: false }).catch(() => null);
   const patches = {
-    fh_flesh: { uniforms: { uFace, uLook }, vpars: 'attribute vec3 _jaw; attribute vec3 _blk; attribute vec3 _sml; attribute vec2 _fid; uniform vec4 uFace[ 16 ]; uniform vec3 uLook[ 16 ]; varying float vIn;',
-      vbegin: `{ int f = int( _fid.x * 16.0 + 0.5 ); vec4 s = uFace[ f ]; vec3 l = uLook[ f ]; vIn = f < 13 ? clamp( ( - 0.045 - transformed.z ) * 9.0, 0.0, 1.0 ) : 1.0;
-        if ( _fid.y < 0.5 ) transformed += ( _jaw * s.x + _blk * s.y + _sml * s.z ) * 0.05;
-        else { vec3 c = _jaw * 0.05, p = c; float a = cos( l.x ), b = sin( l.x ); p = vec3( a * p.x + b * p.z, p.y, a * p.z - b * p.x ); a = cos( l.y ); b = sin( l.y ); p = vec3( p.x, a * p.y - b * p.z, b * p.y + a * p.z ); transformed += p - c; }
-        if ( f < 13 ) { transformed.z -= s.w * 0.05 + min( l.z, 1.0 ) * 0.10; transformed.y -= l.z; } }`,
-      fpars: 'varying float vIn;', fcolor: 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.45 ) ) * 1.35; diffuseColor.rgb *= mix( vec3( 0.06, 0.025, 0.02 ), vec3( 1.0 ), vIn * vIn );' },
+    fh_flesh: fleshPatch(uFace, uLook),
     fh_paint: { uniforms: { uCoat, uEyes: { value: EYES }, tPaint2: { value: null } }, fpars: PARS + 'uniform vec4 uCoat;',
       fcolor: `{ vec2 g = vUv0 * vec2( 4.0, 5.0 ); vec2 id = floor( g ); float c = id.y * 4.0 + id.x; vec3 e = pEyes( g - id, c, uCoat.xy ); vec2 u = pCell( c, e.xy ); vec3 a = texture2D( map, u ).rgb; a = mix( a, texture2D( tPaint2, pCell( c, g - id ) ).rgb, uCoat.z ); diffuseColor.rgb = a * 1.25; }`, frough: 'metalnessFactor = 0.0;' },
   };

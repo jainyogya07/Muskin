@@ -41,31 +41,8 @@ def hair_maps(n=512):
     return u8(H.to_srgb(C)), u8(normal((st * .8).astype(np.float32), .30) * .5 + .5), u8(np.stack([np.clip(.80 + .10 * st, .4, 1), np.clip(.40 - .03 * st, .28, .6), 0 * st], -1))
 
 
-def main():
-    out = sys.argv[1]; tex = "tex" in sys.argv; h = H.Human(gender=1, age=54, weight=.50, muscle=.25, height=1.78, seed=31); J = h.J; nk = J["neck"]; prims = []; gc = []
-    # ---- head, eyes, teeth, hands: one draw call
-    hd = H.own_uv(H.part(h, "head")); maps = None
-    if tex: maps = [np.zeros((1024, 2048, 3), np.uint8) for _ in range(3)]
-    def put(k, m):
-        x, y, w, q = CELLS[k]
-        for a, i in zip(maps, m): a[int(y * 1024):int((y + q) * 1024), int(x * 2048):int((x + w) * 2048)] = np.asarray(Image.fromarray(i).resize((int(w * 2048), int(q * 1024)), Image.LANCZOS))
-    H.grayness = lambda *a: .22
-    if tex: put("head", H.skin(hd, 1024, tone=.46, scalp="short", extra=dict(pale=.45, circles=.75, veins=.25, blush=.35), hair=(.020, .016, .014))); put("teeth", H.teeth_maps(512, age=54, dirt=.12)); put("eye", H.eye_maps(512, age=54, red=.45, milky=.12)); put("hair", hair_maps())
-    base = {"smile": .92, "wide": .30, "browUp": .22}; P_ = []
-    drop = [n for n in ("lashes",) if n in hd.gnames]; hd = hd.drop(*drop) if drop else hd; skin = H.decimate(hd.pick("body"), 5200); rest = hd.drop("body"); eye = rest.pick("eyeL", "eyeR"); teeth = rest.drop("eyeL", "eyeR"); teeth = H.decimate(teeth, 1100) if teeth.tris > 1200 else teeth
-    def add(m, k, fl):
-        V = H.posed(m, None, base); q = lambda n: m.expr.get(n, np.zeros_like(V)); return dict(V=V, F=m.F, N=H.normals(V, m.F, m.weld), U=cell(m.UV, k), J=q("jawOpen") * .7, B=q("blinkL") + q("blinkR"), S=q("smile") * .55 + q("wide") * .5, W=wide(m.W), I=np.full(len(V), fl))
-    P_.append(add(skin, "head", 0.)); P_.append(add(teeth, "teeth", 0.))
-    m, V, U = hair_cap(hd, base); m.V = V; m.UV = U; b0, m.expr = m.expr, {k: v for k, v in m.expr.items() if k in ("jawOpen", "blinkL", "blinkR", "smile", "wide")}; m = H.decimate(m, 2600, keep=lambda q: np.zeros(len(q.V))); d = add(m, "hair", 0.); d["V"] = m.V; d["N"] = H.normals(m.V, m.F, m.weld); P_.append(d)
-    for n in ("eyeL", "eyeR"): m = eye.pick(n); m = H.decimate(m, 420) if m.tris > 460 else m; d = add(m, "eye", 1.); d["J"] = d["V"] - J[n]; t = d["V"][d["F"]]; bad = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * (t.mean(1) - J[n])).sum() < 0; d["F"] = d["F"][:, ::-1] if bad else d["F"]; d["N"] = -d["N"] if bad else d["N"]; d["B"] *= 0; d["S"] *= 0; P_.append(d)
-    for s in "LR":
-        q = H.own_uv(H.part(h, "hand" + s)); 
-        if s == "L" and tex: put("hand", H.skin(q, 1024, tone=.46, extra=dict(pale=.45, veins=.5)))
-        q = H.decimate(q, 1500) if q.tris > 1600 else q; z = np.zeros_like(q.V); P_.append(dict(V=q.V, F=q.F, N=q.N, U=cell(q.UV, "hand"), J=z, B=z, S=z, W=wide(q.W), I=np.zeros(len(z))))
-    if tex: [Image.fromarray(a).save(f"{TEX}/guest_{q}.png") for a, q in zip(maps, "anr")]
-    n0 = np.cumsum([0] + [len(p["V"]) for p in P_]); cat = lambda k: np.concatenate([p[k] for p in P_]); W = H.max4(cat("W")); o = np.argsort(-W, 1, "stable")[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); w8 = np.floor(w * 255 + .5).astype(int); w8[:, 0] += 255 - w8.sum(1); o = np.where(w8 > 0, o, 0); q20 = lambda a: H._y(np.clip(a * 20, -1, 1)); U = cat("U")
-    prims.append(dict(node="body", mat="guest", idx=np.concatenate([p["F"] + k for p, k in zip(P_, n0)]), attr=dict(POSITION=H._y(cat("V")), NORMAL=H._y(cat("N")), TEXCOORD_0=np.stack([U[:, 0], 1 - U[:, 1]], -1), JOINTS_0=o.astype(np.uint8), WEIGHTS_0=w8.astype(np.uint8), _JAW=q20(cat("J")), _BLK=q20(cat("B")), _SML=q20(cat("S")), _FID=np.stack([0 * cat("I"), cat("I")], 1))))
-    print("face and hands", len(prims[0]["idx"]), {k: v.round(3).tolist() for k, v in J.items() if k in ("neck", "hips", "chest", "armL", "handL", "thighL", "head")})
+def suit(h, J, nk, gc, cap=.030):
+    """jacket, shirt, tie, sleeves, trousers and shoes around the body of h, appended to gc. Returns the body and its search tree for the weights"""
     # ---- jacket: sections of the body, eased
     bd = h.pick("body"); arm = bd.W[:, [H.BI[b] for b in H.BONES if b[:3] in ("arm", "for", "han", "thu", "ind", "mid", "rin", "pin")]].sum(1); tv = bd.V[arm < .35]; tr = cKDTree(bd.V); hip = J["thighL"][2]; top = nk[2] + .018; hem = hip - .13; nph = 96; cy = lambda z: np.interp(z, [hem, hip, J["chest"][2], top], [J["hips"][1], J["hips"][1], J["chest"][1] + .01, nk[1]]); zs = np.linspace(hem, top, 46); an = np.arctan2(tv[:, 0], tv[:, 1]) % (2 * np.pi); Rb = np.zeros((len(zs), nph))
     for i, z in enumerate(zs):
@@ -96,7 +73,7 @@ def main():
     # sleeves with a white cuff
     for s in "LR":
         a, b_, c = J["arm" + s], J["fore" + s], J["hand" + s]; sg = -1 if s == "L" else 1; d0 = (b_ - a) / mm(b_ - a); st = a - d0 * .050 + [-sg * .004, 0, .004]; end = c - (c - b_) / mm(c - b_) * .010; path = catmull(np.array([st, a + d0 * .08, (a + b_) / 2, b_, (b_ + c) / 2, end]), 7); n = len(path); t = np.linspace(0, 1, n); T = np.gradient(path, axis=0); T /= mm(T, axis=1)[:, None]; u = np.cross(T, [0, 1, 0]); u /= mm(u, axis=1)[:, None]; v = np.cross(T, u); k = 18; f = np.linspace(0, 2 * np.pi, k + 1)
-        r = np.interp(t, [0, .035, .09, .16, .3, .5, .56, .85, 1], [.030, .052, .064, .067, .061, .054, .056, .046, .046]); wr = .0042 * np.sin(t[:, None] * 95 + 2 * np.sin(f * 2)) * (np.exp(-((t - .52) / .12) ** 2) + .25 + .6 * np.exp(-((t - .93) / .06) ** 2))[:, None] * (.5 + .5 * np.cos(f - 1)); rr = r[:, None] + wr; tb = lambda p, q, i: p[:, None] + q[..., None] * (np.cos(f)[None, :, None] * u[i][:, None] + np.sin(f)[None, :, None] * v[i][:, None]); Vs = np.r_[tb(path, rr, slice(None)), tb(path[-3:][::-1], rr[-3:][::-1] - .007, slice(-1, -4, -1))]
+        r = np.interp(t, [0, .035, .09, .16, .3, .5, .56, .85, 1], [cap, .052, .064, .067, .061, .054, .056, .046, .046]); wr = .0042 * np.sin(t[:, None] * 95 + 2 * np.sin(f * 2)) * (np.exp(-((t - .52) / .12) ** 2) + .25 + .6 * np.exp(-((t - .93) / .06) ** 2))[:, None] * (.5 + .5 * np.cos(f - 1)); rr = r[:, None] + wr; tb = lambda p, q, i: p[:, None] + q[..., None] * (np.cos(f)[None, :, None] * u[i][:, None] + np.sin(f)[None, :, None] * v[i][:, None]); Vs = np.r_[tb(path, rr, slice(None)), tb(path[-3:][::-1], rr[-3:][::-1] - .007, slice(-1, -4, -1))]
         g = Geo(Vs, grid_faces(n + 3, k + 1), np.stack([np.repeat((f * .055)[None], n + 3, 0), np.repeat(np.r_[t, 1, 1, 1][:, None], k + 1, 1) * .56], -1) / .8, "suit", 60); m_ = 2 * (n - 1) * k; t3 = g.V[g.F]; cn = np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0]); mid = t3.mean(1); j = cKDTree(path).query(mid)[1]; g = g.flip() if (cn[:m_] * (mid - path[j])[:m_]).sum() < 0 else g; gc.append(g)
         ds = (c - b_) / mm(c - b_); pc = np.array([end - ds * .03, end + ds * .010, end + ds * .014, end + ds * .010, end - ds * .02]); rc = np.array([.037, .0375, .036, .034, .033]); ui, vi = u[-1], v[-1]; Vc = pc[:, None] + rc[:, None, None] * (np.cos(f)[None, :, None] * ui + np.sin(f)[None, :, None] * vi); gc.append(fix(Geo(Vc, grid_faces(5, k + 1), np.stack([np.repeat((f * .035)[None], 5, 0), np.repeat(np.array([[0], [.04], [.045], [.05], [.08]]), k + 1, 1)], -1), "linen", 50), pc[1]))
         for bt in range(3): q_ = path[-4] + (path[-1] - path[-4]) * (bt * .30) + v[-1] * (r[-1] + .003); gc.append(lathe([[0, .004], [.0055, .0035], [.007, 0]], 8, "bakelite").mv(*q_))
@@ -107,6 +84,35 @@ def main():
         f_, to = J["foot" + s], J["toe" + s]; dr = to - f_; dr[2] = 0; L = mm(dr); dr /= L; sd = np.array([dr[1], -dr[0], 0]); y = np.linspace(-.062, L + .100, 20); u = (y - y[0]) / (y[-1] - y[0]); wd = .040 * np.interp(u, [0, .06, .2, .45, .68, .88, 1], [.55, .85, .95, .85, 1.08, .82, .14]); hg = np.interp(u, [0, .05, .22, .34, .5, .7, .9, 1], [.070, .088, .094, .086, .066, .047, .040, .024]); k = 15; fa = np.linspace(-.12 * np.pi, 1.12 * np.pi, k); base_ = np.array([f_[0], f_[1], 0])
         V = np.array([base_ + dr * yy + sd * (np.sign(np.cos(fa)) * np.abs(np.cos(fa)) ** .8 * w1_)[:, None] + np.array([0, 0, 1]) * (.013 + np.maximum(np.sin(fa), -.3) * (h1 - .013))[:, None] for yy, w1_, h1 in zip(y, wd, hg)]); gc.append(fix(Geo(V, grid_faces(20, k), np.stack([np.repeat(y[:, None], k, 1), np.repeat(fa[None] * .05, 20, 0)], -1) / .5, "shoeblack", 50), lambda m, b=base_, d=dr: b + ((m - b) @ d)[:, None] * d + [0, 0, .02]))
         ol = np.r_[np.stack([wd + .004, y], 1), np.stack([-wd - .004, y], 1)[::-1]]; so = np.array([base_ + sd * x + dr * yy for x, yy in ol]); cc = so.mean(0); n = len(so); Vv = np.r_[so + [0, 0, .014], so + [0, 0, .001]]; gc.append(fix(Geo(Vv, [[i, (i + 1) % n, n + i] for i in range(n)] + [[(i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], Vv[:, :2] / .5, "shoeblack", 30), lambda m, c_=cc, b=base_, d=dr: b + ((m - b) @ d)[:, None] * d))
+    return bd, tr
+
+
+def main():
+    out = sys.argv[1]; tex = "tex" in sys.argv; h = H.Human(gender=1, age=54, weight=.50, muscle=.25, height=1.78, seed=31); J = h.J; nk = J["neck"]; prims = []; gc = []
+    # ---- head, eyes, teeth, hands: one draw call
+    hd = H.own_uv(H.part(h, "head")); maps = None
+    if tex: maps = [np.zeros((1024, 2048, 3), np.uint8) for _ in range(3)]
+    def put(k, m):
+        x, y, w, q = CELLS[k]
+        for a, i in zip(maps, m): a[int(y * 1024):int((y + q) * 1024), int(x * 2048):int((x + w) * 2048)] = np.asarray(Image.fromarray(i).resize((int(w * 2048), int(q * 1024)), Image.LANCZOS))
+    H.grayness = lambda *a: .22
+    if tex: put("head", H.skin(hd, 1024, tone=.46, scalp="short", extra=dict(pale=.45, circles=.75, veins=.25, blush=.35), hair=(.020, .016, .014))); put("teeth", H.teeth_maps(512, age=54, dirt=.12)); put("eye", H.eye_maps(512, age=54, red=.45, milky=.12)); put("hair", hair_maps())
+    base = {"smile": .92, "wide": .30, "browUp": .22}; P_ = []
+    drop = [n for n in ("lashes",) if n in hd.gnames]; hd = hd.drop(*drop) if drop else hd; skin = H.decimate(hd.pick("body"), 5200); rest = hd.drop("body"); eye = rest.pick("eyeL", "eyeR"); teeth = rest.drop("eyeL", "eyeR"); teeth = H.decimate(teeth, 1100) if teeth.tris > 1200 else teeth
+    def add(m, k, fl):
+        V = H.posed(m, None, base); q = lambda n: m.expr.get(n, np.zeros_like(V)); return dict(V=V, F=m.F, N=H.normals(V, m.F, m.weld), U=cell(m.UV, k), J=q("jawOpen") * .7, B=q("blinkL") + q("blinkR"), S=q("smile") * .55 + q("wide") * .5, W=wide(m.W), I=np.full(len(V), fl))
+    P_.append(add(skin, "head", 0.)); P_.append(add(teeth, "teeth", 0.))
+    m, V, U = hair_cap(hd, base); m.V = V; m.UV = U; b0, m.expr = m.expr, {k: v for k, v in m.expr.items() if k in ("jawOpen", "blinkL", "blinkR", "smile", "wide")}; m = H.decimate(m, 2600, keep=lambda q: np.zeros(len(q.V))); d = add(m, "hair", 0.); d["V"] = m.V; d["N"] = H.normals(m.V, m.F, m.weld); P_.append(d)
+    for n in ("eyeL", "eyeR"): m = eye.pick(n); m = H.decimate(m, 420) if m.tris > 460 else m; d = add(m, "eye", 1.); d["J"] = d["V"] - J[n]; t = d["V"][d["F"]]; bad = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * (t.mean(1) - J[n])).sum() < 0; d["F"] = d["F"][:, ::-1] if bad else d["F"]; d["N"] = -d["N"] if bad else d["N"]; d["B"] *= 0; d["S"] *= 0; P_.append(d)
+    for s in "LR":
+        q = H.own_uv(H.part(h, "hand" + s)); 
+        if s == "L" and tex: put("hand", H.skin(q, 1024, tone=.46, extra=dict(pale=.45, veins=.5)))
+        q = H.decimate(q, 1500) if q.tris > 1600 else q; z = np.zeros_like(q.V); P_.append(dict(V=q.V, F=q.F, N=q.N, U=cell(q.UV, "hand"), J=z, B=z, S=z, W=wide(q.W), I=np.zeros(len(z))))
+    if tex: [Image.fromarray(a).save(f"{TEX}/guest_{q}.png") for a, q in zip(maps, "anr")]
+    n0 = np.cumsum([0] + [len(p["V"]) for p in P_]); cat = lambda k: np.concatenate([p[k] for p in P_]); W = H.max4(cat("W")); o = np.argsort(-W, 1, "stable")[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); w8 = np.floor(w * 255 + .5).astype(int); w8[:, 0] += 255 - w8.sum(1); o = np.where(w8 > 0, o, 0); q20 = lambda a: H._y(np.clip(a * 20, -1, 1)); U = cat("U")
+    prims.append(dict(node="body", mat="guest", idx=np.concatenate([p["F"] + k for p, k in zip(P_, n0)]), attr=dict(POSITION=H._y(cat("V")), NORMAL=H._y(cat("N")), TEXCOORD_0=np.stack([U[:, 0], 1 - U[:, 1]], -1), JOINTS_0=o.astype(np.uint8), WEIGHTS_0=w8.astype(np.uint8), _JAW=q20(cat("J")), _BLK=q20(cat("B")), _SML=q20(cat("S")), _FID=np.stack([0 * cat("I"), cat("I")], 1))))
+    print("face and hands", len(prims[0]["idx"]), {k: v.round(3).tolist() for k, v in J.items() if k in ("neck", "hips", "chest", "armL", "handL", "thighL", "head")})
+    bd, tr = suit(h, J, nk, gc)
     def wb(p):
         d_, k = tr.query(p, 6); w = 1 / (d_ + .004) ** 2; W = (bd.W[k] * w[..., None]).sum(1) / w.sum(1)[:, None]; return wide(W)
     prims += geo_prims(merge(gc), wb); merged = {}
