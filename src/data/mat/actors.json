@@ -137,5 +137,8 @@
  "biglash": {
   "color": "#0b0807",
   "rough": 0.45
+ },
+ "maalik": {
+  "repeat": false
  }
 }

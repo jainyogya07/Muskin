@@ -1,4 +1,4 @@
-// ?place=&at=x,y&yaw=&pose=&walk=&open=0..1&fig=&sec=   coat=0..1 (hold=1: his hands on it), act=1 (unlocks; sec= says how far), tap=i, smash=i (look=1: the eye), lit=i (only this one), grow=, lamp=1; v=pose,camx,camy,camz,tox,toy,toz,fov;... &cols= several pictures
+// ?place=&at=x,y&yaw=&pose=&walk=&open=0..1&fig=&sec=   coat=0..1 (hold=1: his hands on it), act=1 (unlocks; sec= says how far), tap=i, smash=i (look=1: the eye), lit=i (only this one), grow=, lamp=1
 import { stage } from './stage.js'; import { createOwner } from '../src/actors/owner.js'; import { v3 } from '../src/core/space.js';
 const U = new URLSearchParams(location.search), ctx = await stage({ place: 'hall_b', cam: [0, 5, 1.65], to: [0, 9, 1.7] }); ctx.pauseStage(); window.__ready = false;
 const o = window.own = await createOwner(ctx, { lamp: U.has('lamp') }); const at = (U.get('at') ?? '0,8.4').split(',').map(Number); o.place(v3(at[0], at[1], 0), +(U.get('yaw') ?? 180) * Math.PI / 180); o.show();

@@ -1,15 +1,15 @@
-// node tools/art/ortho.mjs PLACE OUT.f32 x0,x1,z0,z1 WxH [lights=0:1,…] [depth]   a place seen flat from the south, as light (linear, before any film look): W*H*4 floats, first row on top.
-// The page server must run (npm run dev). Used for the house in the Owner's chest and for the big Owner.
+// node tools/art/ortho.mjs PLACE OUT.f32 x0,x1,z0,z1 WxH [lights=0:1,…] [near=Y] [depth]   a place seen flat from the south, as light (linear, before any film look): W*H*4 floats, first row on top.
+// The page server must run (npm run dev). near = only what lies behind this y. Used for the house in the Owner's chest and for the rooms in the ribs of the big one.
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import fs from 'node:fs';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
-const [, , place, out, box, size, ...o] = process.argv, [x0, x1, z0, z1] = box.split(',').map(Number), [w, h] = size.split('x').map(Number), li = o.find((a) => a.startsWith('lights=')) ?? '';
+const [, , place, out, box, size, ...o] = process.argv, [x0, x1, z0, z1] = box.split(',').map(Number), [w, h] = size.split('x').map(Number), li = o.find((a) => a.startsWith('lights=')) ?? '', near = o.find((a) => a.startsWith('near=')), n0 = near ? 60 + +near.slice(5) : 1;
 const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await p.goto(`${process.env.BASE || 'http://127.0.0.1:5173/'}dev/views.html?place=${place}&v=0,-26,3.5,0,0,6.0,48&cols=1${li ? '&' + li : ''}`); await p.waitForFunction(() => window.__ready !== false, null, { timeout: 100000 });
-const s = await p.evaluate(async ({ x0, x1, z0, z1, w, h, depth }) => {
-  const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('three')), { renderer: R, scene: S, camera: C } = window.ctx, cam = new THREE.OrthographicCamera(x0, x1, z1, z0, 1, 120); cam.position.set(0, 0, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+const s = await p.evaluate(async ({ x0, x1, z0, z1, w, h, depth, n0 }) => {
+  const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('three')), { renderer: R, scene: S, camera: C } = window.ctx, cam = new THREE.OrthographicCamera(x0, x1, z1, z0, n0, 120); cam.position.set(0, 0, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   const old = S.fog, bg = S.background; S.background = null; if (S.fog) { S.fog.density = 0; if ('far' in S.fog) S.fog.far = 1e6; } const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, colorSpace: THREE.LinearSRGBColorSpace }), tm = R.toneMapping, ov = S.overrideMaterial; R.toneMapping = THREE.NoToneMapping;
   if (depth) S.overrideMaterial = new THREE.ShaderMaterial({ vertexShader: 'varying float vZ; void main(){ vec4 q = modelMatrix * vec4( position, 1. ); vZ = q.z; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: 'varying float vZ; void main(){ gl_FragColor = vec4( vZ, vZ, vZ, 1. ); }' });
   R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(S, cam); const a = new Float32Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, a); R.setRenderTarget(null); R.toneMapping = tm; S.overrideMaterial = ov; S.background = bg;
   const u = new Uint8Array(a.buffer); let t = ''; const K = 0x8000; const parts = []; for (let i = 0; i < u.length; i += K) { t += String.fromCharCode.apply(null, u.subarray(i, i + K)); if (t.length > 3 * K * 32) { parts.push(btoa(t.slice(0, t.length - (t.length % 3)))); t = t.slice(t.length - (t.length % 3)); } } parts.push(btoa(t)); return parts;
-}, { x0, x1, z0, z1, w, h, depth: o.includes('depth') });
+}, { x0, x1, z0, z1, w, h, n0, depth: o.includes('depth') });
 const buf = Buffer.concat(s.map((q) => Buffer.from(q, 'base64'))), row = w * 16, f = Buffer.alloc(buf.length); for (let y = 0; y < h; y++) buf.copy(f, (h - 1 - y) * row, y * row, (y + 1) * row); fs.writeFileSync(out, f); console.log(out, buf.length, 'bytes'); await b.close();
