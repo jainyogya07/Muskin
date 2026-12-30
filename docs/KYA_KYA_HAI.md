@@ -35,7 +35,7 @@ Tasveerein `docs/pictures/` mein. "Kholo" wale page dekhne ka tareeka section 8 
 | **Gudiya ghar** (final) | Poori haveli chhoti si, andar kamre, dono taraf khulta hai | `gudiya_ghar.jpg` | – |
 | **Badi ungli** | Chhat se nikalti Muskin ki apni ungli, 36 guna badi | `badi_ungli.jpg` | – |
 | **Chhoti cheezein** | Chashma, clipboard, nurse ki ghadi, film ki reel, laal cycle, chaabi, topiyan, teddy, lifafe, notes | `chhoti_cheezein_1.jpg` | `dev/props.html` |
-| **Bada Carousel (boss)** | 9.5 m. Slide uski reedh, jhoole pasliyan. Pet mein bachchon ki cheezein | `bada_carousel.jpg` | `dev/carousel.html?big=1` |
+| **Bada Carousel (boss)** | 9.5 m. Slide uski reedh, jhoole pasliyan. Pet mein bachchon ki cheezein | `bada_carousel.jpg` | `dev/carousel.html?big=1&place=maidan&at=-12,45&yaw=180&cam=-12.4,34,1.2&to=-12,45,4.6&fov=58` |
 | **Khule ghode** | 4 lakdi ke ghode jo pole se utar aaye | `carousel_ke_andar.jpg` | `dev/ghoda.html` |
 | **Ghoomte jhoole ke andar** | Poori ghoomti jagah, 104 aankhon ka pahiya upar se dekhta hai | `carousel_ke_andar.jpg` | `dev/ride.html` |
 | **Bijli** | Aasmaan se girti bijli, geeli zameen par neela jaal | `bijli_ka_jaal.jpg` | `dev/ghoda.html?web=.45&bolt=1` |
@@ -48,7 +48,7 @@ Tasveerein `docs/pictures/` mein. "Kholo" wale page dekhne ka tareeka section 8 
 | **Chalne wala** | Sirf joote chalte hain, insaan nahi dikhta | – | `dev/cast.html?who=boots` |
 | **Sau haath** | Zameen aur almirah se nikalte bachchon ke haath, palang ke neeche mehmaan ke | `sau_haath.jpg` | `dev/cast.html?who=reach` |
 | **Peeche se haath** | Kandhe ke peeche se aata teesra haath | `peeche_se_haath.jpg` | `dev/hands.html?third=1` |
-| **Owner ka naya coat** | Coat darwaze ki tarah khulta hai. Seene mein yahi ghar, har khidki roshan, andar chhota Muskin haath hilata hai. Khidkiyan tod sakte hain | `owner_seene_mein_ghar.jpg` | `dev/owner.html?coat=1` |
+| **Owner ka naya coat** | Coat darwaze ki tarah khulta hai. Seene mein yahi ghar, har khidki roshan, andar chhota Muskin haath hilata hai. Khidkiyan tod sakte hain | `owner_seene_mein_ghar.jpg` | `dev/owner.html?coat=1&cam=0,6.6,1.6&to=0,9,1.75&fov=50` |
 | **Khidki jitni aankh** | Putli ki jagah chaabi ka chhed, jhapakti hai | `khidki_jitni_aankh.jpg` | `dev/bigeye.html` |
 | **Owner, ghar jitna bada** | 17 m (sirf kamar se upar). Khidkiyan aankhein, darwaza munh, kamre pasliyan, seedhi reedh, jhoomar dil | `owner_ghar_jitna.jpg` | `dev/maalik.html` |
 | **Teeno raakshas ek mein** | Carousel ke pair, Furnace-head ka jalta seena, Frame-head ke 13 chehre. 7 m | `teeno_raakshas_ek.jpg` | `dev/teeno.html` |
