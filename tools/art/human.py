@@ -755,7 +755,8 @@ def skin(m, size=2048, tone=.5, age=None, extra=None, seed=None, scalp=None, bea
     M = M * (1 - inner) + inner * .06; Hb = Hb * (1 - inner) + inner * 1.5; rough = rough * (1 - inner) + .3 * inner; C = skin_rgb(M, Hb); vv = np.clip(vein * (.25 + .5 * a + .3 * (1 - tone) + .5 * X["pale"]), 0, 1)
     def lay(col, k): nonlocal C; k = np.clip(k, 0, 1)[:, None]; C = C * (1 - k) + np.asarray(col) * k
     lay(C * [.74, .92, 1.02], vv * .55)
-    if X["veins"]: vn = smooth(np.abs(n(26, 9) + .45 * n(9, 10)), .075, .0) + .7 * smooth(np.abs(n(15, 3) + .4 * n(5, 4)), .06, .0); lay(C * [.42, .45, .62], vn * X["veins"] * .85 * (1 - inner)); h += .12 * vn * X["veins"]
+    # veins: broken up by a second noise, else they close to rings
+    if X["veins"]: vn = (smooth(np.abs(n(26, 9) + .45 * n(9, 10)), .075, .0) * smooth(n(30, 31), -.05, .45) + .7 * smooth(np.abs(n(15, 3) + .4 * n(5, 4)), .06, .0) * smooth(n(21, 33), .0, .5)) * (1 - .85 * np.clip(palm, 0, 1)); lay(C * [.42, .45, .62], vn * X["veins"] * .85 * (1 - inner)); h += .12 * vn * X["veins"]
     if X["pale"]: lum = C @ [.2126, .7152, .0722]; lay(lum[:, None] * [.93, 1.0, .97], np.full(len(f), .45 * X["pale"])); lay([.20, .17, .20], lip * .5 * X["pale"])
     if X["bruise"]: bz = X["bruise"] * np.clip(G(46, -10, 13, 9) * (u > 0) + .8 * G(62, -62, 14, 9) * (u < 0) + .7 * smooth(n(40, 6), .45, .8) * (1 - hd), 0, 1) * (.75 + .35 * n(5, 7)); lay(C * [.62, .60, .30], smooth(bz, .05, .4) * .55); lay([.085, .022, .045], smooth(bz, .30, .95) * .62)
     if beard > 0: bm = cv("beard") * face; lay(C * [.66, .74, .82] + [.002, .003, .004], bm * min(1, .25 + beard) * .62 * adult); st, sg = cv("stub"), cv("stubg"); lay(hc * 1.4, (st - sg) * .75); lay([.42, .41, .39], sg * .75); h += .05 * st; rough += .05 * bm
