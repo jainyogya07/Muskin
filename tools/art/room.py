@@ -104,7 +104,7 @@ def bake(room, spp=48, quick=False, mid=False):
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; spp = 32 if quick else 40 if mid else spp; vspp = 32 if quick else 96 if mid else 192
     cy.use_adaptive_sampling = False; cy.use_denoising = False; cy.max_bounces = cy.diffuse_bounces = 4; cy.glossy_bounces = 0; cy.sample_clamp_indirect = 4; sc.render.threads_mode = "FIXED"; sc.render.threads = th = int(os.environ.get("THREADS", "2")); sc.render.use_persistent_data = True
     sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    S = pack_charts(room) if room.L else 0; size = room.lm // (4 if quick else 2 if mid else 1); mats = {}; img = bpy.data.images.new("lm", size, size, alpha=True, float_buffer=True) if room.L else None
+    S = pack_charts(room) if room.L and not getattr(room, 'packed', False) else 0; size = room.lm // (4 if quick else 2 if mid else 1); mats = {}; img = bpy.data.images.new("lm", size, size, alpha=True, float_buffer=True) if room.L else None
     def mat(m, lm):
         if (m, lm) in mats: return mats[m, lm]
         M = bpy.data.materials.new(m); M.use_nodes = True; nt = M.node_tree; nt.nodes.clear(); d = nt.nodes.new("ShaderNodeBsdfDiffuse"); a = albedo(m); d.inputs[0].default_value = (a, a, a, 1); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(d.outputs[0], o.inputs[0])

@@ -1370,5 +1370,77 @@
  },
  "shoe_k": {
   "repeat": false
+ },
+ "doll": {
+  "repeat": false
+ },
+ "dollx": {
+  "repeat": false
+ },
+ "dg1": {
+  "color": "#000000",
+  "glow": [
+   1,
+   0.62,
+   0.3
+  ],
+  "glowK": 3.2,
+  "group": 1
+ },
+ "dg2": {
+  "color": "#000000",
+  "glow": [
+   1,
+   0.52,
+   0.2
+  ],
+  "glowK": 3.4,
+  "group": 2
+ },
+ "dg3": {
+  "color": "#000000",
+  "glow": [
+   1,
+   0.62,
+   0.3
+  ],
+  "glowK": 3.2,
+  "group": 3
+ },
+ "dg4": {
+  "color": "#000000",
+  "glow": [
+   0.9,
+   0.95,
+   1
+  ],
+  "glowK": 4,
+  "group": 4
+ },
+ "dg_film": {
+  "tex": "doll",
+  "repeat": false,
+  "glow": [
+   0.92,
+   0.96,
+   1
+  ],
+  "glowK": 2.4,
+  "group": 4,
+  "glowTex": 1
+ },
+ "dgn": {
+  "color": "#000000",
+  "glow": [
+   0.001,
+   0.0021,
+   0.0055
+  ],
+  "glowK": 1,
+  "group": 1
+ },
+ "mahog_d": {
+  "tex": "mahog",
+  "normalK": 0.3
  }
 }

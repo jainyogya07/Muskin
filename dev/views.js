@@ -2,6 +2,8 @@
 import { stage } from './stage.js'; import { v3, yawTo } from '../src/core/space.js'; import { createSky } from '../src/fx/sky.js';
 const U = new URLSearchParams(location.search), ctx = await stage({}); window.__ready = false; ctx.pauseStage(); const V = U.get('v').split(';').map((s) => s.split(',').map(Number)), cols = +(U.get('cols') ?? 3), W = Math.floor(innerWidth / cols), H = Math.floor(W * 9 / 16), sheet = document.createElement('canvas'); sheet.width = innerWidth; sheet.height = innerHeight; sheet.style.cssText = 'position:fixed;inset:0;z-index:99'; const g = sheet.getContext('2d');
 if (U.has('hide')) for (const P of ctx.places.all.values()) for (const n of U.get('hide').split(',')) { const o = P.node?.(n); if (o) o.visible = false; }
+// &move=dollhouse,-.4,8.65,6.06,0,.027778,landing: a place somewhere else (x, y, z, quarter turns, scale, the place it stands in); several with ;
+for (const m of (U.get('move') ?? '').split(';').filter(Boolean)) { const [n, x, y, z, turn, scale, host] = m.split(','); ctx.places.get(n).move({ x: +x, y: +y, z: +z, turn: +(turn || 0), scale: +(scale || 1), host: host || null }); }
 // &sky=0.7: storm sky, held at that strength of lightning (group 3); &wet=0 &rain=0: dry ground
 for (const P of ctx.places.all.values()) { if (U.has('wet')) P.wet.value = +U.get('wet'); if (U.has('rain')) P.rain.value = +U.get('rain'); }
 if (U.has('sky')) { const f = +U.get('sky') || 0, k = createSky(ctx, { places: [], thunder: false }); k.auto = false; k.u.uT.value = 40; k.u.uF.value = f; const c = [0.0016, 0.0021, 0.0032].map((x) => x * (1 + f * 7)); ctx.scene.fog?.color.setRGB(...c); }

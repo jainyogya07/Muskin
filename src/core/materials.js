@@ -357,7 +357,7 @@ export function createMaterials(ctx) {
   }
 
   const windowGlow = (place) => new THREE.ShaderMaterial({ // lit window: curtain folds, lamp behind, and (when asked) somebody standing there
-    uniforms: { uGc: place.u.uGc, uTime: G.uTime, uFig: place.fig }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }',
+    uniforms: { uGc: place.u.uGc, uTime: G.uTime, uFig: place.fig, uSc: place.small }, vertexShader: 'varying vec2 vU; varying vec3 vW; uniform float uSc; void main(){ vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); vW*=uSc; }',
     fragmentShader: `varying vec2 vU; varying vec3 vW; uniform vec3 uGc[6]; uniform float uTime, uFig; float h(float n){return fract(sin(n*91.7)*4373.1);}
       void main(){ float id=floor(vW.x/2.+.5)+floor(vW.y/5.)*17.; float r=h(id); vec2 u=vU; float side=abs(u.x-.5)*2.; float open=mix(.35,.8,h(id+3.));
         float fold=.5+.5*sin(u.x*70.+sin(u.y*5.+id)*1.5+r*9.); float cur=smoothstep(open-.05,open+.05,side+.10*(1.-u.y)); vec3 room=mix(vec3(1.,.62,.28),vec3(1.,.80,.52),exp(-6.*length(u-vec2(.3+.4*r,.62))))*(.55+.75*exp(-3.*length(u-vec2(.3+.4*r,.70))));

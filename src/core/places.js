@@ -5,7 +5,7 @@ import { clamp } from './space.js';
 import { createFlames } from '../fx/flames.js';
 import { createCells } from './cells.js';
 
-const PI = Math.PI, CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
+const PI = Math.PI, UP = new THREE.Vector3(0, 1, 0), CANDLE = [1, 0.50, 0.19], TUNGSTEN = [1, 0.56, 0.25], MOON = [0.34, 0.50, 0.92], STAIRS = [1, 0.40, 0.17], WARMWIN = [1, 0.60, 0.29], STORM = [0.72, 0.84, 1], CYAN = [0.30, 0.85, 1];
 const COLORS = {
   hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, TUNGSTEN, TUNGSTEN, CANDLE, CYAN, MOON],
   out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
@@ -32,7 +32,7 @@ export function createPlaces(ctx) {
 
   function make(name, g) {
     const meta = g.meta ?? {}, fam = family(name), group = new THREE.Group(); group.name = name; group.visible = false; group.add(g.scene); if (g.nodes?.has?.('door_lounge_l')) lining(g);
-    const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: meta.peel ?? 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, glows: [], tweens: [],
+    const P = { reach2: fam === 'out' ? 30 : 9, name, meta, group, root: g.scene, part: false, fam, nodes: g.nodes, mats: new Map(), env: null, box: null, peel: { value: meta.peel ?? 0 }, wet: { value: 1 }, rain: { value: 1 }, roll: { value: 0 }, fig: { value: 0 }, small: { value: 1 }, glows: [], tweens: [],
       level: new Float32Array(6), flick: new Float32Array(6).fill(1), color: COLORS[fam].map((c) => [...c]), energy: new Float32Array(6).fill(1), cap: [1, 1, 1], envK: new THREE.Vector3(1, 1, 1) };
     if (name === 'carin') P.pane = { uPo: { value: new THREE.Vector3() }, uPu: { value: new THREE.Vector3(1, 0, 0) }, uPv: { value: new THREE.Vector3(0, 1, 0) }, uPl: { value: new THREE.Vector3(0, 1, 0) }, uPk: { value: new THREE.Vector4() } }; // the light in the car comes through a wet windscreen
     P.node = (n) => g.nodes.get(n) ?? null;
@@ -64,6 +64,23 @@ export function createPlaces(ctx) {
     P.setLight = (i, level, rgb) => { P.level[i] = level; if (rgb) { P.color[i][0] = rgb[0]; P.color[i][1] = rgb[1]; P.color[i][2] = rgb[2]; } for (let j = P.tweens.length - 1; j >= 0; j--) if (P.tweens[j].i === i) P.tweens.splice(j, 1); };
     P.lightTo = (i, level, sec) => { for (let j = P.tweens.length - 1; j >= 0; j--) if (P.tweens[j].i === i) P.tweens.splice(j, 1); if (sec > 0) P.tweens.push({ i, a: P.level[i], b: level, t: 0, sec }); else P.level[i] = level; };
     P.at = (n) => meta.pt?.[n] ?? null;
+    /** put the whole place somewhere else: x, y, z in house numbers, turn in quarter turns to the left (seen from above), scale (a room as a toy). Everything the place knows about itself moves along: lamps, reflections, probes, floors, colliders, points. host = the place it stands in (its reflections) */
+    P.move = ({ x = 0, y = 0, z = 0, turn = 0, scale = 1, host = null } = {}) => {
+      const k = ((turn % 4) + 4) % 4, c = [1, 0, -1, 0][k], n = [0, 1, 0, -1][k], S = scale, m2 = (q) => [(q[0] * c - q[1] * n) * S + x, (q[0] * n + q[1] * c) * S + y], m3 = (q) => [...m2(q), q[2] * S + z], b2 = (b) => { const p = m2([b[0], b[1]]), q = m2([b[2], b[3]]); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
+      const O = (P.home ??= { lights: P.lights.map((l) => ({ p: [l.pos.x, -l.pos.z, l.pos.y], d: l.dir.clone(), k: l.k, size: l.size })), flames: P.flames.map((f) => f.pos.clone()), pp: P.probeP?.slice(), pv: P.probeV?.slice(), po: P.probeOpen?.slice(), box: P.box, eye: [P.u.uBoxPos.value.x, -P.u.uBoxPos.value.z, P.u.uBoxPos.value.y], col: P.solids, floor: P.floors, pt: meta.pt });
+      const v3 = (o, q) => o.set(q[0], q[2], -q[1]), box = (b) => { const q = b2([b[0], b[1], b[3], b[4]]); return [q[0], q[1], b[2] * S + z, q[2], q[3], b[5] * S + z]; };
+      P.group.position.set(x, z, -y); P.group.rotation.set(0, k * PI / 2, 0); P.group.scale.setScalar(S); P.group.updateMatrixWorld(true); P.small.value = 1 / S;
+      P.lights.forEach((l, i) => { const o = O.lights[i]; v3(l.pos, m3(o.p)); l.dir.copy(o.d).applyAxisAngle(UP, k * PI / 2); l.k = o.k * (o.size > 5 ? 1 : S * S); l.size = o.size > 5 ? o.size : o.size * S; }); P.flames.forEach((f, i) => { const o = O.flames[i]; v3(f.pos, m3([o.x, -o.z, o.y])); });
+      if (O.box) { P.box = box(O.box); v3(P.u.uBoxMin.value, [P.box[0], P.box[4], P.box[2]]); v3(P.u.uBoxMax.value, [P.box[3], P.box[1], P.box[5]]); } v3(P.u.uBoxPos.value, m3(O.eye));
+      if (O.pp) { const ax = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]][k], put = (src, out) => { for (let i = 0; i < src.length; i += 36) for (let a = 0; a < 6; a++) for (let g = 0; g < 6; g++) out[i + a * 6 + g] = src[i + ax[a] * 6 + g]; }; for (let i = 0; i < P.probeN; i++) { const q = m3([O.pp[i * 3], -O.pp[i * 3 + 2], O.pp[i * 3 + 1]]); P.probeP[i * 3] = q[0]; P.probeP[i * 3 + 1] = q[2]; P.probeP[i * 3 + 2] = -q[1]; } put(O.pv, P.probeV); if (O.po) put(O.po, P.probeOpen); }
+      const zz = (q) => q && [q[0] * S + z, q[1] * S + z], hor = (a) => (k % 2 ? (a === 'x' ? 'y' : 'x') : a);
+      P.solids = O.col.map((o, i) => { const q = { ...o, on: P.solids[i]?.on ?? o.on, z: zz(o.z ?? [-1, 4]) }; if (o.b) q.b = b2(o.b); if (o.c) q.c = [...m2(o.c), o.c[2] * S]; if (o.s) { q.s = [...m2([o.s[0], o.s[1]]), ...m2([o.s[2], o.s[3]])]; q.t = (o.t ?? 0.1) * S; } return q; });
+      P.floors = O.floor.map((o) => { const q = { ...o }; if (o.b) q.b = b2(o.b); if (o.z0 == null) q.z = (o.z ?? 0) * S + z; else { q.z0 = o.z0 * S + z; q.z1 = o.z1 * S + z; if (!o.bowl) { const ax = o.ax ?? 'y', back = ax === 'x' ? c < 0 || n < 0 : c < 0 || n > 0; q.ax = hor(ax); if (back) [q.z0, q.z1] = [q.z1, q.z0]; } } if (o.hole) q.hole = [...m2(o.hole), o.hole[2] * S]; if (o.bowl) q.bowl = [...m2(o.bowl), o.bowl[2] * S, o.bowl[3] * S]; return q; });
+      if (O.pt) meta.pt = Object.fromEntries(Object.entries(O.pt).map(([a, q]) => [a, Array.isArray(q) && q.length >= 2 && q.every((w) => typeof w === 'number') ? [...m2(q), ...(q.length > 2 ? [q[2] * S + z] : []), ...q.slice(3)] : q]));
+      for (const m of P.meshes ?? []) { const C = m.userData.cells; if (!C) continue; const B = (C.home ??= C.box.slice()); for (let i = 0; i < C.n * 6; i += 6) { const q = b2([B[i], -B[i + 5], B[i + 3], -B[i + 2]]); C.box[i] = q[0] - x; C.box[i + 1] = B[i + 1] * S; C.box[i + 2] = -(q[3] - y); C.box[i + 3] = q[2] - x; C.box[i + 4] = B[i + 4] * S; C.box[i + 5] = -(q[1] - y); } }
+      if (host) { const H = all.get(host); if (H?.box) { P.box = H.box; for (const u of ['uBoxMin', 'uBoxMax', 'uBoxPos']) P.u[u].value.copy(H.u[u].value); } if (H?.env) { P.env = H.env; for (const m of P.mats.values()) if (m.isMeshStandardMaterial) m.envMap = H.env; P.host = H; } } else P.host = null;
+      const old = P.at0?.turn ?? 0; P.at0 = { x, y, z, turn: k, scale: S }; P.fresh = true; rebuild(); if (k !== old && !P.host) capture(P); return P;
+    };
     return P;
   }
   const arr4 = (n) => Array.from({ length: n }, () => new THREE.Vector4()), arr3 = (n) => Array.from({ length: n }, () => new THREE.Vector3());
@@ -102,7 +119,7 @@ export function createPlaces(ctx) {
   /** uniforms of one place: group colours, lamp slots (nearest and brightest lamps, faded in and out), reflection strength */
   function push(P, dt, at, now) {
     const { uGc, uLp, uLd, uLg, uLh, uLc } = P.u; for (let i = 0; i < 6; i++) { const k = P.level[i] * P.flick[i], c = P.color[i]; uGc.value[i].set(c[0] * k, c[1] * k, c[2] * k); }
-    P.flameSet?.(P.level, P.flick); total(P, tot); P.envK.set(Math.min(tot[0] / P.cap[0], 4), Math.min(tot[1] / P.cap[1], 4), Math.min(tot[2] / P.cap[2], 4)); for (const g of P.glows) { const k = (g.d.glowK ?? 1) * P.level[g.g] * P.flick[g.g]; g.u.value.set(g.d.glow[0] * k, g.d.glow[1] * k, g.d.glow[2] * k); }
+    P.flameSet?.(P.level, P.flick); if (P.host) P.envK.copy(P.host.envK); else { total(P, tot); P.envK.set(Math.min(tot[0] / P.cap[0], 4), Math.min(tot[1] / P.cap[1], 4), Math.min(tot[2] / P.cap[2], 4)); } for (const g of P.glows) { const k = (g.d.glowK ?? 1) * P.level[g.g] * P.flick[g.g]; g.u.value.set(g.d.glow[0] * k, g.d.glow[1] * k, g.d.glow[2] * k); }
     const L = P.lights, n = L.length; if (!n) return;
     for (let i = 0; i < n; i++) { const l = L[i], d2 = l.pos.distanceToSquared(at); l.sc = l.size > 5 ? 1e3 * P.level[l.g] : (P.level[l.g] * Math.min(l.k, 2)) / (d2 + 2); l.in = -1; }
     for (let s = 0; s < NF; s++) if (P.slot[s] >= 0) { L[P.slot[s]].in = s; L[P.slot[s]].sc *= 1.3; }
