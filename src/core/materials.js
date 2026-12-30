@@ -83,6 +83,11 @@ float mAO = 1.0;
 #endif
 #ifdef WET
   uniform float uWet; uniform float uRain; uniform float uRoll; float mPud = 0.0; float mUp = 0.0;
+  uniform vec4 uWeb; // lightning that runs over wet ground: x, z of where it went in, radius, strength
+  float mCell( vec2 p ) { vec2 c = floor( p ), f = fract( p ); float a = 9.0, b = 9.0; for ( int i = - 1; i < 2; i ++ ) for ( int j = - 1; j < 2; j ++ ) { vec2 g = vec2( float( i ), float( j ) ), o = g + vec2( mH2( c + g ), mH2( c + g + 31.7 ) ) - f; float d = dot( o, o ); if ( d < a ) { b = a; a = d; } else b = min( b, d ); } return sqrt( b ) - sqrt( a ); }
+  vec3 mWeb() { vec2 q = vWp.xz - uWeb.xy; float r = length( q ); if ( r > uWeb.z ) return vec3( 0.0 ); float s = floor( uTime * 13.0 ) * 1.73, k = smoothstep( uWeb.z, uWeb.z * 0.72, r ), fr = smoothstep( 0.55, 0.0, uWeb.z - r );
+    vec2 w = vec2( mN2( q * 1.9 + s ), mN2( q * 1.9 - s + 7.0 ) ) - 0.5; float e = mCell( q * 0.62 + w * 0.42 + floor( uTime * 5.0 ) * 0.17 ), e2 = mCell( q * 2.1 + w * 0.9 + s ); float a = smoothstep( 0.055, 0.0, e ) + 0.5 * smoothstep( 0.05, 0.0, e2 ) * smoothstep( 0.5, 0.0, e );
+    return ( vec3( 0.55, 0.80, 1.0 ) * a * ( 0.6 + 2.0 * fr ) + vec3( 0.05, 0.22, 0.9 ) * ( 0.35 * smoothstep( 0.40, 0.0, e ) + 0.10 + 0.5 * fr ) ) * max( k, fr ) * ( 0.35 + 0.65 * smoothstep( 0.0, 0.5, mUp ) ); }
 #ifdef SOFTMIX
   #define PUDK ( 1.0 - mPeelK * 0.8 )
 #elif defined( PEEL )
@@ -276,7 +281,7 @@ const FBAKE = /* glsl */`
 #endif
 `;
 // A half float picture holds 65504. A torch on wet steel at arm's length goes past it, and one such point becomes a black hole after the blur.
-const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );\n#ifdef WET\noutgoingLight = min( outgoingLight, vec3( 0.55 ) + 0.1 * outgoingLight ); // one wet pixel far away is no lamp\n#endif';
+const FSAFE = 'if ( ! ( dot( outgoingLight, vec3( 1.0 ) ) < 1e6 ) ) outgoingLight = vec3( 0.0 ); outgoingLight = min( outgoingLight, vec3( 3.0 ) );\n#ifdef WET\noutgoingLight = min( outgoingLight, vec3( 0.55 ) + 0.1 * outgoingLight ); // one wet pixel far away is no lamp\nif ( uWeb.w > 0.001 ) outgoingLight += mWeb() * uWeb.w;\n#endif';
 // level and glossy things tell the film stage (film.js) how much of a mirror they are: alpha 1 = none
 const FMIRROR = /* glsl */`
 #ifdef MIRR
@@ -300,7 +305,7 @@ export function createMaterials(ctx) {
   const G = { uTime: { value: 0 }, uWind: { value: 1 }, uHang: { value: new THREE.Vector4(0, 0, 0, 0) }, uCapA: { value: v4(NCAP) }, uCapB: { value: v4(NCAP) } };
   const pmrem = new THREE.PMREMGenerator(renderer), empty = new THREE.Scene(); empty.background = new THREE.Color(0x000000);
   const ENVSIZE = q.phone ? 64 : 128, blackEnv = pmrem.fromScene(empty, 0, 0.1, 10, { size: ENVSIZE });
-  const zero = { uBoxMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uBoxMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: new THREE.Vector3(1, 1, 1) } };
+  const zero = { uWeb: { value: new THREE.Vector4() }, uBoxMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uBoxMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uBoxPos: { value: new THREE.Vector3() }, uEnvK: { value: new THREE.Vector3(1, 1, 1) } };
   const warned = new Set(), sets = new Set(), black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
 
   /** adds our shader code to a MeshStandardMaterial. mode: lm | vl | dyn | plain */
@@ -385,5 +390,5 @@ export function createMaterials(ctx) {
   /** moving figures throw soft shadows from every candle: capsule i from a to b (world), radius r; core < 1 makes the middle darker */
   const capsule = (i, a, b, r, core = 0.7) => { G.uCapA.value[i].set(a.x, a.y, a.z, r); G.uCapB.value[i].set(b.x, b.y, b.z, core); caps[i] = 1; };
   const noCapsule = (i) => { G.uCapA.value[i].w = 0; };
-  return { env, actor, lightSet, patch, capsule, noCapsule, sets, G, NF, NS, DEF, pmrem, blackEnv, ENVSIZE, black, base, dress, update(t) { G.uTime.value = t; } };
+  return { env, actor, lightSet, patch, capsule, noCapsule, sets, G, web: zero.uWeb.value, NF, NS, DEF, pmrem, blackEnv, ENVSIZE, black, base, dress, update(t) { G.uTime.value = t; } };
 }

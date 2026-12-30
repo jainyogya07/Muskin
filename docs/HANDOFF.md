@@ -138,9 +138,22 @@ Owner coat kholta hai, seene mein chhota ghar, har khidki roshan, andar chhota M
   (`T.lit` roshni ke saamne, `T.blink`, `T.far` = aankh), cyc_* (5 hisse, pivot ke saath), doorkey, hat_0..2, teddy, env_0..8, env_heap,
   note215, truth (do taraf), band, framebit. Kaagaz: `textures14.py notes film5`.
 
-### 5C. Bada Carousel (boss)
-Slide = reedh, jhoole = pasliyan; beech mein pole wala platform; 4 khule ghode; pet mein cheezein (chhote joote, birthday
-topi, laal cycle ghanti, phata hospital form "2:15"). Moojood: `src/actors/carousel.js`, `tools/art/carousel.py`.
+### 5C. Bada Carousel (boss) — HO GAYA
+Tasveerein: `docs/pictures/bada_carousel.jpg`, `carousel_ke_andar.jpg`, `bijli_ka_jaal.jpg`, `carousel_ka_pet.jpg`.
+- **Boss** `tools/art/bigcar.py` (9.55 m; slide = reedh, jhoole = pasliyan, dome = kandha, bench = baazu, lakdi ka chehra).
+  `python bigcar.py $S/raw/caro [--lo --name=bigcar_lo]` → `node tools/pack.mjs … --skin --less=.74 --err=.0008` (phone: `--less=.5 --err=.006`).
+  Actor: `createCarousel(ctx,{big:true})` → `jawTo ribsTo doorsTo voltTo bulbsTo run riders pole`, `tear('spine'|'gym'|'bench', jagah)`,
+  `mend()`, `await relics()` (pet ki cheezein: `car.kept.shoes/cap/bell/form`), `reach(s, jagah)`, `walkTo`, `eyes`, `ripple`.
+- **4 khule ghode** `horse.py` → `src/actors/ghoda.js` `createHorse(ctx,{paint})`: `place show goTo stop rear fall up`, `pose`, `eye`, `volt`.
+- **Ghoomte platform ke andar** place `ride` (`ride.py`; apna frame: beech 0, deck z 0). `src/fx/streaks.js` = bahar ka ghoomta hua
+  maidan (panorama `tools/art/panorama.py`), `createWheel` (carousel.js) = 104 aankhon ka pahiya jo upar se jhuk kar dekhta hai.
+  Light groups: 0 kinaare ke bulb, 1 beech ke bulb, 2 bahar ki raat, 3 bijli, 4 pole ki neeli aag, 5 takhton ke neeche laal.
+  Start `pt.start`; ghode `horse_0..12` alag nodes hain (upar-neeche scene karta hai, dekho `dev/ride.js`).
+  Phone: 183 draw / 254k tris zyada hai → har doosra ghoda + `things` chhupao.
+- **Bijli** `src/fx/bolt.js` `createBolts(ctx)`: `strike(a, b)` asmaan se girti bijli, `web(jagah, R)` geeli zameen par neela jaal
+  (zameen ka shader khud banata hai: `materials.js mWeb`, sirf `out` family ki jagahon par).
+- Dev pages: `dev/carousel.html?big=1&…`, `dev/ghoda.html?web=.45&bolt=1`, `dev/ride.html?volt=&flash=1&horses=2`.
+- `meta.air` (0..1) = jagah ki hawa mein kitni dhool chamakti hai (film.js).
 
 ### 5D. Kirdaar
 Bina chehre wali Nurse; Maa / khidki wali aurat; Boodha Muskin (kitaab ke saath); Papa; bachchon ka group + sau haath;

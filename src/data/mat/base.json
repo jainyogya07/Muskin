@@ -1469,5 +1469,9 @@
  "filmeye": {
   "color": "#050505",
   "rough": 0.35
- }
+ },
+ "canvas_r": {"tex": "sheet_w", "tint": [0.40, 0.045, 0.035], "side": 2},
+ "canvas_o": {"tex": "sheet_w", "tint": [0.56, 0.47, 0.33], "side": 2},
+ "steel_c": {"color": "#cdd4da", "rough": 0.30, "metal": 0.55},
+ "fbulb_w1": {"color": "#ffe2b0", "rough": 0.25, "glow": [1.0, 0.62, 0.3], "glowK": 8, "group": 1}
 }

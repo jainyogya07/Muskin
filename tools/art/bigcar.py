@@ -180,7 +180,7 @@ def gear(R, n, th=.03):
 def drum():
     r = rnd(8); n = 8; z0, z1, zm = DZ + .03, 5.86, 5.02; R0, R1 = .82, 1.02
     for k in range(n):
-        a = np.radians(k * 45 + 90); a2 = a + np.pi / 4; P = lambda q, z: A((R0 + (R1 - R0) * (z - z0) / (z1 - z0)) * np.cos(q), (R0 + (R1 - R0) * (z - z0) / (z1 - z0)) * np.sin(q), z); o = A(np.cos((a + a2) / 2), np.sin((a + a2) / 2), 0); fr = k in (7, 0); bone = "torso" if not fr else ("doorR" if k == 7 else "doorL"); add("torso", tube([P(a, z0), P(a, z1)], .036, 8, "wood_raw"), GLD)
+        a = np.radians(k * 45 + 90); a2 = a + np.pi / 4; P = lambda q, z: A((R0 + (R1 - R0) * (z - z0) / (z1 - z0)) * np.cos(q), (R0 + (R1 - R0) * (z - z0) / (z1 - z0)) * np.sin(q), z); o = A(np.cos((a + a2) / 2), np.sin((a + a2) / 2), 0); fr = k in (7, 0); bone = "torso" if not fr else ("doorR" if k == 7 else "doorL"); add("torso", tube([P(a, z0 if k else zm), P(a, z1)], .036, 8, "wood_raw"), GLD); k or add("doorR", tube([P(a, z0), P(a, zm)], .036, 8, "wood_raw"), GLD)
         for lo, hi, bn, kind in ((z0, zm, bone, 0), (zm + .03, z1, "torso", 1)):
             if kind and k in (0, 1, 4, 7): hi = lo + {0: .20, 1: .44, 4: .30, 7: .16}[k]
             g = quad(P(a, lo), P(a2, lo), P(a2, hi), P(a, hi) if not (kind and k == 1) else P(a, hi - .2), "base", 6, 8); t = g.V[g.F]; g = g if (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) @ o).sum() > 0 else g.flip(); m = g.V.mean(0); al = unit(np.cross(A(0, 0, 1), o)); h_ = (hi - lo) / 2
@@ -190,7 +190,10 @@ def drum():
             if fr and not kind: s_ = 1 if k == 7 else -1; c = m + o * .05 - al * (0.24 * (1 if k == 7 else -1)) * -1; add(bn, lathe([[0, 0], [.03, 0], [.035, .02], [.02, .04], [.045, .06], [.045, .09], [0, .10]], 10, "iron").rot("x", -90).rot("z", np.degrees(np.arctan2(o[1], o[0])) - 90).mv(*c), GLD)
     # the belly: rags and wood wool in a hollow, somebody slept here. Things lie on it (meta.belly)
     a = np.linspace(0, 2 * np.pi, 25); rr = np.linspace(0, 1, 9); V = np.array([[[.78 * q * np.cos(t), .78 * q * np.sin(t), DZ + .16 + .30 * q ** 2.4 + .035 * np.sin(t * 5 + q * 9) * q + .02 * np.sin(t * 11 + 2) * q] for t in a] for q in rr]); g = Geo(V, grid_faces(9, 25), V[..., :2] / .5, "linen", 80); q = g.V[g.F]; g = g if np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2].sum() > 0 else g.flip(); add("torso", g)
-    for i in range(26): t, q = r.uniform(0, 6.283), r.uniform(.35, .75); p = A(q * np.cos(t), q * np.sin(t), DZ + .20 + .25 * q); add("torso", tube(catmull([p, p + r.normal(0, .09, 3) + A(0, 0, .05), p + r.normal(0, .14, 3) + A(0, 0, .02)], 4), .010, 5, "wood_raw"), [None, CRM, RED, None][i % 4])
+    straw = []                                                                                # a nest: wood wool and straw round the edge, the middle is trodden flat
+    for i in range(60 if LO else 230):
+        t, q = r.uniform(0, 6.283), r.uniform(.40, .76); p = A(q * np.cos(t), q * np.sin(t), DZ + .155 + .30 * (q / .78) ** 2.4); e = A(-np.sin(t), np.cos(t), 0) * r.uniform(.10, .26) * (1 if i % 5 else -1); n_ = A(np.cos(t), np.sin(t), 0) * r.normal(0, .05); straw.append(tube(catmull([p, p + e * .5 + n_ + A(0, 0, r.uniform(.01, .07)), p + e + n_ * 1.6 + A(0, 0, r.uniform(-.01, .05))], 4), r.uniform(.0020, .0038) * (1.6 if LO else 1), 4, "linen"))
+    add("torso", straw)
     bulb("torso", A(0, .16, 4.99), A(0, 0, -1), (1, .62, .28), .060, 0.); add("torso", tube([[0, .16, 5.02], [0, .16, 4.97]], .012, 6, "iron")); add("torso", lathe([[0, 5.00], [.86, 5.02], [.90, 5.05], [.90, 5.08], [0, 5.10]], 28, "iron"))
     # the music box above it
     z = 5.38; cyl = lathe([[0, -.42], [.20, -.42], [.21, -.40], [.21, .40], [.20, .42], [0, .42]], 30, "iron"); add("torso", cyl.rot("y", 90).mv(.02, .46, z), GLD); pins = []
@@ -334,7 +337,7 @@ def extras():
 
 def two(g): return g
 def main():
-    out = sys.argv[1]; t0 = time.time(); only = [a[7:].split(",") for a in sys.argv if a.startswith("--only=")]; fns = [crown, face, drum, pole, deck, horses, tyre, spine, ribs, shoulder, bench, limbs, dangling, extras]
+    nm = next((a[7:] for a in sys.argv if a.startswith("--name=")), "bigcar"); out = sys.argv[1]; t0 = time.time(); only = [a[7:].split(",") for a in sys.argv if a.startswith("--only=")]; fns = [crown, face, drum, pole, deck, horses, tyre, spine, ribs, shoulder, bench, limbs, dangling, extras]
     for f in fns:
         if only and f.__name__ not in only[0]: continue
         k = len(PART); f(); print(f"{f.__name__:10s}", sum(len(p[0].F) for p in PART[k:]), f"{time.time() - t0:.1f}s", flush=True)
@@ -343,7 +346,7 @@ def main():
     for g, b, c, ey in PART:
         for m in dict.fromkeys(g.M.tolist()):
             q = g.copy(); q.crease = np.broadcast_to(q.crease, (len(q.F),)); q.keep(g.M == m); W.append((m, weld(q, c, ey, b)))
-    n = np.cumsum([0] + [len(w["P"]) for _, w in W]); P = np.concatenate([w["P"] for _, w in W]); F = np.concatenate([w["F"] + k for (_, w), k in zip(W, n)]); print("built", len(F), "tris", len(P), "verts", f"{time.time() - t0:.1f}s", flush=True); pickle.dump(dict(P=P, F=F, C=np.concatenate([w["C"][:, :3] for _, w in W]), M=np.concatenate([np.full(len(w["F"]), m) for m, w in W])), open(f"{out}/bigcar_look.pkl", "wb")) if not LO else None
+    n = np.cumsum([0] + [len(w["P"]) for _, w in W]); P = np.concatenate([w["P"] for _, w in W]); F = np.concatenate([w["F"] + k for (_, w), k in zip(W, n)]); print("built", len(F), "tris", len(P), "verts", f"{time.time() - t0:.1f}s", flush=True); pickle.dump(dict(P=P, F=F, C=np.concatenate([w["C"][:, :3] for _, w in W]), M=np.concatenate([np.full(len(w["F"]), m) for m, w in W])), open(f"{out}/{nm}_look.pkl", "wb")) if not LO else None
     if "--look" in sys.argv: return
     O = np.clip(C.ao(P + np.concatenate([w["N"] for _, w in W]) * 1e-4, F, 8 if QUICK else 40), 0, 1) ** .9; prims = {}
     for (m, w), k in zip(W, n):
@@ -353,8 +356,8 @@ def main():
     pr = []
     for m, l in prims.items(): nn = np.cumsum([0] + [len(a["POSITION"]) for a, _ in l]); pr.append(dict(node="body_mesh", mat=m, attr={k: np.concatenate([a[k] for a, _ in l]) for k in l[0][0]}, idx=np.concatenate([f + q for (_, f), q in zip(l, nn)])))
     par = [(-1 if b[1] is None else BI[b[1]]) for b in B]; PY = C.Y(POS); loc = np.array([PY[i] - (PY[p] if p >= 0 else 0) for i, p in enumerate(par)]); ibm = np.tile(np.eye(4).ravel(), (len(PY), 1)); ibm[:, 12:15] = -PY; os.makedirs(out, exist_ok=True)
-    tips = {s: [round(float(q), 4) for q in C.Y(FING[s, 1][3] - FING[s, 1][2])] for s in "LR"}; mt = dict(name="bigcar", tips=tips, joints={k: [round(float(x), 4) for x in p] for k, p in zip(NAMES, POS)}, parents=par, chains=[[p, l] for p, _, l in CH], deck=DZ, crown=CZ, k=1.72, belly=dict(shoes=[-.26, .34, DZ + .235, 24], cap=[.27, .30, DZ + .26, -18], bell=[.05, .46, DZ + .215, 0], form=[0, .22, DZ + .30, 6]))
-    RM.write_glb(f"{out}/bigcar{'_lo' if LO else ''}.glb", pr, mt, skins=dict(names=NAMES, parents=par, local=loc, ibm=ibm)); print({k["mat"]: len(k["idx"]) for k in pr}, "total", sum(len(k["idx"]) for k in pr), "bones", len(B), f"{time.time() - t0:.0f}s")
+    tips = {s: [round(float(q), 4) for q in C.Y(FING[s, 1][3] - FING[s, 1][2])] for s in "LR"}; mt = dict(name=nm, tips=tips, joints={k: [round(float(x), 4) for x in p] for k, p in zip(NAMES, POS)}, parents=par, chains=[[p, l] for p, _, l in CH], deck=DZ, crown=CZ, k=1.72, belly=dict(shoes=[-.25, .40, DZ + .225, 14], cap=[.29, .36, DZ + .235, -18], bell=[.035, .47, DZ + .235, 20], form=[0, .108, DZ + .66, 4, 86, 1.35]))
+    RM.write_glb(f"{out}/{nm}{'_lo' if LO else ''}.glb", pr, mt, skins=dict(names=NAMES, parents=par, local=loc, ibm=ibm)); print({k["mat"]: len(k["idx"]) for k in pr}, "total", sum(len(k["idx"]) for k in pr), "bones", len(B), f"{time.time() - t0:.0f}s")
 
 
 def weld(g, c, e, b):

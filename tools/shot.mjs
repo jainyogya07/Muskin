@@ -12,6 +12,7 @@ const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFac
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) || o.log) { const t = m.text(); if (!/GPU stall|GL Driver Message|AudioContext/.test(t)) { console.log(`[${m.type()}] ${t.slice(0, 600)}`); if (m.type() === 'error') errs++; } } });
 p.on('pageerror', (e) => { console.log('[pageerror]', (e.stack || e.message).slice(0, 900)); errs++; }); p.on('requestfailed', (r) => console.log('[failed]', r.url()));
 await p.goto((process.env.BASE || 'http://127.0.0.1:5173/') + page_); const T = +(o.timeout || 90000);
+let dead; p.on('pageerror', () => { dead ??= setTimeout(() => p.evaluate(() => { window.__ready = true; }).catch(() => {}), 1500); });      // a page that threw will not get ready: do not wait for it
 await p.waitForFunction(() => window.__ready !== false, null, { timeout: T }).catch(() => console.log('[timeout] __ready never became true')); if (o.wait) await p.waitForTimeout(+o.wait);
 if (o.eval) console.log('eval:', JSON.stringify(await p.evaluate(o.eval)));
 if (o.seq) { const [n, ms] = o.seq.split(',').map(Number); for (let i = 0; i < n; i++) { await p.screenshot({ path: out.replace(/(\.\w+)$/, `_${i}$1`), timeout: T }); await p.waitForTimeout(ms); } } else await p.screenshot({ path: out, timeout: T });
