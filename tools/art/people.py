@@ -106,14 +106,14 @@ def ragged(shape, v0, L, seed=6):
     r = np.random.default_rng(seed); n = shape[1]; k = lambda s: (lambda q: (q - q.min()) / np.ptp(q))(nd.gaussian_filter1d(r.random(n), s, mode="wrap")); e = (.50 * k(n / 40) + .30 * k(n / 130) + .20 * k(1.1)); y = 1 - (np.arange(shape[0]) + .5) / shape[0]; return np.clip((y[:, None] - v0 - L * (1.15 * e[None] - .08)) / (3. / shape[0]) + .5, 0, 1).astype(np.float32)
 
 
-def hair_tex(short, file, size=1024, down=False, tips=None, raw=False):
+def hair_tex(short, file, size=1024, down=False, tips=None, raw=False, flat=False):
     """its picture in grey (the colour comes from the material), edges bled out, strands as bumps -> h_SHORT_{a,n,r}"""
     from texlib import normal
-    im = Image.open(file).convert("RGBA"); im = im.resize((size, int(size * im.height / im.width)), Image.LANCZOS); a = np.asarray(im, np.float32) / 255; g = np.where(a[..., :3] < .04045, a[..., :3] / 12.92, ((a[..., :3] + .055) / 1.055) ** 2.4) @ [.2126, .7152, .0722]; al = a[..., 3]; m = al > .5; al = al if tips is None else al * ragged(al.shape, *tips); i = nd.distance_transform_edt(~m, return_indices=True)[1]; g = g[tuple(i)]; lo = nd.gaussian_filter(g, (size / 400, size / 16) if down else size / 28); lo = np.where(down, lo, lo); q = np.clip(g / np.maximum(lo, min(.02, .15 * np.percentile(lo[m], 60))), .25, 2.6); q = .5 * q / np.percentile(q[m], 90); q = np.clip(q * (1. if down else .55 + .45 * np.clip(lo / np.percentile(lo[m], 85), 0, 1.4)), .02, 1); q = q if not raw else np.clip(.16 + .75 * nd.gaussian_filter(g, .6), 0, 1); u8 = lambda z: (np.clip(z, 0, 1) * 255 + .5).astype(np.uint8)
-    Image.fromarray(np.dstack([u8(H.to_srgb(np.repeat(q[..., None], 3, 2))), u8(al)])).save(f"{TEX}/h_{short}_a.png"); Image.fromarray(u8(normal(nd.gaussian_filter(q, .7).astype(np.float32) * 1.4, .8) * .5 + .5)).save(f"{TEX}/h_{short}_n.png"); Image.fromarray(u8(np.dstack([np.clip(.45 + .55 * lo / np.percentile(lo[m], 70), 0, 1) if not down else np.full_like(q, .9), np.clip(.46 - .10 * (q - .4), .3, .6), 0 * q]))).save(f"{TEX}/h_{short}_r.png")
+    im = Image.open(file).convert("RGBA"); im = im.resize((size, int(size * im.height / im.width)), Image.LANCZOS); a = np.asarray(im, np.float32) / 255; g = np.where(a[..., :3] < .04045, a[..., :3] / 12.92, ((a[..., :3] + .055) / 1.055) ** 2.4) @ [.2126, .7152, .0722]; al = a[..., 3]; c_ = (slice(0, int(.032 * size)), slice(0, int(.175 * size))); al[c_] = 0 if al.min() < .1 else 1; g[c_] = np.median(g); m = al > .5; al = al if tips is None else al * ragged(al.shape, *tips); i = nd.distance_transform_edt(~m, return_indices=True)[1]; g = g[tuple(i)]; lo = nd.gaussian_filter(g, (size / 400, size / 16) if down else size / (90 if flat else 28)); lo = np.where(down, lo, lo); q = np.clip(g / np.maximum(lo, min(.02, .15 * np.percentile(lo[m], 60))), .25, 2.6); q = .5 * q / np.percentile(q[m], 90); q = np.clip(q * (1. if down or flat else .55 + .45 * np.clip(lo / np.percentile(lo[m], 85), 0, 1.4)), .02, 1); q = q if not raw else np.clip(.16 + .75 * nd.gaussian_filter(g, .6), 0, 1); u8 = lambda z: (np.clip(z, 0, 1) * 255 + .5).astype(np.uint8)
+    Image.fromarray(np.dstack([u8(H.to_srgb(np.repeat(q[..., None], 3, 2))), u8(al)])).save(f"{TEX}/h_{short}_a.png"); Image.fromarray(u8(normal(nd.gaussian_filter(q, .7).astype(np.float32) * 1.4, .8) * .5 + .5)).save(f"{TEX}/h_{short}_n.png"); Image.fromarray(u8(np.dstack([np.clip(.45 + .55 * lo / np.percentile(lo[m], 70), 0, 1) if not (down or flat) else np.full_like(q, .9), np.clip(.46 - .10 * (q - .4), .3, .6), 0 * q]))).save(f"{TEX}/h_{short}_r.png")
 
 
-def pictured(hp, c): hair_tex(hp.get("tex", hp["name"].replace("_", "")), c.tex["diffuse"], hp.get("size", 1024), hp.get("down", False), (c.U[:, 1].min(), hp["tips"]) if "tips" in hp else None, hp.get("raw", False))
+def pictured(hp, c): hair_tex(hp.get("tex", hp["name"].replace("_", "")), c.tex["diffuse"], hp.get("size", 1024), hp.get("down", False), (c.U[:, 1].min(), hp["tips"]) if "tips" in hp else None, hp.get("raw", False), hp.get("flat", False))
 
 
 def combed(c, h, crown=(0, -.030, .150), wide=.62, long=.24, box=(.03, .63, .04, .97)):
@@ -198,7 +198,7 @@ def hidden(D, V, N, W, near=.034, reach=.09):
         bvh = BVHTree.FromPolygons(c.X.tolist(), c.F.tolist()); P = np.zeros((c.weld.max() + 1, 3)); P[c.weld] = c.X; lp, _ = T.loops(c); big = np.concatenate([o for o in lp if len(o) > 30 or len(o) == max(len(x) for x in lp)]) if lp else np.zeros(0, int); te = cKDTree(P[big]) if len(big) else None; box = (p > c.X.min(0) - .1).all(1) & (p < c.X.max(0) + .1).all(1)
         for i in np.flatnonzero(~out & box):
             h_ = bvh.ray_cast((p[i] - q[i] * .010).tolist(), q[i].tolist(), reach)
-            if h_[0] is not None: e = 9. if te is None else te.query(h_[0])[0]; over[i] += 1; deep[i] = max(deep[i], .0065 * min(e / .012, 1.)); out[i] = c.kind != "belt" and e > near
+            if h_[0] is not None: e = 9. if te is None else te.query(h_[0])[0]; over[i] += e > .012; deep[i] = max(deep[i], .0065 * min(e / .012, 1.)); out[i] = c.kind != "belt" and e > near
     return out | (over > 1), deep
 
 
@@ -208,8 +208,11 @@ def under(D, c, covers, near=.030, reach=.045):
     for o in covers:
         bvh = BVHTree.FromPolygons(o.X.tolist(), o.F.tolist()); Po = np.zeros((o.weld.max() + 1, 3)); Po[o.weld] = o.X; lp, _ = T.loops(o); big = np.concatenate([q for q in lp if len(q) > 30]); te = cKDTree(Po[big])
         for i in np.flatnonzero(~hid):
-            h_ = bvh.ray_cast((c.X[i] - N[i] * .012).tolist(), N[i].tolist(), reach); 
-            if h_[0] is not None: e = te.query(h_[0])[0]; hid[i] = hid[i] or e > near; deep[i] = max(deep[i], .005 * min(e / .010, 1.))
+            co, n_, _, d_ = bvh.find_nearest(c.X[i].tolist(), reach + .03)
+            if co is None: continue
+            s_ = float(np.dot(c.X[i] - np.array(co), np.array(n_))); e = te.query(co)[0]
+            if s_ < 0: hid[i] = e > near; deep[i] = max(deep[i], .005 * min(e / .010, 1.))
+            elif d_ < .04: hid[i] = e > near                                                # it has come out through it
     dw = np.full(c.weld.max() + 1, 1.); np.minimum.at(dw, c.weld, deep); c.V = c.V - H.normals(c.V, c.F, c.weld) * dw[c.weld][:, None]; keep = ~hid[c.F].all(1); f = c.fw[keep]; lb = T.connected_components(sp.coo_matrix((np.ones(3 * len(f)), (f.ravel(), np.roll(f, 1, 1).ravel())), shape=(c.weld.max() + 1,) * 2), False)[1][f[:, 0]]; keep[np.flatnonzero(keep)[np.bincount(lb)[lb] < 150]] = False      # crumbs
     n = c.sub(keep); n.X = T.lbs(D.t.M, H.max4(n.W), n.V); D.p = [(n if q is c else q, l, s) for q, l, s in D.p]; return n
 

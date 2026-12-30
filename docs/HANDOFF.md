@@ -134,7 +134,7 @@ Owner coat kholta hai, seene mein chhota ghar, har khidki roshan, andar chhota M
 - **Dev jaisi ungli**: `tools/art/finger.py` → `public/m/finger.glb`, `src/actors/finger.js` (`createFinger(ctx)`; `.at(tip,yaw).bend(a,b,c)`,
   `.to(tip,sec,{bend,yaw})`, `.pressTo`). Tip jahan rakho wahin rehti hai. Chhed ke beech se nikalne ke liye: nakhoon player ki taraf
   `at(-.4,12.15,5.9; yaw 0).bend(4,8,6)`, pad (fingerprint) player ki taraf `at(-.4,10.95,6.35; yaw 180).bend(6,14,10)`; landing `ceil_ok` chhupao.
-- **`tales.glb`** (`tools/art/tales.py`, `createThings(ctx,s,'tales')`): glasses, clipboard, fob + fob_h/m/s, strip5 + strip_eye + strip_open
+- **`tales.glb`** (`tools/art/tales.py`, `createThings(ctx,s,'tales')`): glasses, clipboard, fob + fob_h/min/s, strip5 + strip_eye + strip_open
   (`T.lit` roshni ke saamne, `T.blink`, `T.far` = aankh), cyc_* (5 hisse, pivot ke saath), doorkey, hat_0..2, teddy, env_0..8, env_heap,
   note215, truth (do taraf), band, framebit. Kaagaz: `textures14.py notes film5`.
 

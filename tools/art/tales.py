@@ -1,5 +1,5 @@
 """python tools/art/tales.py OUTDIR [names]   small things of the last loops -> tales.glb (createThings(ctx, s, 'tales')). COLOR_0 = tint (sqrt) + baked occlusion.
-glasses (Farida), clipboard, fob + fob_h + fob_m + fob_s (watch of the nurse), strip5 + strip_eye + strip_open (two cuts of film, five pictures each; the last one looks back), cyc_* (red cycle, five parts with their pivots),
+glasses (Farida), clipboard, fob + fob_h + fob_min + fob_s (watch of the nurse), strip5 + strip_eye + strip_open (two cuts of film, five pictures each; the last one looks back), cyc_* (red cycle, five parts with their pivots),
 doorkey, hat_0..2, teddy, env_0..8, env_heap, note215, truth (two sides), band (wrist of a new-born), framebit (piece of the golden frame)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,16 +60,16 @@ def _hand(L, w, t=.0004, m="iron"): return Geo([[-w, 0, 0], [w, 0, 0], [w * .55,
 
 
 def fob():
-    """the watch of a nurse. It is pinned to the dress and hangs with its twelve down, so that she can read it. Origin = the pin; looks to -y. Nodes fob, fob_h, fob_m, fob_s"""
+    """the watch of a nurse. It is pinned to the dress and hangs with its twelve down, so that she can read it. Origin = the pin; looks to -y. Nodes fob, fob_h, fob_min, fob_s"""
     st = "chrome_c"; g = [rbox(.034, .0030, .0085, .0012, st, "x")]; g += [lathe([[0, -.0002], [.0022, 0], [.0018, .0008], [0, .0010]], 10, "brass").rot("x", 90).mv(x, -.0015, 0) for x in (-.013, 0, .013)]; g.append(tube(catmull([[-.016, .0016, 0], [-.004, .0058, .0004], [.010, .0052, .0004], [.0165, .0022, 0]], 5), .0005, 5, st))
     a = np.linspace(0, 2 * np.pi, 15); lk = lambda y, z, r=.0032, f=0: tube(np.stack([r * np.cos(a) * (1 - f), y + r * np.cos(a) * f, z + r * 1.3 * np.sin(a)], 1), .00065, 6, st, closed=True, caps=False)
     for s in (-1, 1): g += [q for k in range(4) for q in (lk(-.0002, -.0062 - .0062 * k, f=k % 2).mv(s * .0085 * (1 - k / 4.4), 0, 0),)]
     R = .0148; cz = -.0275 - R; body = lathe([[0, -.0052], [R * .82, -.0048], [R * .96, -.0030], [R, 0], [R * .985, .0022], [R * .91, .0034], [R * .86, .0030]], 48, st); g.append(body.rot("x", 90).mv(0, 0, cz)); g.append(lathe([[.0020, 0], [.0026, .0014], [.0026, .0044], [.0018, .0052], [0, .0054]], 14, st).mv(0, 0, cz + R - .0004)); g.append(tube(np.stack([.0036 * np.cos(a), 0 * a, cz + R + .0078 + .0036 * np.sin(a)], 1), .0008, 7, st, closed=True, caps=False))
     n = 40; t = np.linspace(0, 2 * np.pi, n + 1); q = np.linspace(0, 1, 3); r_ = R * .875; P = np.stack([q[:, None] * r_ * np.cos(t), 0 * q[:, None] * t - .0024, cz + q[:, None] * r_ * np.sin(t)], -1); d = Geo(P, grid_faces(3, n + 1), np.zeros((3, n + 1, 2)), "notes", 60); d = up_(onnote(d, "dial", .5 - .476 * q[:, None] * np.cos(t), .5 - .476 * q[:, None] * np.sin(t), 0), 1, -1); g.append(d)             # upside down: twelve is at the bottom
     gl = np.linspace(0, 1, 6); P = np.stack([gl[:, None] * r_ * 1.01 * np.cos(t), -.0031 - .0013 * (1 - gl[:, None] ** 2) * np.ones(n + 1), cz + gl[:, None] * r_ * 1.01 * np.sin(t)], -1); g.append(up_(Geo(P, grid_faces(6, n + 1), np.zeros((6, n + 1, 2)), "lens_e", 179), 1, -1)); out = dict(fob=merge(g))
-    for nme, L_, w, k, m in (("fob_h", .0066, .00052, 0, "iron"), ("fob_m", .0100, .00040, 1, "iron"), ("fob_s", .0108, .00016, 2, "pnt")):   # pointing down (= twelve); the game turns them round y
+    for nme, L_, w, k, m in (("fob_h", .0066, .00052, 0, "iron"), ("fob_min", .0100, .00040, 1, "iron"), ("fob_s", .0108, .00016, 2, "pnt")):   # pointing down (= twelve); the game turns them round y
         h = _hand(L_, w, 0, "iron" if m == "iron" else "smalls"); h = SM.sw(h, "pnt_r") if m == "pnt" else h; h = up_(h.rot("x", -90), 1, -1) if False else h; V = h.V.copy(); h.V = np.stack([V[:, 0], 0 * V[:, 0] - .00016 * k, -V[:, 1]], 1); h = up_(h, 1, -1); out[nme] = h; ORG[nme] = A(0, -.0026, cz)
-    c = lathe([[0, 0], [.0007, 0], [.0006, .0004], [0, .0005]], 10, "brass").rot("x", 90); out["fob_m"] = merge([out["fob_m"], c.mv(0, -.0005, 0)]); return out
+    c = lathe([[0, 0], [.0007, 0], [.0006, .0004], [0, .0005]], 10, "brass").rot("x", 90); out["fob_min"] = merge([out["fob_min"], c.mv(0, -.0005, 0)]); return out
 
 
 # ------------------------------------------------------------------ film
