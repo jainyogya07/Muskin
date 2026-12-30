@@ -102,6 +102,14 @@ def sand(): ph("sand", "coast_sand_01", "#8a7759", .7, 1., 160)
 def pave(): ph("pave", "concrete_pavement_02")
 def rock(): ph("rock", "mossy_rock")
 def trail(): ph("trail", "rocky_trail")
+def wild(): ph("wild", "forrest_ground_01", "#474a2c", .75, 1.05, 200)                                 # a lawn nobody has cut for years: moss, twigs, last year's leaves
+def litter(): d = E + "forrest_ground_03_2k_jpg/forrest_ground_03_"; save("litter", recol(img(d + "diff_2k.jpg"), "#5c4733", .8, 1.1, 260), nrm(d + "nor_2k.jpg"), rough(d + "rough_2k.jpg"), o=img(d + "AO_2k.jpg")[..., 0])   # dry needles and stalks
+
+
+def treadp():
+    """checker plate that was painted once: the bumps are bare and bright, rust sits between them (.8 m)"""
+    d = A + "DiamondPlate001/DiamondPlate001_"; a = img(d + "1K-JPG_Color.jpg"); g = nrm(d + "1K-JPG_NormalGL.jpg"); r = rough(d + "MetallicSmoothness.png"); s = np.hypot(g[..., 0], g[..., 1]); e = T.smooth(nd.gaussian_filter(s, 5, mode="wrap"), .10, .42); m, b, f = T.n01(71, 5, 200, 1.3), T.n01(72, 2, 16, 1.2), T.n01(73, 60, 800, .8); q = np.clip(m * .6 + b * .4, 0, 1)
+    ru = np.stack([.12 + .26 * f, .055 + .10 * f, .03 + .028 * f], -1); pa = hexc("#5b6664") * (.7 + .5 * m)[..., None]; st = np.ones(3) * (.34 + .16 * f)[..., None]; k = T.smooth(q + .25 * (f - .5), .50, .56)[..., None]; c = pa + (ru - pa) * k; w = (e * T.smooth(b, .30, .62))[..., None]; c = c + (st - c) * w * .8; save("treadp", c, g * 1.1, np.clip(.52 + .36 * k[..., 0] - .22 * w[..., 0], .2, .95), w[..., 0] * .8, 1 - .3 * k[..., 0] * (1 - e), h=k[..., 0] * f * 2.)
 
 
 if __name__ == "__main__":

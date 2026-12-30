@@ -132,7 +132,18 @@ def make(name):
         v(merge([bx(x - w / 2, x + w / 2, y - d / 2, y + d / 2, 11.0, z1 - .4), bx(x - w / 2 - .10, x + w / 2 + .10, y - d / 2 - .10, y + d / 2 + .10, z1 - .42, z1 - .18), bx(x - w / 2 - .04, x + w / 2 + .04, y - d / 2 - .04, y + d / 2 + .04, z1 - .18, z1)] + [lathe([[.15, 0], [.12, .1], [.12, .42], [.16, .46], [.16, .52], [.10, .52], [.10, .3]], 10, "iron").mv(x + ((i + .5) / n - .5) * (w if w > d else 0), y + ((i + .5) / n - .5) * (0 if w > d else d), z1) for i in range(n)]), "chimney")
     for x, y in ((-9.35, YW - .10), (9.35, YW - .10), (-17.75, YW - .10), (17.75, YW - .10)): v(tube([[x, y, E_ - .6], [x, y, 1.0], [x, y, G + .22], [x, y - .16, G + .08]], .055, 9, "iron"), "iron"); v(rbox(.28, .24, .28, .02, "iron").mv(x, y, E_ - .5), "iron")
     for x in (-13.6, 13.6): W = S_(x, YW - .12, G + .35); v(W(rbox(.90, .46, .04, .01, "iron").mv(0, .23, 0)), "iron"); [v(W(tube([[q, .02, .03], [q, .44, .03]], .010, 6, "iron")), "iron") for q in np.linspace(-.38, .38, 9)]
-    clear = lambda x, y: np.min([np.maximum(np.abs(x - q) - .85, 0) + 0 * y for q in (11.4 - 9.2, 13.6 - 9.2, 15.8 - 9.2)], axis=0) > 0; Wl = S_(9.2, YW, G); v(N.ivy(Wl, 7.4, 8.7, .1, 11, 3, 3.2), "ivy"); Wl = S_(-18, YW, G); v(merge([N.ivy(Wl, .1, 1.5, .1, 11.2, 5, 3.4), N.ivy(Wl, 3.0, 3.9, .1, 7, 9, 2.5)]), "ivy")
+    import garden as GD
+    clear = lambda x, y: ~np.any([(np.abs(x - q) < .70) & (((y > 1.8) & (y < 4.75)) | ((y > 7.35) & (y < 9.85))) for q in (2.2, 4.4, 6.6)], axis=0)
+    for x0_, a, sd, cv in ((9.2, (6.3, 8.85, 0., 11.4), 3, .98), (-18, (-.05, 2.7, 0., 11.4), 5, 1.0), (-18, (2.2, 8.7, 0., 3.2), 7, .52), (9.2, (.2, 6.8, 0., 2.6), 9, .46)): l_, st_ = GD.creeper(S_(x0_, YW, G), *a, seed=sd, dens=34., size=(.15, .33), mask=clear, cover=cv, stems=9); v(l_, "ivy"); v(st_, "ivy")
+    # ---- what the rain has drawn in a hundred years
+    al = lambda P: P[:, 0].astype(float) + P[:, 1].astype(float) * .9
+    def worn(P, n_, m):
+        x, y, z = P.T.astype(float); f = N.fbm2(al(P), z * .45, 93, .5, 3); d = .60 * np.exp(-np.maximum(z - G - .05, 0) / .5) + .24 * f + .06; f0 = np.clip(.45 + .9 * N.fbm2(al(P), 0 * z, 95, .55, 2), 0, 1.3)
+        for y0, L, k in ((UP - .42, 1.7, .60), (E_ - .28, 2.2, .66), (-.02, .9, .45)): d = np.maximum(d, np.where(z < y0 + .1, k * np.clip(1 - (y0 - z) / L, 0, 1) * f0, 0))
+        for w in O.WINDOWS: d = np.maximum(d, .68 * np.exp(-((np.abs(x - w["x"]) - w["w"] / 2) / .30) ** 2) * np.clip(1 - (w["z"] - z) / 2.0, 0, 1) * (z < w["z"] + .1) * (np.abs(y - w["y"]) < .7))
+        return np.clip(d, 0, .8)
+    R.dirtf["wall"] = worn; low = lambda k: lambda P, n_, m: np.clip(k * (.35 + .75 * N.fbm2(al(P), P[:, 2].astype(float), 99, .9, 3)) + .45 * np.clip(-n_[:, 2], 0, 1) * k, 0, .8)
+    for n_, k in (("porch", .42), ("columns", .34), ("balcony", .62), ("crest", .62)): R.dirtf[n_] = low(k)
     # ---- light, colliders
     O.lights(R); R.light("world", None, .30, 3); [R.lights[-1] for _ in ()]; O.blockers(R, skip=("facade",)); R.block.append(bx(-7.2, 7.2, .7, 15.5, .1, E_)); [R.block.append(bx(a, b, .5 if abs(a) > 9.2 or abs(b) > 9.2 else 2.2, 15.4, G, E_)) for a, b in ((-17.6, -9.6), (9.6, 17.6))]
     b_ = lambda x0, y0, x1, y1, z0=G - 1, z1=4., **k: dict(b=[round(float(q), 3) for q in (x0, y0, x1, y1)], z=[z0, z1], **k)

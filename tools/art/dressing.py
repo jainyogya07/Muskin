@@ -102,7 +102,7 @@ def corridor(R):
 # ---- where he paints -------------------------------------------------------------------------------------------------------------------------------------
 def studio(R):
     D = Dress(R); v, sm = D.v, D.sm; SB = art(); SB.build(); r = np.random.default_rng(14); We = Wall([-2.62, 15.6, 0], [0, -1, 0], [-1, 0, 0]); Ws = Wall([-2.62, 9.6, 0], [-1, 0, 0], [0, 1, 0]); Ww = Wall([-9.3, 9.6, 0], [0, 1, 0], [1, 0, 0]); sill = .948
-    recolour(R, "plaster_br", "plaster_d+brick"); recolour(R, "paint_w", "paint_g"); R.meta["peel"] = .40          # plaster that comes off the brick in big sheets, never the same twice
+    recolour(R, "plaster_br", "plaster_d+brick"); recolour(R, "paint_w", "paint_g"); R.meta["peel"] = .13          # plaster that comes off the brick in big sheets, never the same twice
     # on the window sill: still life, bottles of turpentine, a cactus nobody waters
     y = 15.49
     for g, x in ((SB.geo("vasec", n=1600), -8.35), (SB.geo("vaseb", n=2200).sc(.62), -8.10), (SB.geo("vaset", n=600).sc(.7), -4.10)): v(g.mv(x, y, sill))

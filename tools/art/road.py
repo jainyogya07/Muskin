@@ -5,7 +5,7 @@ os.environ.setdefault("TEXDIR", "/tmp/claude-0/s/544605272764/scratchpad/tex")
 import numpy as np
 from kit import *
 from room import *
-import nature as N, outside as O, house as H, corridor as C, facade as FA
+import nature as N, outside as O, house as H, corridor as C, facade as FA, flora as FL, garden as GD
 import bpy
 G = O.GARDEN; YM, HW = -30.3, 3.35; LP = 60.0
 
@@ -22,14 +22,18 @@ def height(x, y, per):
     d = np.abs(y - YM); road = G - .012 * d ** 1.6 * .5 + .010 * wave(x, y, 4, per); d2 = np.clip(d - HW - .5, 0, None); side = np.where(y < YM, 1.0, 1.0 if per else 0.0); sh = G - .06 - .42 * np.exp(-((d - HW - 1.9) / .75) ** 2) * side + np.clip(d - HW - 3.0, 0, 30) * .10 * side + .12 * wave(x, y, 6, per) * np.clip(d2, 0, 1); return np.where(d < HW + .15, road, np.where(d < HW + .6, road + (sh - road) * (d - HW - .15) / .45, sh))
 
 
-def terrain(x0, x1, ys, step, per, mat, keep):
-    xs = np.linspace(x0, x1, int((x1 - x0) / step) + 1); X, Y = np.meshgrid(xs, ys, indexing="ij"); V = np.stack([X, Y, height(X, Y, per)], -1); g = Geo(V, grid_faces(len(xs), len(ys)), np.stack([X, Y], -1) / TILE.get(mat.split("+")[0], 2.0), mat, 80); q = g.V[g.F]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); g = g if n[:, 2].sum() > 0 else g.flip(); c = q.mean(1); g.keep(keep(c[:, 0], c[:, 1])); return g
+def terrain(x0, x1, ys, step, per, mat):
+    t = TILE.get(mat.split("+")[0], 2.0); t = LP / round(LP / t) if per else t; xs = np.linspace(x0, x1, int(round((x1 - x0) / step)) + 1); X, Y = np.meshgrid(xs, ys, indexing="ij"); g = Geo(np.stack([X, Y, height(X, Y, per)], -1), grid_faces(len(xs), len(ys)), np.stack([X, Y], -1) / t, mat, 80); q = g.V[g.F]; return g if np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2].sum() > 0 else g.flip()
 
 
 def make(name):
     per = name == "highway_loop"; R = Room(name, 512); rn = np.random.default_rng(8 if per else 5); v = lambda g, n="static", o=None: R.vert(g, n, o) if o is not None else R.vert(g, n); x0, x1 = (-30, 30) if per else (-58, 58); north = -13.0 if per else -24.35; south = -50.0
-    road = np.r_[YM - HW - .15, np.linspace(YM - HW, YM + HW, 9), YM + HW + .15]; v(terrain(x0, x1, road, 1.0, per, "asphalt", lambda x, y: x > -999), "road")
-    a = np.r_[south, np.linspace(-46, YM - HW - 4.5, 5), np.linspace(YM - HW - 3.6, YM - HW - .15, 8)]; b = np.r_[YM + HW + .15, np.linspace(YM + HW + .6, north, 5 if not per else 9)]; v(terrain(x0, x1, a, 1.0, per, "leaves+ground", lambda x, y: x > -999), "side"); v(terrain(x0, x1, b, 1.0, per, "ground" if not per else "leaves+ground", lambda x, y: x > -999), "side")
+    road = np.r_[YM - HW - .15, np.linspace(YM - HW, YM + HW, 9), YM + HW + .15]; v(terrain(x0, x1, road, 1.0, per, "asphalt"), "road"); nz = lambda x, y, sd, f=1.: wave(x * f if not per else x, y * f, sd, per) if per else N.fbm2(x, y, sd, .45 * f, 3)
+    # verge of gravel, a wet ditch, then wild grass, then what the forest has dropped
+    edge = lambda y: np.abs(y - YM) - HW; tr = lambda x, y: np.clip(1.35 - (edge(y) - .10) / .85 + .55 * nz(x, y, 21) , 0, 1) * (edge(y) < 2.2); li = lambda x, y: np.clip((edge(y) - 3.6) / 2.6, 0, 1) * 1.1 + .55 * nz(x, y, 23) - .10; mu = lambda x, y: .9 * np.exp(-((edge(y) - 1.95) / .55) ** 2) + .5 * nz(x, y, 25) - .1
+    o_ = np.array([.15, .45, .8, 1.2, 1.6, 2.0, 2.5, 3.1, 3.9, 5.0, 6.4, 8.2, 10.6, 13.5, 16.4])
+    for sd_, far_ in ((-1, 19.7), (1, 17.3 if per else north - YM - HW)):
+        q = np.r_[o_[o_ < far_ - .5], far_]; g = terrain(x0, x1, np.sort(YM + sd_ * (HW + q)), .75, per, "wild"); n_ = "side" if sd_ < 0 else "side_n"; GD.soil(R, n_, g, tr, li if per or sd_ < 0 else None, mu); v(g, n_)
     ln = []                                                                  # worn paint
     for q in np.arange(x0, x1, 6.0): f = np.linspace(q + .6, q + 3.6, 5); ln.append((f, YM - .06, YM + .06))
     for q in np.arange(x0, x1, 5.0):
@@ -44,18 +48,26 @@ def make(name):
     ex = [px[0] - 30, *px, px[-1] + 30]; t = np.linspace(0, 1, 11)
     for a_, b_ in zip(ex, ex[1:]):
         for q in (-.75, 0, .75): P = np.stack([a_ + (b_ - a_) * t, 0 * t + py + q, G + 6.95 - 4 * .75 * t * (1 - t)], 1); k = (P[:, 0] >= x0 - .01) & (P[:, 0] <= x1 + .01); v(tube(P[k], .010, 3, "black", caps=False), "poles") if k.sum() > 1 else None
-    # forest: trunks near the road, dark cards behind
-    trunks, lf, cd = [], [], []
+    # forest: real trees near the road, pictures of them behind
+    tb, lf, cd = [], [], []; hz = lambda x, y: float(height(np.array([x]), np.array([y]), per)[0])
     for side in ((-1, 1) if per else (-1,)):
-        n = 15 if per else 20
+        n = 9 if per else 17
         for i in range(n):
-            x = x0 + (i + .5) / n * (x1 - x0) + rn.uniform(-1.2, 1.2); d = HW + rn.uniform(4.3, 9.5); y = YM + side * d; x = np.clip(x, x0 + 1.2, x1 - 1.2); z = float(height(np.array([x]), np.array([y]), per)[0]); h = rn.uniform(8, 13); r = rn.uniform(.14, .27); P = np.array([[x + rn.normal(0, .12) * k, y + rn.normal(0, .12) * k, z - .1 + h * k / 4] for k in range(5)]); trunks.append(N.limb(catmull(P, 2), r * np.linspace(1.15, .35, 9), 9, i, rough=.12, flare=.4)); m = 9; tz = z + h * rn.uniform(.45, 1.0, m); an = rn.uniform(0, 6.28, m); rr = rn.uniform(.3, 1.6, m); D = np.stack([np.cos(an), np.sin(an), 0 * an + .2], 1); Q = np.stack([x + rr * np.cos(an), y + rr * np.sin(an), tz], 1); Q[:, 0] = np.clip(Q[:, 0], x0, x1); lf.append(N.leaves_at(Q, D, i, (1.1, 1.9), 2))
-        for lay, (dd, m, hh) in enumerate(((10.0, 13, (7, 11)), (13.5, 11, (10, 15)), (17.5, 9, (12, 17)))):
-            x = x0 + (np.arange(m) + .5) / m * (x1 - x0) + rn.uniform(-1, 1, m) * .3 * (x1 - x0) / m; y = YM + side * (HW + dd + rn.uniform(-1, 1, m)); s_ = rn.uniform(*hh, m); w = (x1 - x0) / m * .78; z = height(x, y, per) - .4; cd.append(N.cards(np.c_[x, y, z], np.stack([np.full(m, w), rn.uniform(-.5, .5, m), 0 * x], 1) * -side, np.stack([0 * s_, 0 * s_, s_], 1), rn.integers(0, 4, m), 2, 2, "treecard"))
-    v(merge(trunks), "trees"); v(merge(lf), "leaf"); v(merge(cd), "far")
-    m = 2600 if per else 2600; p = np.stack([rn.uniform(x0 + .3, x1 - .3, m), YM + rn.choice([-1, 1] if per else [-1], m) * (HW + .35 + np.abs(rn.normal(0, 2.2, m)))], 1); v(N.tufts(np.c_[p, height(p[:, 0], p[:, 1], per) - .02], 3, (.20, .50), two=False), "grass")
+            x = x0 + (i + .5) / n * (x1 - x0) + rn.uniform(-1.8, 1.8); y = YM + side * (HW + rn.uniform(4.6, 10.5)); x = float(np.clip(x, x0 + 2.2, x1 - 2.2)); lod = 2 if per or abs(x + 8) > 24 else 1; k = rn.random()
+            t_, l_ = FL.pine(lod, i * 7 + 3 + side, rn.uniform(.95, 1.35)) if k < .5 else FL.oak(lod, i * 5 + 1 + side, rn.uniform(.85, 1.2), .15); z = hz(x, y) - .06; tb.append(t_.mv(x, y, z)); lf.append(l_.mv(x, y, z))
+        for i in range(13 if per else 20): x = float(np.clip(x0 + (i + rn.random()) / (13 if per else 20) * (x1 - x0), x0 + 1.2, x1 - 1.2)); y = YM + side * (HW + rn.uniform(2.9, 7.5)); t_, l_ = FL.bush(2, i + 40, rn.uniform(.8, 1.5)); z = hz(x, y) - .05; tb.append(t_.mv(x, y, z)); lf.append(l_.mv(x, y, z))
+        for i in range(4 if per else 7): x = float(rn.uniform(x0 + 1, x1 - 1)); y = YM + side * (HW + rn.uniform(2.6, 6.5)); tb.append(FL.stone(i % 3, 2, rn.uniform(.4, .9), rn.uniform(0, 360)).mv(x, y, hz(x, y) - .10))
+        for lay, (dd, m, hh) in enumerate(((11.5, 12, (10, 14)), (15.0, 11, (12, 17)), (19.0, 10, (14, 19)))):
+            m = m if per else int(m * 1.9); x = x0 + (np.arange(m) + .5) / m * (x1 - x0) + rn.uniform(-1, 1, m) * .3 * (x1 - x0) / m; y = YM + side * (HW + dd + rn.uniform(-1, 1, m)); s_ = rn.uniform(*hh, m); z = height(x, y, per) - .3; w = s_ * .55 * rn.choice([-1, 1], m); cd.append(N.cards(np.c_[x, y, z], np.stack([w, rn.uniform(-.5, .5, m), 0 * x], 1), np.stack([0 * s_, 0 * s_, s_], 1), np.where(rn.random(m) < .05, 1, rn.choice([0, 0, 2, 2, 3, 3], m)), 2, 2, "treecard"))
+        for lay, (dd, m) in enumerate(((9.6, 13), (13.2, 13), (17.4, 12))):                                         # young growth: nobody can look through a real wood
+            m = m if per else int(m * 1.9); x = x0 + (np.arange(m) + .5) / m * (x1 - x0) + rn.uniform(-1, 1, m) * .3 * (x1 - x0) / m; y = YM + side * (HW + dd + rn.uniform(-.9, .9, m)); s_ = rn.uniform(5.2, 8.0, m); z = height(x, y, per) - s_ * .27; w = s_ * .62 * rn.choice([-1, 1], m); cd.append(N.cards(np.c_[x, y, z], np.stack([w, rn.uniform(-.4, .4, m), 0 * x], 1), np.stack([0 * s_, 0 * s_, s_], 1), rn.choice([0, 0, 3], m), 2, 2, "treecard"))
+    v(merge(tb), "trees"); v(merge(lf), "leaf"); v(merge(cd), "far")
+    m = 1300 if per else 1900; p = np.stack([rn.uniform(x0 + .3, x1 - .3, m), YM + rn.choice([-1, 1] if per else [-1], m) * (HW + .62 + np.abs(rn.normal(0, 2.4, m)))], 1); m_ = FL.meadow(p, height(p[:, 0], p[:, 1], per) - .02, 3, .45, .5, .05); v(m_, "grass")
+    # white posts with a red eye that lights up in the beam
+    for q in (np.arange(x0 + 7.5, x1, 15.) if per else (-41., -26., 24., 39.)):
+        for side in (-1, 1) if per else (-1,): y = YM + side * (HW + .95); z = hz(q, y); v(merge([rbox(.11, .11, 1.02, .02, "paint_w").mv(0, 0, .42), rbox(.114, .114, .16, .02, "black").mv(0, 0, .70), rbox(.004, .05, .10, .001, "refl_r").mv(-.060, 0, .70), rbox(.06, .06, .05, .01, "paint_w").mv(0, 0, .95)]).rot("x", rn.normal(0, 4)).rot("y", rn.normal(0, 3)).mv(q, y, z), "poles")
     if not per:
-        q = np.stack([rn.uniform(-56, 56, 700), rn.uniform(-26.3, -25.1, 700)], 1); q = q[np.abs(q[:, 0]) > 5.6]; q = q[~((np.abs(q[:, 0] + 6.8) < .4))]; v(N.tufts(np.c_[q, height(q[:, 0], q[:, 1], per) - .02], 6, (.16, .42), two=False), "grass")
+        q = np.stack([rn.uniform(-56, 56, 620), rn.uniform(-26.5, -25.05, 620)], 1); q = q[np.abs(q[:, 0]) > 5.7]; q = q[~((np.abs(q[:, 0] + 6.8) < .4))]; v(FL.meadow(q, height(q[:, 0], q[:, 1], per) - .02, 6, .25, .5, .03), "grass")
         ks = [lathe([[0, 0], [.001, 0]], 3, "stonecut")]; W, D, Hh = .42, .20, .78; a = np.linspace(0, np.pi, 13); o = np.r_[[[W / 2, 0]], np.stack([W / 2 * np.cos(a), Hh - W / 2 + W / 2 * np.sin(a)], 1), [[-W / 2, 0]]]; f = FA.fill(o, [], "stonecut"); V = np.stack([np.c_[o, np.zeros(len(o))], np.c_[o, np.full(len(o), -D)]]); s_ = Geo(V, grid_faces(2, len(o)), V[..., :2], "stonecut", 50); s_ = s_ if True else s_; M = [f, s_, s_.copy().flip()]; top = o[(o[:, 1] > Hh - .34)]; M.append(FA.fill(np.r_[top, [[-W / 2, Hh - .34], [W / 2, Hh - .34]]] if False else top, [], "metal_red", .004))
         seg = {"2": "abged", "1": "bc", "5": "afgcd"}; sg = dict(a=(0, 1, .5, 0), d=(0, 0, .5, 0), g=(0, .5, .5, 0), b=(.25, .75, 0, .5), c=(.25, .25, 0, .5), f=(-.25, .75, 0, .5), e=(-.25, .25, 0, .5)); st = lambda ch, x: [rbox((w or .12) * .10 + .010, h_ * .13 + .016, .004, .001, "black").mv(x + cx * .10, .20 + cy * .13, .004) for k in seg[ch] for cx, cy, w, h_ in [sg[k]]]
         M += st("2", -.11) + st("1", .035) + st("5", .125) + [rbox(.014, .014, .004, .001, "black").mv(-.025, .20 + z, .004) for z in (.035, .095)]; W_ = Wall([-3.9, -26.35, G - .04], [1, 0, 0], [0, -1, 0]); v(W_(merge(M)).rot("z", 0), "kmstone")

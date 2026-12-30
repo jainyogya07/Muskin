@@ -10,7 +10,7 @@ const COLORS = {
   hall: [CANDLE, CANDLE, CANDLE, CANDLE, MOON, STAIRS], bedroom: [TUNGSTEN, MOON, CANDLE, STORM, CANDLE, CANDLE], corridor: [TUNGSTEN, TUNGSTEN, TUNGSTEN, CANDLE, CYAN, MOON],
   out: [TUNGSTEN, WARMWIN, MOON, STORM, TUNGSTEN, TUNGSTEN], other: [TUNGSTEN, MOON, CANDLE, STORM, TUNGSTEN, MOON],
 };
-const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground|maze)/.test(n) ? 'out' : 'other');
+const family = (n) => (/^hall/.test(n) ? 'hall' : /^bedroom/.test(n) ? 'bedroom' : /^corridor/.test(n) ? 'corridor' : /^(front|yard|grounds|garden|facade|highway|playground|maidan|khet|lane|maze)/.test(n) ? 'out' : 'other');
 /** the wooden lining of the living room door: the wall is thick, the leaves hang at its far side */
 function lining(g) {
   if (g.lined) return; g.lined = true; let leaf = null; g.nodes.get('door_lounge_l').traverse((o) => { if (o.isMesh && /oak|wood/.test(o.material.name) && (!leaf || o.geometry.attributes.position.count > leaf.geometry.attributes.position.count)) leaf = o; }); if (!leaf) return;
@@ -140,8 +140,10 @@ export function createPlaces(ctx) {
   // ---- world --------------------------------------------------------------------------------------------------------------------
   let cols = [], floors = []; const extra = [];
   function rebuild() { cols = [...extra]; floors = []; for (const P of all.values()) if (P.group.visible || P.solidAlways) { cols.push(...P.solids); for (const f of P.floors) floors.push(f); } }
-  function placeAt(p) { const x = p.x, y = -p.z; let best = null, bz = -1e9; for (const P of all.values()) { if (!P.group.visible) continue; for (const f of P.floors) { if (!f.b || x < f.b[0] || x > f.b[2] || y < f.b[1] || y > f.b[3]) continue; const z = fz(f, x, y); if (z <= p.y + 0.6 && z > bz + (P.fam === 'out' ? 0.05 : -0.01)) { bz = z; best = P; } } } if (!best) for (const P of all.values()) if (P.group.visible) return P; return best; }
-  const fz = (f, x, y) => { if (f.z0 == null) return f.z ?? 0; const [a, b, v] = f.ax === 'x' ? [f.b[0], f.b[2], x] : [f.b[1], f.b[3], y]; return f.z0 + (f.z1 - f.z0) * clamp((v - a) / (b - a)); };
+  function placeAt(p) { const x = p.x, y = -p.z; let best = null, bz = -1e9; for (const P of all.values()) { if (!P.group.visible) continue; for (const f of P.floors) { if (!on(f, x, y)) continue; const z = fz(f, x, y); if (z <= p.y + 0.6 && z > bz + (P.fam === 'out' ? 0.05 : -0.01)) { bz = z; best = P; } } } if (!best) for (const P of all.values()) if (P.group.visible) return P; return best; }
+  // floor patches: level (z) · slope (z0, z1 along ax) · bowl [x, y, r0, r1] (z0 inside r0, z1 at the rim); hole [x, y, r] cuts a round opening for a bowl
+  const on = (f, x, y) => f.b && x >= f.b[0] && x <= f.b[2] && y >= f.b[1] && y <= f.b[3] && !(f.hole && Math.hypot(x - f.hole[0], y - f.hole[1]) < f.hole[2]) && !(f.bowl && Math.hypot(x - f.bowl[0], y - f.bowl[1]) > f.bowl[3]);
+  const fz = (f, x, y) => { if (f.z0 == null) return f.z ?? 0; if (f.bowl) { const t = clamp((Math.hypot(x - f.bowl[0], y - f.bowl[1]) - f.bowl[2]) / (f.bowl[3] - f.bowl[2])); return f.z0 + (f.z1 - f.z0) * t * t * (3 - 2 * t); } const [a, b, v] = f.ax === 'x' ? [f.b[0], f.b[2], x] : [f.b[1], f.b[3], y]; return f.z0 + (f.z1 - f.z0) * clamp((v - a) / (b - a)); };
   const hitF = { y: 0, m: 'marble', ok: false };
   const world = {
     /** slide a standing circle; pos is a Vector3 (feet) and is changed */
@@ -165,7 +167,7 @@ export function createPlaces(ctx) {
       return hit;
     },
     /** highest floor at or below y + 0.5 (y is a height in metres; leave it out for the lowest storey) */
-    floor(x, z, y = 0) { const hy = -z; hitF.ok = false; let b = -1e9; for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (!f.b || x < f.b[0] || x > f.b[2] || hy < f.b[1] || hy > f.b[3]) continue; const v = fz(f, x, hy); if (v <= y + 0.5 && v >= b) { b = v; hitF.y = v; hitF.m = f.m ?? 'marble'; hitF.ok = true; } } if (!hitF.ok) { hitF.y = y; hitF.m = 'marble'; } return hitF; },
+    floor(x, z, y = 0) { const hy = -z; hitF.ok = false; let b = -1e9; for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (!on(f, x, hy)) continue; const v = fz(f, x, hy); if (v <= y + 0.5 && v >= b) { b = v; hitF.y = v; hitF.m = f.m ?? 'marble'; hitF.ok = true; } } if (!hitF.ok) { hitF.y = y; hitF.m = 'marble'; } return hitF; },
     /** does anything solid stand between two points? */
     blocked(a, b) {
       const ax = a.x, ay = -a.z, az = a.y, dx = b.x - a.x, dy = -(b.z - a.z), dz = b.y - a.y;

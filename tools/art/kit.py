@@ -3,9 +3,10 @@ Units are metres, Z up (converted to three.js Y up on export). UVs are in metres
 import numpy as np
 
 TILE = dict(stonecut=1.6, paint_old=1.0, flag=2.0, hedge=1.1, oak_dark=1.2, oak_floor=2.0, damask_teal=1.95, damask_red=1.95, damask_cream=1.95, marble_floor=1.8, marble=1.5, marble_black=1.5, plaster=2.2, lath=1.5,
-            wood_raw=1.0, limestone=1.8, slate=2.4, cobble=2.6, ground=3.0, asphalt=3.0, leaves=.9, bark=1.0, brass=.5, iron=.6, linen=1.0, velvet=.8,
+            wood_raw=1.0, leaves_m=1.2, limestone=1.8, slate=2.4, cobble=2.6, ground=3.0, asphalt=3.0, leaves=.9, bark=1.0, brass=.5, iron=.6, linen=1.0, velvet=.8,
             leather=.7, runner=1.6, metal_car=1.6, metal_red=1.2, metal_white=1.2, coat=.8, suit=.8)
 TILE.update(wp_bed=1.35, wp_bed_old=1.35, wp_hall=1.6, wp_hall_old=1.6, wp_suite=1.3, wp_lounge=1.25, wp_lounge_old=1.25, wp_dining=1.0, wp_library=1.1, wp_landing=1.4, wp_cinema=1.4, wp_smoke=1.0, cp_gold=1.4, cp_gold_d=1.4, crypt=2.4, cslab=2.6, cstone=1.6, planks_d=2.0, cwall=2.4, cp_rose=1.3, cp_white=1.4, silk_gold=0.9, silk_blue=1.3, silk_green=1.3, silk_red=1.0, velvet_cut=1.3, flock_red=1.15, mahog=1.2, walnut=1.2, ebony=1.2, oak_h=1.2, paintwood=1.2, parquet=1.68, parquet_old=1.68, planks=2.0, plaster_g=1.6, plaster_d=1.6, plaster_n=1.6, gilt=0.5, silver_p=0.5, marble_top=1.2, bricks=1.3, slab=1.8, tile_terra=1.6, sheet_w=0.8, velvet_g=0.7, velvet_r=0.7, velvet_b=0.7, knit=0.5, carpet_w=0.8, lawn=2.0, mud=2.2, sand=2.4, pave=2.0, rock=1.6, trail=2.2, wall_nursery=1.1)
+TILE.update(pl_r=1.0, pl_y=1.0, pl_b=1.0, pl_g=1.0, pl_w=1.0, con_b=1.6, con_p=1.6, con_y=1.6, con_w=1.6, mudcrack=2.4, flagst=1.6, tin=1.0, clay=.6, plaster_o=1.6, mud_d=2.2, wallart=1.0, wild=2.2, litter=2.0, fair=1.0, chalk=1.0, treadp=0.8, pw_r=1.0, pw_y=1.0, pw_b=1.0, pw_g=1.0, pw_w=1.0, chute=1.0, rope=.088, lf_oak=1.0, lf_pine=1.0, lf_bush=1.0, weeds=1.0, bk_oak=1.0, bk_pine=1.0, mrock=1.0)   # playground and plants
 
 
 class Geo:

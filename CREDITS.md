@@ -24,6 +24,7 @@ Most of the house, its people, sounds and code were made for this game. These th
 - B079KTVCTR: Amazon Brand – Rivet Old World Vintage Persian Runner Rug, 1' 10" x 6', Passion Pink
 - B07B4L9BQ3: Amazon Brand – Stone & Beam Brandeberry Leather Ottoman, 31"W, Saddle
 - B07B4VXZZC: Amazon Brand – Stone & Beam Gould Contemporary Wood Bedroom Dresser Chest, 18", Washed Navy and Gold
+- B07B78G1D1: Amazon Brand – Stone & Beam Amber Metal Buffet Table Kitchen Storage Rack, 47.5"W, White, Carrera Marble, Blac
 - B07B8B3NPQ: Amazon Brand – Rivet 2-Tiered Modern Kitchen Rolling Bar Cart with Wheels, 32.3"W, Natural, Gold
 - B07B8NV9TK: Amazon Brand – Rivet Contemporary Decorative Round Metal Serving Tray with Handles, 17.5 Inch, Black and Gold
 - B07B8NZMZF: Amazon Brand – Stone & Beam Vintage Farmhouse Style Decorative Metal Wall Clock - 32 Inches, Black
@@ -34,22 +35,28 @@ Most of the house, its people, sounds and code were made for this game. These th
 - B07BLB6644: Amazon Brand – Stone & Beam Saute Pan With Lid, 3-Quart, Tri-Ply Stainless Steel
 - B07DBB7FVL: Amazon Brand – Ravenna Home Morley Classic Round Pedestal Side End Table, 20"W, Black
 - B07DBB7FVP: Amazon Brand – Ravenna Home Naomi 3-Drawer Storage Side End Table Nightstand, 17.7"W, Grey
+- B07DBB7NBH: Amazon Brand – Ravenna Home Sara TV Media Console Entertainment Storage Stand, 53"W, Dark Espresso
 - B07DBCN3KB: Amazon Brand – Ravenna Home Torchiere Living Room Standing Floor Lamp with LED Light Bulbs - 69.75 Inches, Dar
 - B07DBCN4C2: Amazon Brand – Ravenna Home Classic Traditional Matte Table Lamp with LED Light Bulb, 28.25"H, Black
 - B07DBDY58B: Amazon Brand – Ravenna Home Metal Adjustable Living Room Standing Pharmacy Floor Lamp With LED Light Bulb - 49
 - B07DBF3X2P: Amazon Brand – Ravenna Home Faraday Saddle Nailhead Bar Stool, 30.5"H, Brown Faux Leather
 - B07DBFFG4Q: Amazon Brand – Ravenna Home Belgrove Modern Wood Spindle Frame Velvet Accent Chair, 26.37"W, Dark Blue
 - B07DBFFS2N: Amazon Brand – Ravenna Home Goodwin Faux Leather Tufted Wingback Club Accent Chair, 33"W, Black
+- B07DBG2663: Amazon Brand – Ravenna Home Belgrove Modern Wood Spindle Frame Accent Chair, 26.37"W, Biscotti
 - B07DBG4PPP: Amazon Brand – Ravenna Home Angela Modern Turned Wood Leg Console Entry Table, 47.2"W, Black
 - B07DBGPV4C: Amazon Brand – Ravenna Home Goodwin Faux Leather Tufted Wingback Club Accent Chair, 33"W, Brown
 - B07DBHCKHY: Amazon Brand – Ravenna Home Tufted Armless English Roll Traditional Accent Chair, 26.8"W, Merlot Red
+- B07DBHGZP8: Amazon Brand – Ravenna Home Rai Tufted Arched Armless Loveseat Bench Settee, 52"W, Dark Grey
 - B07DBHPK22: Amazon Brand – Ravenna Home Galer Tufted Nailhead Lift Top Storage Bedroom and Entryway Bench, 15.75"W, Charco
+- B07DBJX741: Amazon Brand – Ravenna Home Ribbed Glass Semi-Flush Mount Ceiling Pendant Light With LED Light Bulb - 15 x 15 
+- B07DTLWMPR: Amazon Brand – Rivet Mid-Century Modern Opal Glass Globe Hanging Ceiling Pendant Chandelier Fixture With 5 LED
 - B07FK1HLZ4: Artum Hill BE5-539 Kensington Dresser, 6-Drawer, Limestone Gray
 - B07HPMBN4B: AmazonBasics Wooden Birdhouse
 - B07HSGP5PS: Amazon Brand – Rivet Contemporary Fir Decorative Blanket Ladder with Iron Rungs - 71.65"H, Black and Natural W
 - B07HSMVFJX: Amazon Brand – Stone & Beam Contemporary Farmhouse Standing Floor Wine Rack - 27 Inch, Iron and Wood
 - B07HSMVFKY: Amazon Brand – Rivet Modern Braided Stripe Round Basket Set - Set of 3, Natural
 - B07HSPJ11F: Amazon Brand – Rivet Modern Cylindrical Stoneware Candle Holder Lantern Home Decor Set - Set of 2, Gray and Cr
+- B07K89Y3MD: Alveare Home Louisa Locking Jewelry Armoire, Black
 - B07M6PK8QN: Amazon Brand – Ravenna Home Classic Stoneware 3-Piece Filigree Canister Set - Set of 3, Red with Wood Lid
 - B07M6PK8SV: Amazon Brand – Ravenna Home Traditional Solid Pine End Table, 28'' H, Espresso Finish
 - B07M6PKM7Q: Amazon Brand – Ravenna Home Traditional Solid Pine Coffee Table, 19''H, Espresso Finish
@@ -58,6 +65,7 @@ Most of the house, its people, sounds and code were made for this game. These th
 - B07M7NSYD3: Amazon Brand – Ravenna Home 2-Drawer Kitchen Cart, 36.5"H, White Wood
 - B07MBFDJWL: Amazon Brand – Ravenna Home Traditional Solid Pine End Table, 15.75"W, Black Finish
 - B07MBFDS3B: Amazon Brand – Ravenna Home Traditional Solid Pine End Table, 24"W, Espresso Finish
+- B07MF1SRM6: Amazon Brand – Ravenna Home Classic Solid Pine Storage Bench, 46.5"W, Black Finish
 - B07MFXNYB2: Amazon Brand – Ravenna Home Wood and Metal End Table, 44"W, Dark Oak, Black Metal
 - B07MHMSDJL: Amazon Brand – Ravenna Home Elegant Banker's Lamp with LED Light Bulb, 16"H, Dark Bronze / Antique Brass
 - B07MJJWXFG: Amazon Brand – Ravenna Home Classic Chesterfield Tufted Couch Sofa, 70.87"W, Slate Grey
@@ -71,9 +79,9 @@ Most of the house, its people, sounds and code were made for this game. These th
 
 ## Surfaces
 
-**ambientCG**, https://ambientcg.com, CC0 1.0: Bricks051, Fabric019, Marble012, Metal009, Metal035, PaintedPlaster004, PaintedWood009C, Wood027, WoodFloor041.
+**ambientCG**, https://ambientcg.com, CC0 1.0: Bricks051, DiamondPlate001, Fabric019, Marble012, Metal009, Metal035, Metal041A, PaintedPlaster004, PaintedWood009C, Wood027, Wood048, WoodFloor041.
 
-**Poly Haven**, https://polyhaven.com, CC0 1.0: floor_tiles_08, large_floor_tiles_02.
+**Poly Haven**, https://polyhaven.com, CC0 1.0: bark_brown_02, brown_mud_leaves_01, clean_asphalt, coast_sand_01, concrete_pavement_02, floor_tiles_08, forrest_ground_01, forrest_ground_03, large_floor_tiles_02, leafy_grass, mossy_rock, plaster_grey_04, rock_05, rocky_trail, sandstone_cracks.
 
 (through the npm packages `aframe-enviropacks` and `com.mavrodiev.asset-library`)
 
@@ -116,3 +124,12 @@ Prototype voices are made with Piper. The Hindi voice models allow only non-comm
 ## Code
 
 three.js (MIT), Vite (MIT), Basis Universal transcoder (Apache 2.0), meshoptimizer (MIT).
+
+## More
+
+- Oak trees ("Oak trees pack (17var, LODs, seasons, gameready)"), changed: fewer leaves, darker, own wind: LOLIPOP (@lolipop_1707), CC BY 4.0, https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393
+- Pine trees ("Pine trees pack (lowpoly, game ready, LODs)"), changed in the same way: LOLIPOP (@lolipop_1707), CC BY 4.0, https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2
+- Bushes, hedges and creepers ("Bush models pack (gameready, LODs)"), changed: single twigs placed anew: LOLIPOP (@lolipop_1707), CC BY 4.0, https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8
+- Grass ("Grass pack (lowpoly, game-ready)"), changed: new clumps from its pictures: LOLIPOP (@lolipop_1707), CC BY 4.0, https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403
+- Dandelions and weeds ("Undergrowth pack (lowpoly, game-ready)"), changed in the same way: LOLIPOP (@lolipop_1707), CC BY 4.0, https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78
+- Mossy rocks: rubberduck, CC0 1.0, https://opengameart.org/content/mossy-rock-environment-pack

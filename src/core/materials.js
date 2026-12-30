@@ -18,6 +18,12 @@ varying vec3 vWp; varying vec2 vUv0;
 #endif
 #ifdef BAKE_VL
   attribute vec4 _vl0; attribute vec4 _vl1; varying vec3 vL0; varying vec3 vL1;
+#ifdef VMIX
+  varying float vMix;
+#endif
+#ifdef DIRT
+  varying float vDirt;
+#endif
 #endif
 uniform float uTime;
 `;
@@ -33,6 +39,12 @@ vUv0 = uv;
 #endif
 #ifdef BAKE_VL
   vL0 = _vl0.xyz * _vl0.xyz * _vl0.xyz * 6.0; vL1 = _vl1.xyz * _vl1.xyz * _vl1.xyz * 6.0;
+#ifdef VMIX
+  vMix = _vl0.w;
+#endif
+#ifdef DIRT
+  vDirt = _vl1.w;
+#endif
 #endif
 `;
 const FPARS = /* glsl */`
@@ -55,19 +67,29 @@ varying vec3 vWp; varying vec2 vUv0; uniform float uTime;
 #endif
 uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uBoxPos; uniform vec3 uEnvK;
 #ifdef PEEL
-  uniform sampler2D tB_a; uniform sampler2D tB_n; uniform sampler2D tB_r; uniform sampler2D tPeel; uniform float uPeel; uniform vec2 uPeelS;
+  uniform sampler2D tB_a; uniform sampler2D tB_n; uniform sampler2D tB_r; uniform sampler2D tPeel; uniform float uPeel; uniform vec2 uPeelS; uniform vec3 uTintB;
   float mPeelK = 1.0; float mPeelE = 0.0;
 #endif
+#ifdef VMIX
+  varying float vMix;   // how much of the under layer shows at this vertex ("a~b" soil, "a^b" plaster that breaks off)
+#endif
+#ifdef DIRT
+  varying float vDirt;  // rain streaks, splashed earth, moss
+#endif
 float mAO = 1.0;
+#if defined( WET ) || defined( DIRT ) || defined( PEEL )
+  float mH2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+  float mN2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mH2( i ), mH2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( mH2( i + vec2( 0.0, 1.0 ) ), mH2( i + vec2( 1.0 ) ), f.x ), f.y ); }
+#endif
 #ifdef WET
   uniform float uWet; uniform float uRain; uniform float uRoll; float mPud = 0.0; float mUp = 0.0;
-#ifdef PEEL
+#ifdef SOFTMIX
+  #define PUDK ( 1.0 - mPeelK * 0.8 )
+#elif defined( PEEL )
   #define PUDK 0.0
 #else
   #define PUDK 1.0
 #endif
-  float mH2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-  float mN2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mH2( i ), mH2( i + vec2( 1.0, 0.0 ) ), f.x ), mix( mH2( i + vec2( 0.0, 1.0 ) ), mH2( i + vec2( 1.0 ) ), f.x ), f.y ); }
   vec2 mRipple( vec2 p, float t ) { // rings where drops fall: slope of the water
     vec2 g = vec2( 0.0 );
     for ( int k = 0; k < 2; k ++ ) { vec2 q = p * ( k == 0 ? 5.0 : 7.3 ) + float( k ) * 11.7, c = floor( q ); float h = mH2( c ), a = fract( t * 1.25 + h ), n = floor( t * 1.25 + h ); vec2 o = vec2( mH2( c + n * 1.7 ), mH2( c - n * 2.3 ) ) * 0.4 + 0.3, d = fract( q ) - o; float r = length( d ) + 1e-4, w = r - a * 0.42; g += d / r * sin( w * 62.0 ) * smoothstep( 0.075, 0.0, abs( w ) ) * ( 1.0 - a ) * ( 1.0 - a ) * smoothstep( 0.5, 0.40, r ); }
@@ -151,8 +173,23 @@ vec3 mW( vec3 n ) { return normalize( ( vec4( n, 0.0 ) * viewMatrix ).xyz ); }
 `;
 const FCOLOR = /* glsl */`
 #ifdef PEEL
-{ float m = texture2D( tPeel, vUv0 * uPeelS.x ).r; mPeelK = smoothstep( uPeel - 0.012, uPeel + 0.012, m ); mPeelE = ( 1.0 - smoothstep( 0.0, 0.07, uPeel - m ) ) * ( 1.0 - mPeelK ); vec4 b = texture2D( tB_a, vUv0 * uPeelS.y );
-  float lip = smoothstep( 0.05, 0.0, m - uPeel ) * mPeelK; diffuseColor.rgb = mix( b.rgb * ( 1.0 - 0.65 * mPeelE ), diffuseColor.rgb * ( 1.0 - 0.25 * smoothstep( 0.20, 0.0, m - uPeel ) ) + lip * 0.10, mPeelK ); }
+{ vec4 b = texture2D( tB_a, vUv0 * uPeelS.y ); b.rgb *= uTintB; float m = texture2D( tPeel, vUv0 * uPeelS.x ).r;
+#ifdef VMIX
+  float T = vMix * 1.5 - 0.25;
+#else
+  float T = uPeel + ( mN2( vec2( vWp.x + vWp.y * 0.7, vWp.z + vWp.y * 1.1 ) * 0.45 + 5.3 ) - 0.5 ) * 2.8 * uPeel * ( 1.0 - uPeel );   // it lets go in some corners and holds in others
+#endif
+#ifdef SOFTMIX
+  m += clamp( dot( diffuseColor.rgb - b.rgb, vec3( 0.5 ) ), - 0.12, 0.12 ); mPeelK = smoothstep( T - 0.11, T + 0.11, m ); diffuseColor.rgb = mix( b.rgb, diffuseColor.rgb, mPeelK ) * ( 1.0 - 0.35 * mPeelK * ( 1.0 - mPeelK ) );
+#else
+  mPeelK = smoothstep( T - 0.012, T + 0.012, m ); mPeelE = ( 1.0 - smoothstep( 0.0, 0.07, T - m ) ) * ( 1.0 - mPeelK );
+  float lip = smoothstep( 0.05, 0.0, m - T ) * mPeelK; diffuseColor.rgb = mix( b.rgb * ( 1.0 - 0.65 * mPeelE ), diffuseColor.rgb * ( 1.0 - 0.25 * smoothstep( 0.20, 0.0, m - T ) ) + lip * 0.10, mPeelK );
+#endif
+}
+#endif
+#ifdef DIRT
+{ float h = vWp.x + vWp.z, n = mN2( vec2( h * 7.0, vWp.y * 0.7 ) ) * 0.5 + mN2( vec2( h * 2.3, vWp.y * 1.9 + 7.0 ) ) * 0.35 + mN2( vec2( h * 23.0, vWp.y * 9.0 ) ) * 0.15, d = smoothstep( 0.05, 0.95, vDirt * ( 0.45 + 1.25 * n ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( vec3( 0.30, 0.27, 0.22 ), vec3( 0.17, 0.21, 0.10 ), smoothstep( 0.45, 0.95, vDirt ) ), d ); }
 #endif
 `;
 const FROUGH = /* glsl */`
@@ -296,23 +333,24 @@ export function createMaterials(ctx) {
   /** material of a baked room */
   async function env(place, full) {
     const lm = full.endsWith('@lm'), name = full.replace('@lm', ''), key = full; if (place.mats.has(key)) return place.mats.get(key);
-    const [top, under] = name.split('+'), d = DEF[top] ?? {}, mode = lm ? 'lm' : 'vl'; let m;
+    const [top, under] = name.split(/[+~^]/), how = /[~^]/.exec(name)?.[0], d = DEF[top] ?? {}, mode = lm ? 'lm' : 'vl'; let m;   // a+b: b shows where uPeel says; a^b, a~b: every vertex says how much
     if (d.kind === 'window') m = windowGlow(place); else if (d.kind === 'shaft') m = shaft(place);
     else if (d.kind === 'stain') { m = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, fog: false, toneMapped: false }); m.premultipliedAlpha = true; }   // coloured water: it takes light away from what is behind it
     else {
       m = base(d); const defs = { ...(place.box ? { BOXENV: 1 } : {}) }, U = { ...place.u }, P = { uniforms: {}, femissive: '' };
       if (place.pane) { defs.PANE = 1; Object.assign(U, place.pane); }
-      if (d.glowNear) defs.WAXGLOW = 1;
+      if (d.glowNear) defs.WAXGLOW = 1; if (!lm && place.meta?.dirt?.includes(name)) defs.DIRT = 1;
       if (d.kind === 'glass') { defs.GLASS = 1; m.transparent = true; m.premultipliedAlpha = true; m.depthWrite = false; m.roughness = 0.06; m.color.set('#0a0d10'); m.side = THREE.DoubleSide; m.forceSinglePass = true; }
       if (d.kind === 'decal') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
       if (d.ink) P.fcolor = `diffuseColor = vec4( ${d.ink.map((x) => x.toFixed(3))}, smoothstep( 0.05, 0.85, diffuseColor.r ) );`; // card with only the cover in it
       if (d.glow) { P.uniforms.uGlow = place.glowFor(name, d); P.fpars = 'uniform vec3 uGlow;'; P.femissive = d.kind === 'decal' || d.glowTex ? 'totalEmissiveRadiance += uGlow * diffuseColor.a * diffuseColor.rgb;' : 'totalEmissiveRadiance += uGlow;'; }
-      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; if (/ground|leaves|dirt|mud/.test(top)) defs.SOIL = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
-      if (q.film > 1 && !d.alpha && !d.kind && !d.glow && !d.wind) defs.MIRR = 1; if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? '( 1.0 - uv.y ) * ( 1.0 - uv.y )' : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
-      if (d.wind === 1) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
+      if (place.fam === 'out' && !d.kind && !d.glow && top !== 'black') { defs.WET = 1; if (/ground|leaves|dirt|mud|lawn|wild|litter|trail|sand|weeds/.test(top)) defs.SOIL = 1; U.uWet = place.wet; U.uRain = place.rain; U.uRoll = place.roll; }
+      if (q.film > 1 && !d.alpha && !d.kind && !d.glow && !d.wind) defs.MIRR = 1; if (d.matte) defs.CARD = 1; if (d.wind) { defs.CARD = 1; P.uniforms.uWind = G.uWind; P.vpars = 'uniform float uWind;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float k = ${d.wind === 1 ? `( 1.0 - ${d.rows ? `fract( uv.y * ${d.rows}.0 )` : 'uv.y'} ) * ( 1.0 - ${d.rows ? `fract( uv.y * ${d.rows}.0 )` : 'uv.y'} )` : '1.0'} * ${(d.windK ?? 0.1).toFixed(3)} * uWind, a = uTime * 1.7 + w0.x * 0.9 + w0.z * 0.7; k /= length( modelMatrix[ 0 ].xyz ); transformed.x += k * ( 0.7 + sin( a ) + 0.45 * sin( uTime * 5.3 + w0.x * 5.0 + w0.y * 3.0 ) ); transformed.z += k * 0.6 * sin( a * 0.8 + 1.3 + w0.y ); }`; }
+      if (d.wind === 1 && d.rows) P.fcolor = `diffuseColor.rgb *= mix( 0.34, 1.0, smoothstep( 0.0, 0.62, 1.0 - fract( vUv0.y * ${d.rows}.0 ) ) );`;   // no light at the foot of a clump
+      if (d.wind === 1 && !d.rows) P.fcolor = 'diffuseColor.a *= mix( 1.0, smoothstep( 0.02, 0.80, vUv0.y + 0.10 * sin( vWp.x * 9.0 + vWp.z * 7.0 ) ), smoothstep( 4.0, 15.0, vViewPosition.z ) );'; // far blades melt into one card: keep the thin tips
       if (d.hang) { P.uniforms.uHang = G.uHang; P.vpars = 'uniform vec4 uHang;'; P.vbegin = `{ vec3 w0 = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; float L = max( ${d.hang.toFixed(3)} - w0.y, 0.0 ), p = uTime * 1.92; vec2 to = uHang.xy - w0.xz; float q = length( to );
         vec2 a = to / max( q, 0.001 ) * uHang.z * smoothstep( 0.1, 1.6, q ) + ( 0.006 + uHang.w ) * vec2( sin( p + w0.x * 3.1 + w0.z * 1.7 ), sin( p * 1.07 + w0.z * 2.9 - w0.x * 1.3 ) ); transformed.xz += a * L; transformed.y += L * ( 1.0 - sqrt( max( 1.0 - dot( a, a ), 0.2 ) ) ); }`; }   // things on threads under the ceiling: they swing, and they can all be pulled towards one point
-      if (under) { defs.PEEL = 1; const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex('peel_a', { srgb: false }).catch(() => black) }; }
+      if (under) { defs.PEEL = 1; if (how && !lm) defs.VMIX = 1; if (how === '~' && !lm) defs.SOFTMIX = 1; U.uTintB = { value: new THREE.Color(1, 1, 1) }; if (DEF[under]?.tint) U.uTintB.value.setRGB(...DEF[under].tint); const s = TILE[top] ?? 1; U.uPeel = place.peel; U.uPeelS = { value: new THREE.Vector2(s / 2.4, s / (TILE[under] ?? 1)) }; const L = await Promise.all(['a', 'n', 'r'].map((k) => assets.tex(`${DEF[under]?.tex ?? under}_${k}`, { srgb: k === 'a' }).catch(() => black))); U.tB_a = { value: L[0] }; U.tB_n = { value: L[1] }; U.tB_r = { value: L[2] }; U.tPeel = { value: await assets.tex(/^(wp_|damask|wall_|flock|silk)/.test(top) ? 'peel_a' : 'peelb_a', { srgb: false }).catch(() => black) }; } // paper comes off in strips, plaster and grass in patches
       patch(m, mode, U, { defs, patch: P.femissive || P.fcolor || P.vbegin ? P : null }); m.name = key; await dress(m, d.tex ?? top, d);
     }
     m.envMap = place.env ?? blackEnv.texture; place.mats.set(key, m); return m;

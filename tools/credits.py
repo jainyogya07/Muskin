@@ -9,8 +9,9 @@ abo = sorted(set(re.findall(r'"(B0[0-9A-Z]{8})"', code))); names = json.load(ope
 if os.path.exists(IX):
     d = pickle.load(open(IX, "rb")); names.update({k: re.sub(r"\s+", " ", d[k]["name"])[:110] for k in abo if k in d}); os.makedirs(os.path.dirname(NAMES), exist_ok=True); json.dump({k: names[k] for k in sorted(names) if k in abo}, open(NAMES, "w"), indent=1, ensure_ascii=False)
 ph = sorted(set(re.findall(r'"((?:art|bench|chair|decor|light|plant|planter)\.[a-z0-9-]+)"', code)))
-acg = sorted(set(re.findall(r"\b((?:Wood|WoodFloor|Bricks|Fabric|Marble|PaintedPlaster|PaintedWood|Metal|Tiles|PavingStones|Rock|Concrete|Ground|Grass|Leather|Carpet|Moss|Bark|Plastic|Rubber|Rust|Paper|Wallpaper|Facade|Gravel|Snow|Terrazzo|Asphalt|Road|SurfaceImperfections|DiamondPlate)\d{3}[A-Z]?)(?=[_/\"])", code)))
-pht = sorted(set(re.findall(r'(?:PolyHaven/|H \+ ")([a-z0-9_]+)[/"]', code))); pic = json.load(open(ART + "paintings.json"))
+acg = sorted(set(re.findall(r"\b((?:Wood|WoodFloor|Bricks|Fabric|Marble|PaintedPlaster|PaintedWood|Metal|Tiles|PavingStones|Rock|Concrete|Ground|Grass|Leather|Carpet|Moss|Bark|Plastic|Rubber|Rust|Paper|Wallpaper|Facade|Gravel|Snow|Terrazzo|Asphalt|Road|SurfaceImperfections|DiamondPlate)\d{3}[A-Z]?)(?=[_/\"' ])", code)))
+PHT = "rock_05 sandstone_cracks forrest_ground_01 forrest_ground_03 bark_brown_02 brown_planks_04 clean_asphalt plaster_grey_04 brown_mud_leaves_01 rocky_trail coast_sand_01 mossy_rock leafy_grass concrete_pavement_02 rock_face_03 aerial_grass_rock".split()
+pht = sorted(set(re.findall(r'(?:PolyHaven/|H \+ ")([a-z0-9_]+)[/"]', code)) | {n for n in PHT if n in code}); pic = json.load(open(ART + "paintings.json"))
 SI = "1979-91-908 1939-33-17 1980-73-26 1973-42-50 1979-91-605-a 1974-27-4 1979-91-827 1979-91-611 1970-26-4 1979-91-1342 1979-91-682 1979-91-1049 1952-147-2 1970-16-1 1952-166-41 1902-1-963 1967-20-14 1981-65-42".split()
 extra = json.load(open(ROOT + "/tools/scan/extra.json")) if os.path.exists(ROOT + "/tools/scan/extra.json") else []       # [{what, by, licence, url}]
 L = ["# Credits", "", "2:15 AM. Directed by Yogya Jain.", "", "Most of the house, its people, sounds and code were made for this game. These things come from others. Everything was changed: simplified, recoloured, made older, joined into shared picture sheets. None of these people or institutions endorses this game.", "",

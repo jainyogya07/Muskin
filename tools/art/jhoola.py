@@ -3,7 +3,7 @@ pram (+ wheel_0..3, blanket, band), tiny (a cold little hand, second pose in _GR
 COLOR_0 = tint (sqrt) + baked occlusion in alpha."""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import room as RM, nature as N
+import room as RM, nature as N, flora as FL
 from kit import *
 from carousel import ao, weld2, Y, ball, chain, loft
 mm = np.linalg.norm; A = lambda *q: np.array(q, float); rnd = np.random.default_rng; CURL = float(os.environ.get("CURL", 1))
@@ -126,17 +126,17 @@ def brolly():
 
 
 def hedges():
-    for k, sd in (("a", 3), ("b", 11)):
-        b, l = N.hedge([(-1.30, 0), (1.30, 0)], 2.55, .78, sd, 10.5, -.08, step=.44, wild=.10); add("hedge_" + k, b, (.55, .60, .50)); add("hedge_" + k, l)
-    an = np.linspace(0, 2 * np.pi, 19); zz = np.array([-.10, .25, .8, 1.4, 1.95, 2.35, 2.58, 2.66]); rr = np.array([.56, .58, .565, .545, .52, .47, .33, .02]); q = np.array([[[np.cos(a), np.sin(a), 0] for a in an]] * 8); rn_ = (rr[:, None] * (1 + .10 * N.fbm2(np.cos(an)[None] * 1.7 + zz[:, None] * .9, np.sin(an)[None] * 1.7 + zz[:, None] * 1.3, 5, 1.2, 3)))[..., None]; V = q * rn_ + np.stack([0 * zz, 0 * zz, zz], -1)[:, None]; g = fixn(Geo(V, grid_faces(8, 19), np.stack([np.repeat(an[None] * .5, 8, 0), np.repeat(zz[:, None], 19, 1)], -1) / 1.1, "hedge", 80), (0, 0, 1.2)); add("hedge_post", g, (.55, .60, .50)); add("hedge_post", N.shell(V[:7].reshape(-1, 3), (q + [0, 0, .12])[:7].reshape(-1, 3), 9.0, 13, 5, (.28, .44), .5))
+    for k, sd in (("a", 3), ("b", 11)): b, l = FL.boxhedge([(-1.30, 0), (1.30, 0)], 2.66, .90, sd, -.08, 40, .44, .10); add("hedge_" + k, b, (.86, .90, .82)); add("hedge_" + k, l)
+    an = np.linspace(0, 2 * np.pi, 19); zz = np.array([-.10, .25, .8, 1.4, 1.95, 2.35, 2.58, 2.66]); rr = np.array([.50, .52, .505, .485, .46, .41, .29, .02]); q = np.array([[[np.cos(a), np.sin(a), 0] for a in an]] * 8); rn_ = (rr[:, None] * (1 + .10 * N.fbm2(np.cos(an)[None] * 1.7 + zz[:, None] * .9, np.sin(an)[None] * 1.7 + zz[:, None] * 1.3, 5, 1.2, 3)))[..., None]; V = q * rn_ + np.stack([0 * zz, 0 * zz, zz], -1)[:, None]; g = fixn(Geo(V, grid_faces(8, 19), np.stack([np.repeat(an[None] * .5, 8, 0), np.repeat(zz[:, None], 19, 1)], -1) / 1.1, "hedge", 80), (0, 0, 1.2)); add("hedge_post", g, (.86, .90, .82))
+    up = (q + np.array([0, 0, 1.])[None, None] * np.clip((zz - 2.0) / .5, 0, 3)[:, None, None]); up /= mm(up, axis=2)[..., None]; add("hedge_post", FL.skin(np.repeat(V.reshape(-1, 3), 3, 0) + rnd(9).normal(0, .07, (V.size, 3)), np.repeat(up.reshape(-1, 3), 3, 0), 9.6, 46, 13, (.28, .46)))
     # a tunnel cut through a very thick hedge: x = along, 3.6 m, opening 1.46 x 2.15
     r = rnd(2); xs = np.linspace(-1.8, 1.8, 13); a = np.linspace(0, 1, 23)
     def ring(q): return np.array([(-.76, -.1), (-.77, .8), (-.76, 1.45), (-.62, 1.88), (-.32, 2.14), (0, 2.22), (.32, 2.14), (.62, 1.88), (.76, 1.45), (.77, .8), (.76, -.1)]) if q else np.array([(-1.75, -.1), (-1.80, 1.0), (-1.76, 2.2), (-1.55, 2.66), (-.8, 2.82), (0, 2.90), (.8, 2.82), (1.55, 2.66), (1.76, 2.2), (1.80, 1.0), (1.75, -.1)])
     for q in (1, 0):
-        p = catmull(np.c_[ring(q), np.zeros(11)], 2)[:, :2]; V = np.stack([np.c_[np.full(len(p), x), p] for x in xs]); d = p - [0, 1.1]; d = d / mm(d, axis=1)[:, None] * (-1 if q else 1); b = N.fbm2(V[..., 0] * 1.3 + V[..., 2], V[..., 1] * 1.5 + V[..., 2], 7 + q, 1.6, 3) * (.05 if q else .10); V[..., 1] += d[None, :, 0] * b; V[..., 2] += d[None, :, 1] * b; g = Geo(V, grid_faces(13, len(p)), np.stack([V[..., 0], V[..., 1] + V[..., 2]], -1) / 1.1, "hedge", 80); g = fixn(g, (0, 0, 1.0)); g = g.flip() if q else g; add("arch", g, (.42, .46, .38) if q else (.55, .60, .50))
-        NN = np.broadcast_to(np.concatenate([np.zeros((len(p), 1)), d], 1)[None], V.shape).reshape(-1, 3); area = 3.6 * _len(p); add("arch", N.shell(V.reshape(-1, 3) + r.normal(0, .08, (V.shape[0] * V.shape[1], 3)) * [1, .2, .2], NN, area, 9 if q else 7, 4 + q, (.22, .36) if q else (.30, .48), .45))
+        p = catmull(np.c_[ring(q), np.zeros(11)], 2)[:, :2]; V = np.stack([np.c_[np.full(len(p), x), p] for x in xs]); d = p - [0, 1.1]; d = d / mm(d, axis=1)[:, None] * (-1 if q else 1); b = N.fbm2(V[..., 0] * 1.3 + V[..., 2], V[..., 1] * 1.5 + V[..., 2], 7 + q, 1.6, 3) * (.05 if q else .10); V[..., 1] += d[None, :, 0] * b; V[..., 2] += d[None, :, 1] * b; g = Geo(V, grid_faces(13, len(p)), np.stack([V[..., 0], V[..., 1] + V[..., 2]], -1) / 1.1, "hedge", 80); g = fixn(g, (0, 0, 1.0)); g = g.flip() if q else g; add("arch", g, (.72, .76, .68) if q else (.86, .90, .82))
+        NN = np.broadcast_to(np.concatenate([np.zeros((len(p), 1)), d], 1)[None], V.shape).reshape(-1, 3); area = 3.6 * _len(p); add("arch", FL.skin(np.repeat(V.reshape(-1, 3), 3, 0) + r.normal(0, .09, (V.size, 3)), np.repeat(NN, 3, 0), area, 40 if q else 26, 4 + q, (.20, .36) if q else (.30, .50)))
     for sg in (-1, 1):
-        i, o = (catmull(np.c_[ring(q), np.zeros(11)], 2)[:, :2] for q in (1, 0)); t = np.linspace(0, 1, 5)[:, None, None]; V2 = i[None] * (1 - t) + o[None] * t; V = np.concatenate([np.full((5, len(i), 1), sg * 1.8) + .07 * N.fbm2(V2[..., :1] * 2, V2[..., 1:] * 2, 9 + sg, 1.5, 3) * sg, V2], -1); g = Geo(V, grid_faces(5, len(i)), V[..., 1:] / 1.1, "hedge", 80); add("arch", fixn(g, (0, 0, 1)), (.50, .55, .46)); add("arch", N.shell(V.reshape(-1, 3), np.tile([[sg, 0, .1]], (V.shape[0] * V.shape[1], 1)), 6.2, 15, 14 + sg, (.26, .42), .5))
+        i, o = (catmull(np.c_[ring(q), np.zeros(11)], 2)[:, :2] for q in (1, 0)); t = np.linspace(0, 1, 5)[:, None, None]; V2 = i[None] * (1 - t) + o[None] * t; V = np.concatenate([np.full((5, len(i), 1), sg * 1.8) + .07 * N.fbm2(V2[..., :1] * 2, V2[..., 1:] * 2, 9 + sg, 1.5, 3) * sg, V2], -1); g = Geo(V, grid_faces(5, len(i)), V[..., 1:] / 1.1, "hedge", 80); add("arch", fixn(g, (0, 0, 1)), (.80, .84, .76)); add("arch", FL.skin(np.repeat(V.reshape(-1, 3), 3, 0) + r.normal(0, .08, (V.size, 3)), np.tile([[sg, 0, .1]], (V.size, 1)), 6.2, 44, 14 + sg, (.26, .44)))
 
 
 _len = lambda p: float(mm(np.diff(p, axis=0), axis=1).sum())
@@ -208,7 +208,7 @@ def main():
     for n, l in PART.items():
         if isinstance(l, tuple): continue
         for g, tint in l:
-            for m in dict.fromkeys(g.M.tolist()): q = g.copy(); q.crease = np.broadcast_to(q.crease, (len(q.F),)); q.keep(g.M == m); c = np.tile(np.array(tint, float), (len(q.V), 1)); q.L[:] = 0; W.append((n, m, weld2(q, c, None)))
+            for m in dict.fromkeys(g.M.tolist()): q = g.copy(); q.crease = np.broadcast_to(q.crease, (len(q.F),)); q.keep(g.M == m); c = np.tile(np.array(tint, float), (len(q.V), 1)); q.L[:] = 0; W.append((n, m, weld2(q, c, None) if q.N is None else dict(P=q.V.astype(float), N=q.N.astype(float), UV=q.UV, C=c, E=None, F=q.F.copy())))
     res = {}
     for gk in dict.fromkeys(grp(n) for n, *_ in W):
         S = [(i, w) for i, (n, m, w) in enumerate(W) if grp(n) == gk]; P = np.concatenate([w["P"] + (np.array([0, 9., 0]) if W[i][0] == "band" else 0) for i, w in S]); k = np.cumsum([0] + [len(w["P"]) for _, w in S]); F = np.concatenate([w["F"] + a for (_, w), a in zip(S, k)]); lift = 0 if gk not in ("kid", "brolly") else 2.0; O = np.clip(ao(P + [0, 0, lift] + np.concatenate([w["N"] for _, w in S]) * 1e-4, F, 40), 0, 1) ** .9; print(gk, len(F), "tris", flush=True)

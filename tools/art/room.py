@@ -3,11 +3,11 @@ Lights carry a group 0..5. Groups 0-2 are baked as R,G,B of map 0, groups 3-5 as
 import numpy as np, json, struct, time, os, sys
 from kit import *
 
-ALB = dict(petal=.05, petal_w=.5, petal_dead=.03, stem=.06, stem_dead=.04, leaf_cut=.05, wax=.55, wick=.05, silver=.35, porcelain=.5, umbrella=.04, trim_gold=.22, cart_gold=.22, trim_oak=.05, panel_oak=.05, canvas=.12, glass=.05, black=.02, paper=.5, bulb=.6)
+ALB = dict(refl_r=.10, flagst=.13, mud_d=.045, leaves_m=.07, plaster_o=.24, petal=.05, petal_w=.5, petal_dead=.03, stem=.06, stem_dead=.04, leaf_cut=.05, wax=.55, wick=.05, silver=.35, porcelain=.5, umbrella=.04, trim_gold=.22, cart_gold=.22, trim_oak=.05, panel_oak=.05, canvas=.12, glass=.05, black=.02, paper=.5, bulb=.6)
 
 
 def albedo(m):
-    m = m.split("+")[0]
+    m = m.split("+")[0].split("~")[0].split("^")[0]
     if m in ALB: return ALB[m]
     from PIL import Image
     p = f"{os.environ.get('TEXDIR')}/{m}_a.png"
@@ -27,7 +27,7 @@ class Wall:
 
 class Room:
     def __init__(s, name, lm=2048):
-        s.name, s.lm = name, lm; s.L = {}; s.V = {}; s.lights = []; s.origin = {}; s.block = []; s.meta = {}; s.alt = {}   # alt {node: n}: only variant 0 is there while everything else is baked, variant n is baked as if it stood there alone
+        s.name, s.lm = name, lm; s.L = {}; s.V = {}; s.lights = []; s.origin = {}; s.block = []; s.meta = {}; s.mixf = {}; s.dirtf = {}; s.alt = {}   # mixf / dirtf {node: fn(P, N, material) -> 0..1}: how much of the under layer shows ("a~b", "a^b"), how dirty; alt {node: n}: only variant 0 is there while everything else is baked, variant n is baked as if it stood there alone
 
     def lmap(s, g, node="static"): s.L.setdefault(node, []).append(g)
     def vert(s, g, node="static", origin=None):
@@ -97,7 +97,7 @@ def part(g, on):
     return o
 
 
-NOSHADE = ("glass", *CLEAR, "splat", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard", "webcard")                      # light goes through
+NOSHADE = ("glass", *CLEAR, "splat", "chalkcard", "handprint", "shaft", "leafcard", "grasscard", "ivycard", "treecard", "webcard", "chalk", "wallart", "lf_oak", "lf_pine", "lf_bush", "weeds")                      # light goes through
 def bake(room, spp=48, quick=False, mid=False):
     """quick: 1/4 size (about 20 s of rays). mid: half size. final: full size. Light maps are denoised (oidn.py); vertex light: every vertex gets one texel, a speck of a triangle 2 mm above its surface and a little inside its faces catches the light for it (Blender itself would bake every corner of every triangle, and from inside the neighbour's wall)"""
     import bpy
@@ -221,7 +221,9 @@ def export(room, outdir):
             if lm: a["TEXCOORD_1"] = np.stack([w["L"][u][:, 0], 1 - w["L"][u][:, 1]], -1)
             else:
                 for h, k in enumerate(("vc0", "vc1")):
-                    if k in w: a["_VL%d" % h] = np.concatenate([enc(w[k][u]), np.zeros((len(u), 1), np.uint8)], 1)
+                    fn = (room.mixf, room.dirtf)[h].get(node)
+                    if k in w or fn: a["_VL%d" % h] = np.concatenate([enc(w[k][u]) if k in w else np.zeros((len(u), 3), np.uint8), np.zeros((len(u), 1), np.uint8) if fn is None else (np.clip(fn(w["P"][u], w["N"][u], m), 0, 1) * 255 + .5).astype(np.uint8).reshape(-1, 1)], 1)
+                if node in room.dirtf: room.meta["dirt"] = sorted(set(room.meta.get("dirt", [])) | {m})
             prims.append(dict(node=node, mat=m, lm=lm, attr=a, idx=inv.reshape(-1, 3), origin=[o[0], o[2], -o[1]]))
     write_glb(f"{outdir}/{room.name}.glb", prims, dict(room.meta, name=room.name))
     for k, v in room.out.items(): Image.fromarray(enc(v, True)[::-1]).save(f"{outdir}/{room.name}_{k}.webp", quality=92, method=5)
