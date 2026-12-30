@@ -111,6 +111,99 @@ def crypt():
     save("crypt", c, h, np.clip(.90 + .08 * (g - .5) - .16 * damp + .06 * (1 - st), .5, 1), 0., 2.1, q["ao"])
 
 
+FT = os.environ.get("FONTS", "/tmp/claude-0/s/544605272764/scratchpad/fonts/")                # OFL fonts from npm @fontsource/*
+def ft(n, size): return ImageFont.truetype(FT + dict(lime="limelight-400-normal", fell="im-fell-english-400-normal", felli="im-fell-english-400-italic", type="special-elite-400-normal", cin="cinzel-700-normal", play="playfair-display-900-normal", playi="playfair-display-700-italic", rye="rye-400-normal")[n] + ".ttf", int(size))
+
+
+def meat():
+    """wet dark muscle: strands, fat between them, thin vessels; 16 cm"""
+    N = 1024; T.N = N if hasattr(T, "N") else None; f = lambda *q, **k: T.n01(*q, **k)[:N, :N]
+    n = T.n01(81, 3, 60, 1.3); w = T.noise(82, 3, 40, 1.6); S = n.shape[0]; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; st = T.n01(83, 20, 700, .9, sx=.16, sy=1.); fi = T.n01(84, 200, 1000, .6); V = T.voronoi(85, 60, warp=None) if False else None; ri = 1 - np.abs(T.noise(86, 4, 60, 1.7)) * 1.9; ve = T.smooth(ri, .80, .97); ri2 = 1 - np.abs(T.noise(87, 10, 160, 1.4)) * 1.7; v2 = T.smooth(ri2, .84, .98) * .7
+    fat = T.smooth(n * .7 + st * .3, .60, .74); c = hexc("#4a0f0d") * (1 - st[..., None]) + hexc("#7a2219") * st[..., None]; c = c * (.62 + .60 * n)[..., None]; c = c * (1 - .75 * fat[..., None]) + hexc("#a9834f") * (.8 + .3 * fi)[..., None] * .75 * fat[..., None]; k = np.clip(ve + v2, 0, 1)[..., None]; c = c * (1 - .72 * k) + hexc("#1c0c16") * .72 * k; h = st * 1.6 + ve * 3 + v2 * 1.2 + fat * 2 + (fi - .5) * .3
+    save("meat", c, h, np.clip(.30 + .22 * (fi - .5) + .16 * fat - .10 * ve, .10, 1), 0., 3.0)
+
+
+def hide():
+    """fine grained leather, scuffed; grey brown so that a tint makes every colour of it; 50 cm"""
+    v = T.voronoi(91, 32000, k=2)[0]; cell = v[..., 1] - v[..., 0]; cell = cell / np.percentile(cell, 98); g = T.n01(92, 3, 80, 1.4); f = T.n01(93, 200, 1000, .5); cr = T.smooth(1 - np.abs(T.noise(94, 3, 70, 1.8)) * 2.4, .86, .99); sc = T.smooth(T.n01(95, 30, 900, .9, sx=1., sy=.12), .74, .86) * T.smooth(g, .45, .7)
+    p = T.smooth(cell, .02, .42); c = hexc("#8c8074") * (.60 + .40 * p)[..., None] * (.74 + .50 * g)[..., None]; c = c * (1 - .45 * cr)[..., None]; c = c * (1 - .5 * sc[..., None]) + np.array([.74, .66, .54]) * .5 * sc[..., None]
+    save("hide", c, p * 1.5 + (f - .5) * .4 - cr * 2.0 - sc * .5, np.clip(.50 + .14 * (1 - p) + .22 * sc + .10 * (g - .5), .2, .95), 0., 2.2)
+
+
+def film():
+    """four strips of 35 mm film, 16 frames each, seen against light: 0 the bricked door, 1 the open door, 2 black with one white dot, 3 rooms with nobody in them"""
+    from PIL import Image, ImageDraw, ImageFilter
+    W, H_ = 2048, 512; im = Image.new("RGB", (W, H_), "#120a05"); d = ImageDraw.Draw(im); r = np.random.default_rng(12)
+    for row in range(4):
+        y0 = row * 128
+        for k in range(64): x = k * 32 + 8; [d.rounded_rectangle([x, y, x + 15, y + 11], 3, fill="#c9b084") for y in (y0 + 6, y0 + 111)]
+        for f in range(16):
+            x = f * 128; q = Image.new("RGB", (118, 86), "#0d0704"); e = ImageDraw.Draw(q); s_ = 1 + .02 * f
+            if row < 2:
+                e.rectangle([0, 0, 118, 64], fill="#6b4a28"); e.rectangle([0, 64, 118, 86], fill="#3a2513"); e.rectangle([37, 10, 81, 72], fill="#24150a")
+                if row == 0:
+                    for j in range(9): [e.rectangle([41 + i * 10 - (j % 2) * 5, 15 + j * 6.2, 41 + i * 10 - (j % 2) * 5 + 8.6, 15 + j * 6.2 + 5], fill=("#8a5a34", "#7a4c2a", "#96643a")[(i * 3 + j * 5) % 3]) for i in range(5)]; e.rectangle([37, 10, 41, 72], fill="#24150a"); e.rectangle([77, 10, 81, 72], fill="#24150a"); e.rectangle([82, 10, 90, 72], fill="#6b4a28")
+                else: e.rectangle([41, 14, 77, 72], fill="#d8c79a"); e.polygon([(41, 72), (77, 72), (92, 86), (26, 86)], fill="#a8875a"); e.ellipse([62, 20, 71, 29], fill="#fff6d8"); [e.line([(46 + i * 7, 72), (47 + i * 7 + r.normal(0, 2), 40 + r.uniform(-8, 8))], fill="#5a4424", width=2) for i in range(4)]; e.polygon([(41, 14), (30, 8), (30, 80), (41, 72)], fill="#4a2e16")
+            elif row == 2: (e.ellipse([57, 41, 61, 45], fill="#f4ecd2") if f in (7,) else None)
+            else:
+                b = ("#54381d", "#3b2a18", "#6a4b2a")[f % 3]; e.rectangle([0, 0, 118, 86], fill=b); e.polygon([(0, 86), (118, 86), (84, 54), (34, 54)], fill="#2b1a0c"); e.rectangle([34, 16, 84, 54], fill="#7d5c36"); [e.rectangle([x_, 24, x_ + 12, 40], fill="#1c1008") for x_ in (40, 66)]; e.rectangle([54, 42, 64, 58], fill="#120a05")
+            n = r.normal(0, 7, (86, 118, 1)); q = Image.fromarray(np.clip(np.asarray(q, np.float32) * (.86 + .14 * r.random()) + n, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6)); im.paste(q, (x + 5, y0 + 21))
+    a = np.asarray(im, np.float32) / 255; a = a * (1 - .25 * (r.random((H_, W, 1)) > .998)); S = Image.fromarray((a * 255).astype(np.uint8)); S.save(f"{OUT}/film_a.png"); Image.fromarray(np.full((H_, W, 3), (128, 128, 255), np.uint8)).save(f"{OUT}/film_n.png"); Image.fromarray(np.full((H_, W, 3), (255, 56, 0), np.uint8)).save(f"{OUT}/film_r.png"); print("  film")
+
+
+def signs():
+    """2048 sheet for the cinema and the upper hall: four posters (from public domain paintings), door hangers, glass signs, enamel plates, seat numbers, tickets -> signs.json (u0 v0 u1 v1)"""
+    N = 2048; a = np.zeros((N, N, 3), np.float32) + .06; h = np.zeros((N, N), np.float32); ro = np.full((N, N), .75, np.float32); me = np.zeros((N, N), np.float32); reg = {}; g1, g2, g3 = T.n01(71, 100, 1000, .6), T.n01(72, 3, 200, 1.4), T.n01(73, 300, 1000, .4); arts = {k: Image.open(f"{OUT}/art{k}_a.png").convert("RGB") for k in (1, 2)}; r = np.random.default_rng(8)
+    def put(n, x, y, c, hh=None, rr=.75, mm=0.):
+        H_, W_ = c.shape[:2]; a[y:y + H_, x:x + W_] = c; h[y:y + H_, x:x + W_] = 0 if hh is None else hh; ro[y:y + H_, x:x + W_] = rr; me[y:y + H_, x:x + W_] = mm; reg[n] = [round((x + 1) / N, 5), round(1 - (y + H_ - 1) / N, 5), round((x + W_ - 1) / N, 5), round(1 - (y + 1) / N, 5)]
+    def text(d, xy, t, f, fill, sp=0, shadow=None):
+        w = sum(d.textlength(c, font=f) + sp for c in t) - sp; x = xy[0] - w / 2
+        for c in t:
+            if shadow: d.text((x + shadow[0], xy[1] + shadow[0]), c, font=f, fill=shadow[1], anchor="lm")
+            d.text((x, xy[1]), c, font=f, fill=fill, anchor="lm"); x += d.textlength(c, font=f) + sp
+        return w
+    fit = lambda d, t, n, size, W, sp=0: next(ft(n, q) for q in np.arange(size, 5, -1) if sum(d.textlength(c, font=ft(n, q)) + sp for c in t) < W)
+    def poster(k, box, pal, title, tag, over=None, crop=.5, tc="#efe2bd", mix=.35):
+        W_, H_, s = 480, 720, 2; b = arts[k].crop([int(v) for v in box]); f = max(W_ * s / b.width, H_ * s / b.height); b = b.resize((int(b.width * f) + 1, int(b.height * f) + 1), Image.LANCZOS); ox = int((b.width - W_ * s) * crop); b = b.crop((ox, 0, ox + W_ * s, H_ * s)); q = np.asarray(b, np.float32) / 255; l = q @ np.array([.3, .59, .11]); lo, hi = np.percentile(l, [2, 98.5]); l = np.clip((l - lo) / (hi - lo + 1e-6), 0, 1) ** .85; c0, c1, c2 = [hexc(z) for z in pal]; g = np.where(l[..., None] < .5, c0 + (c1 - c0) * l[..., None] * 2, c1 + (c2 - c1) * (l[..., None] * 2 - 1)); q = g * (1 - mix) + q * mix
+        y = np.linspace(0, 1, H_ * s)[:, None, None]; q = q * (1 - .80 * T.smooth(1 - y, .66, 1.0)) * (1 - .92 * T.smooth(y, .70, .93)); im = Image.fromarray((np.clip(q, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(im); cx = W_ * s // 2
+        if over: over(im, d, s)
+        d = ImageDraw.Draw(im); text(d, (cx, 44 * s), "THE OWNER PRESENTS", ft("cin", 15 * s), tc, 5 * s); yy = 92 * s
+        for t in title: f = fit(d, t, "lime", 70 * s, 420 * s, 2 * s); hh = f.size; text(d, (cx, yy + hh * .5), t, f, tc, 2 * s, (3 * s, "#120805")); yy += hh * 1.02
+        f = fit(d, tag, "playi", 25 * s, 410 * s); text(d, (cx, 596 * s), tag, f, tc); text(d, (cx, 640 * s), "NOW SHOWING  ·  EVERY NIGHT  ·  2:15", ft("cin", 15 * s), "#d8a24a", 2 * s); [text(d, (cx, (664 + 13 * i) * s), t, fit(d, t, "fell", 10.5 * s, 420 * s, s), "#a89a7c", s) for i, t in enumerate(("A PICTURE IN ONE REEL.  NO INTERVAL.  NO EXIT DURING THE PERFORMANCE.", "THE MANAGEMENT KEEPS ANYTHING LEFT ON THE SEATS."))]
+        q = np.asarray(im.resize((W_, H_), Image.LANCZOS), np.float32) / 255; X, Y = np.meshgrid(np.arange(W_), np.arange(H_)); e = np.minimum(np.minimum(X, W_ - 1 - X), np.minimum(Y, H_ - 1 - Y)); q = np.where((e < 15)[..., None], hexc("#cdbd95") * .9, q); q = np.where(((e >= 15) & (e < 17))[..., None], hexc("#2a1a10"), q); o = r.integers(0, 900, 2); n1, n2, n3 = (np.roll(z, o, (0, 1))[:H_, :W_] for z in (g1, g2, g3))
+        cr = sum(np.exp(-((Z - z) / 1.6) ** 2) for Z, z in ((X, W_ * .5 + 2), (Y, H_ * .333), (Y, H_ * .666))); q = q * (.80 + .34 * n2 + .12 * (n1 - .5))[..., None] * (1 - .10 * (n3[..., None] - .5)); wr = np.clip(cr * T.smooth(n1, .42, .7) * .9 + T.smooth(9 - e, 0, 9) * T.smooth(n1, .5, .8), 0, 1)[..., None]; q = q * (1 - wr) + np.array([.62, .57, .46]) * wr; st = T.smooth(n2, .64, .82)[..., None]; q = q * (1 - .35 * st) + np.array([.24, .16, .08]) * .35 * st
+        return q, .9 * cr + n1 * .22, np.clip(.52 + .3 * (n1 - .5) + .25 * wr[..., 0], .2, 1)
+    def chair(im, d, s):
+        c, y = 240 * s, 560 * s; k = "#0a0403"; w = 62 * s; d.polygon([(c - w, y - 250 * s), (c - w * .8, y - 290 * s), (c - w * .3, y - 312 * s), (c, y - 330 * s), (c + w * .3, y - 312 * s), (c + w * .8, y - 290 * s), (c + w, y - 250 * s), (c + w * .92, y - 96 * s), (c - w * .92, y - 96 * s)], fill=k); d.polygon([(c - w * 1.25, y - 100 * s), (c + w * 1.25, y - 100 * s), (c + w * 1.15, y - 70 * s), (c - w * 1.15, y - 70 * s)], fill=k)
+        for q in (-1, 1): d.polygon([(c + q * w * 1.12, y - 72 * s), (c + q * w * .92, y - 72 * s), (c + q * w * 1.02, y), (c + q * w * 1.12, y)], fill=k); d.rectangle([c + min(q * w * 1.05, q * w * 1.22), y - 170 * s, c + max(q * w * 1.05, q * w * 1.22), y - 96 * s], fill=k)
+    def clockeye(im, d, s):
+        c, y, R = 330 * s, 268 * s, 62 * s; d.ellipse([c - R, y - R, c + R, y + R], outline="#f0dc9a", width=4 * s); [d.line([c + R * .82 * np.sin(t), y - R * .82 * np.cos(t), c + R * .94 * np.sin(t), y - R * .94 * np.cos(t)], fill="#f0dc9a", width=3 * s) for t in np.arange(12) * np.pi / 6]
+        for t, l, w in ((np.radians(67.5), .50, 6), (np.radians(90), .74, 4)): d.line([c, y, c + R * l * np.sin(t), y - R * l * np.cos(t)], fill="#f0dc9a", width=w * s)
+    def swing(im, d, s):
+        x, y = 240 * s, 420 * s; k = "#060404"
+        for q in (-1, 1): d.line([x + q * 16 * s + 22 * s, 0, x + q * 34 * s, y], fill=k, width=3 * s)
+        d.polygon([(x - 44 * s, y + 3 * s), (x + 44 * s, y - 5 * s), (x + 44 * s, y + 6 * s), (x - 44 * s, y + 14 * s)], fill=k)
+    for i, (q, rh, rr) in enumerate((poster(2, (0, 0, 476, 645), ("#0d0304", "#7c1711", "#e8b05a"), ("THE", "GOOD CHAIR"), "She only sat down for a minute.", None, .5), poster(2, (942, 0, 1398, 566), ("#050a10", "#29505a", "#e6d493"), ("THE LAST", "GUEST"), "There is always room for one more.", clockeye, .5), poster(1, (782, 0, 1356, 640) if False else (0, 0, 535, 665), ("#04040a", "#2d2f63", "#e9d9b0"), ("GOOD", "NIGHT"), "Nobody in this picture ever wakes.", None, .5, mix=.55), poster(1, (783, 1247, 1410, 1708), ("#0a0608", "#6d2f2a", "#eeb86a"), ("THE EMPTY", "SWING"), "It moves when nobody is looking.", swing, .5))): put(f"poster{i}", 16 + i * 508, 12, q, rh, rr)
+    def plate(W_, H_, bg, lines, fg, font_="cin", rough=.25, edge=True, metal=0., sp=2, worn=1., s=3):
+        im = Image.new("RGB", (W_ * s, H_ * s), bg); d = ImageDraw.Draw(im); m = Image.new("L", im.size, 0); dm = ImageDraw.Draw(m)
+        if edge: d.rounded_rectangle([5 * s, 5 * s, (W_ - 5) * s, (H_ - 5) * s], 8 * s, outline=fg, width=max(1, int(1.6 * s)))
+        y = 0; tot = sum(q for _, q in lines); y = (H_ * s - tot * s * 1.12) / 2
+        for t, q in lines: f = fit(d, t, font_, q * s, (W_ - 22) * s, sp * s); text(d, (W_ * s / 2, y + q * s * .56), t, f, fg, sp * s); text(dm, (W_ * s / 2, y + q * s * .56), t, f, 255, sp * s); y += q * s * 1.12
+        q = np.asarray(im.resize((W_, H_), Image.LANCZOS), np.float32) / 255; m = np.asarray(m.resize((W_, H_), Image.LANCZOS), np.float32) / 255; o = r.integers(0, 900, 2); n1, n2 = (np.roll(z, o, (0, 1))[:H_, :W_] for z in (g1, g2)); q = q * (.82 + .30 * n2 + .08 * (n1 - .5))[..., None]; X, Y = np.meshgrid(np.arange(W_), np.arange(H_)); e = np.minimum(np.minimum(X, W_ - 1 - X), np.minimum(Y, H_ - 1 - Y)); ch = np.clip(T.smooth(n1 * .6 + n2 * .4, .66, .72) + T.smooth(6 - e, 0, 6) * T.smooth(n1, .55, .75), 0, 1) * worn; q = q * (1 - ch[..., None]) + np.array([.085, .045, .025]) * ch[..., None]; return q, m * .5 - ch * 1.0 + n1 * .15, np.clip(rough + .12 * (n2 - .5) + .55 * ch, .06, 1), metal * (1 - ch)
+    y = 752
+    for i, (t, bg) in enumerate(((("DO", "NOT", "DISTURB"), "#7a1410"), (("PLEASE", "BE", "SEATED"), "#1d3a2c"))):
+        q, m, rr, _ = plate(200, 520, bg, [("", 190)] + [(z, 44) for z in t] + [("", 60)], "#e9dcb4", "play", .55, True, 0, 1, .35); put(f"hang{i}", 16 + i * 216, y, q, m, rr)
+    q, m, rr, _ = plate(1000, 190, "#e4d6ac", [("CINEMA", 150)], "#8c1210", "lime", .12, True, 0, 34, .12); put("cinema", 452, y, q, m, rr)
+    for i, (n, t, w, bg, fg) in enumerate((("fuses", (("DANGER", 46), ("FUSES", 40)), 300, "#d9c98c", "#7a100c"), ("private", (("PRIVATE", 52),), 300, "#14233a", "#e6dfc8"), ("exit", (("NO EXIT", 60),), 300, "#7a100c", "#e6dfc8"), ("way", (("BACK SOON", 40), ("The Projectionist", 30)), 300, "#cdbd95", "#2a1a10"))): q, m, rr, _ = plate(w, 120, bg, list(t), fg, "cin" if n != "way" else "fell", worn=.30); put(n, 452 + i * 316, y + 206, q, m, rr)
+    q, m, rr, _ = plate(560, 380, "#cbb98c", [("ADMISSION", 62), ("Stalls ........ one year", 36), ("Circle ........ ten years", 36), ("Children .... their names", 36), ("Return tickets are not sold.", 30)], "#33170e", "fell", .8, True, 0, 1, .4); put("price", 452, y + 342, q, m, rr)
+    q, m, rr, _ = plate(340, 150, "#b8442f", [("ADMIT ONE", 44), ("No 215", 40)], "#2a0d08", "rye", .85, True, 0, 1, .3); put("ticket", 1028, y + 342, q, m, rr)
+    for i, t in enumerate("ABCDE"): q, m, rr, mt = plate(64, 64, "#8a6a2c", [(t, 44)], "#1a1007", "cin", .30, False, .9, 0, .3); put(f"row{t}", 1384 + i * 72, y + 342, q, m, rr, mt)
+    for i in range(16): q, m, rr, mt = plate(64, 48, "#8a6a2c", [(str(i + 1), 34)], "#1a1007", "cin", .30, True, .9, 0, .3); put(f"seat{i + 1}", 1384 + i % 8 * 72, y + 420 + i // 8 * 56, q, m, rr, mt)
+    for i, t in enumerate(("2", "1", "5")): q, m, rr, mt = plate(110, 130, "#8a6a2c", [(t, 100)], "#150c05", "play", .28, True, .9, 0, .3); put(f"no{i}", 1028 + i * 118, y + 504, q, m, rr, mt)
+    q, m, rr, _ = plate(520, 300, "#c8b78c", [("PROGRAMME", 44), ("1. You arrive.", 32), ("2. You sleep.", 32), ("3. You sit down.", 32), ("4. (the reel is burnt here)", 30)], "#2b1a10", "type", .85, False, 0, 0, .5); put("programme", 16, 1500, q, m, rr)
+    save("signs", a, h, ro, me, 3.0); json.dump(reg, open(HERE + "/signs.json", "w"), separators=(",", ":")); print(len(reg), "signs")
+
+
 def cstone():
     """dressed stone of the ribs, columns and the altar: old, smoked by candles, chisel marks; 1.6 m"""
     N = 2048; A1, C1, H1 = rock("rock_05"); A2, C2, H2 = rock("sandstone_cracks"); g = T.n01(61, 200, 1000, .5); mid = T.n01(63, 10, 200, 1.2); big = T.n01(62, 2, 60, 1.5); m = T.smooth(T.n01(64, 2, 50, 1.5) + .12 * (g - .5), .42, .60); y, x = np.mgrid[0:N, 0:N].astype(np.float32); l = A1 * (1 - m) + A2 * m; ch = np.sin((x * 9 + y * 5) / N * 2 * np.pi * 12 + (mid - .5) * 16) * T.smooth(T.n01(65, 2, 30, 1.6), .45, .7)

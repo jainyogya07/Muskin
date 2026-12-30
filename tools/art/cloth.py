@@ -264,6 +264,12 @@ def split(V, Q, UV):
 
 
 @job
+def tablecloth(nu=60, nv=128):
+    """white cloth over the long table of the dining room: top 3.50 x 1.16 at z .76, falls 36 cm"""
+    B = Field([-1.25, -2.45, -.04], [1.25, 2.45, 1.05]); B.box([-.58, -1.75, .70], [.58, 1.75, .76], .012); R = flat(1.16 + .74, 3.50 + .74, nu, nv); surf("tablecloth", R + [.006, -.004, .772], R, 170, B, th=.003, fr=.7, k=dict(bend=5e-6, shear=1.2e-6), sm=6)
+
+
+@job
 def jacket_chair():
     """his jacket over the back of the bedroom chair (B07DBHCKHY: top rail z .75, y .17 to .30, x +-.29): it falls from above until the shoulders sit on it"""
     import mh

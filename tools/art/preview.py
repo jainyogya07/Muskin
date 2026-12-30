@@ -11,8 +11,11 @@ from mathutils import Vector
 V = lambda s: Vector([float(q) for q in s.split(",")])
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; bpy.ops.import_scene.gltf(filepath=a.glb)
 PLAIN = dict(wax=((.75, .62, .42), .45, 0), wick=((.02, .02, .02), .9, 0), silver=((.80, .79, .76), .22, 1), porcelain=((.62, .60, .55), .15, 0), umbrella=((.012, .012, .015), .7, 0), glass=((.5, .6, .7), .05, 0), paper=((.70, .64, .50), .9, 0), canvas=((.10, .07, .05), .5, 0), bulb=((.9, .8, .6), .3, 0), black=((.004, .004, .004), .8, 0), rubber=((.02, .02, .02), .75, 0), chrome=((.7, .7, .72), .12, 1), plastic=((.05, .05, .055), .5, 0))
+try: BASE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/data/mat/base.json")))
+except OSError: BASE = {}
+def rgb(h): return tuple(((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 255 / 12.92 for i in (1, 3, 5))
 for m in bpy.data.materials:
-    n = m.name.split("@")[0].split(".")[0]; m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new; o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0]); m.use_backface_culling = False
+    n = m.name.split("@")[0].split(".")[0]; bj = BASE.get(n, {}); n0 = n; n = bj.get("tex", n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new; o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0]); m.use_backface_culling = False
     if "+" in n:                                                            # "top+under": wallpaper coming off, order of peeling in peel_a.png
         A_, B_ = n.split("+"); im = lambda f, cs: (lambda q: (setattr(q, "image", bpy.data.images.load(f"{a.tex}/{f}.png", check_existing=True)), setattr(q.image.colorspace_settings, "name", cs), q)[2])(nt.nodes.new("ShaderNodeTexImage"))
         mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; L(im(A_ + "_a", "sRGB").outputs[0], mx.inputs[6]); L(im(B_ + "_a", "sRGB").outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .7
@@ -21,11 +24,14 @@ for m in bpy.data.materials:
     elif os.path.exists(f"{a.tex}/{n}_a.png"):
         def t(k, cs):
             q = nt.nodes.new("ShaderNodeTexImage"); q.image = bpy.data.images.load(f"{a.tex}/{n}_{k}.png", check_existing=True); q.image.colorspace_settings.name = cs; return q
-        L(t("a", "sRGB").outputs[0], b.inputs["Base Color"])
+        ta = t("a", "sRGB").outputs[0]
+        if bj.get("tint"): mt = nt.nodes.new("ShaderNodeMix"); mt.data_type = "RGBA"; mt.blend_type = "MULTIPLY"; mt.inputs[0].default_value = 1; L(ta, mt.inputs[6]); mt.inputs[7].default_value = (*bj["tint"], 1); ta = mt.outputs[2]
+        L(ta, b.inputs["Base Color"])
+        if bj.get("glowTex"): L(ta, b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = bj.get("glowK", 1)
         if os.path.exists(f"{a.tex}/{n}_r.png"): s = nt.nodes.new("ShaderNodeSeparateColor"); L(t("r", "Non-Color").outputs[0], s.inputs[0]); L(s.outputs[1], b.inputs["Roughness"]); L(s.outputs[2], b.inputs["Metallic"])
         if os.path.exists(f"{a.tex}/{n}_n.png"): q = nt.nodes.new("ShaderNodeNormalMap"); L(t("n", "Non-Color").outputs[0], q.inputs["Color"]); L(q.outputs[0], b.inputs["Normal"])
     else:
-        c, r, me = PLAIN.get(n, ((.35, .33, .30), .6, 0)); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = me
+        c, r, me = (rgb(bj["color"]), bj.get("rough", .6), bj.get("metal", 0)) if "color" in bj else PLAIN.get(n, ((.35, .33, .30), .6, 0)); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = me
         if n == "glass": b.inputs["Transmission Weight"].default_value = 1
 if any("carousel" in q for q in (a.glb,)):                                          # enamel in COLOR_0 (sqrt), a = ambient occlusion, worn by noise
     for m in bpy.data.materials:
