@@ -11,4 +11,4 @@ def wear(h, f, V=None):
 
 def soup(d, part=None):
     """quads -> triangles whose corners are split along the uv seams: V F UV w src; same place = same number in weld"""
-    t = mh.tris(d, part); t["weld"] = np.unique(t["src"], return_inverse=True)[1]; return t
+    t = mh.tris(d, part); t["weld"] = np.unique(t["src"], return_inverse=True)[1]; t.update(tex=d["tex"], name=d["name"], hide=d["hide"]); return t
