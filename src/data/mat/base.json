@@ -1345,5 +1345,30 @@
  "refl_r": {
   "color": "#a0140a",
   "rough": 0.18
+ },
+ "relic": {
+  "repeat": false
+ },
+ "ribbon": {
+  "tex": "silk_red",
+  "tint": [
+   0.62,
+   0.5,
+   0.46
+  ]
+ },
+ "forms": {
+  "repeat": false,
+  "tint": [
+   0.8,
+   0.77,
+   0.72
+  ]
+ },
+ "shoe_b": {
+  "repeat": false
+ },
+ "shoe_k": {
+  "repeat": false
  }
 }

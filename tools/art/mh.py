@@ -17,7 +17,7 @@ def base():
 
 def target(n):
     """vertex numbers and offsets (decimetres, y up) of one shape"""
-    b = base(); s, l, k = b["tm"][n]; a = b["ta"]; i = np.cumsum(a["idx"][s:s + l].astype(np.int64)); c = lambda q: (a[q + "lo"][s:s + l].astype(np.uint16) | a[q + "hi"][s:s + l].astype(np.uint16) << 8).view(np.int16).astype(np.float32) * k; return i, np.stack([c("x"), c("y"), c("z")], -1)
+    b = base(); s, l, k = b["tm"][n]; a = b["ta"]; i = np.cumsum(a["idx"][s:s + l].astype(np.int64)); c = lambda q: np.cumsum((a[q + "lo"][s:s + l].astype(np.uint16) | a[q + "hi"][s:s + l].astype(np.uint16) << 8).view(np.int16).astype(np.int64)).astype(np.float32) * k; return i, np.stack([c("x"), c("y"), c("z")], -1)   # both are stored as steps from one vertex to the next
 
 
 def tri3(v, lo, mid, hi): return {lo: max(0., 1 - 2 * v), hi: max(0., 2 * v - 1), mid: 1 - abs(2 * v - 1)}
@@ -58,7 +58,7 @@ class Body:
 
     def wear(s, f):
         """clothes, hair, eyes, teeth: fitted to this body"""
-        m, a, _ = pack(f if f.endswith(".pack") else f"proxies/{f}.pack"); R = a["refs"].reshape(-1, 3); w = a["weights"].reshape(-1, 3); k = np.array([abs(s.v[p, c] - s.v[q, c]) / d for c, (p, q, d) in enumerate(m["scale"])], np.float32) if m.get("scale") else np.ones(3, np.float32); v = (s.v[R] * w[..., None]).sum(1) + a["offsets"].reshape(-1, 3) * k; W = s.weights(); W = (W[R] * np.clip(w, 0, None)[..., None]).sum(1); W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
+        m, a, _ = pack(f if f.endswith(".pack") else f"proxies/{f}.pack"); R = a["refs"].reshape(-1, 3); w = a["weights"].reshape(-1, 3); k = np.array([1 if e is None else abs(s.v[e[0], c] - s.v[e[1], c]) / e[2] for c, e in enumerate(m.get("scale") or [None] * 3)], np.float32); v = (s.v[R] * w[..., None]).sum(1) + a["offsets"].reshape(-1, 3) * k; W = s.weights(); W = (W[R] * np.clip(w, 0, None)[..., None]).sum(1); W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
         fs = a["faceSizes"]; assert fs.min() == fs.max() == 4 or True; n = fs.astype(int); o = np.r_[0, np.cumsum(n)[:-1]]; q = np.stack([o, o + 1, o + 2, np.where(n == 4, o + 3, o + 2)], 1); return dict(V=s._m(v), F=a["faceVerts"][q], U=a["faceUVs"][q], UV=a["uvs"].reshape(-1, 2), w=W, tex={k: ROOT + "textures/" + m["material"][k] for k in ("diffuse", "normal") if m["material"].get(k)}, hide=a.get("deleteVerts", np.zeros(0, int)), mat=m["material"], name=m["id"])
 
 

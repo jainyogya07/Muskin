@@ -19,7 +19,7 @@ def save(name, a, h=None, r=.6, m=0., k=10., o=1., n=None):
     f = lambda q: Image.fromarray((np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)); sh = a.shape[:2]; f(a).save(f"{OUT}/{name}_a.png", compress_level=1)
     if n is None: n = T.normal(h, k)
     if n.min() < -.01: n = n * .5 + .5
-    f(n).save(f"{OUT}/{name}_n.png", compress_level=1); f(np.stack([np.broadcast_to(o, sh), np.broadcast_to(np.clip(r, .04, 1), sh), np.broadcast_to(m, sh)], -1)).save(f"{OUT}/{name}_r.png", compress_level=1); print(" ", name, sh, a.reshape(-1, 3).mean(0).round(3), flush=True)
+    f(n).save(f"{OUT}/{name}_n.png", compress_level=1); f(np.stack([np.broadcast_to(o, sh), np.broadcast_to(np.clip(r, .04, 1), sh), np.broadcast_to(m, sh)], -1)).save(f"{OUT}/{name}_r.png", compress_level=1); print(" ", name, sh, a.reshape(-1, a.shape[-1]).mean(0).round(3), flush=True)
 
 
 TITLES = """THE HOUSE|NIGHT|BREATH|OF KEYS|2:15|SLEEP|THE GUEST BOOK|ON DOORS|A HISTORY OF WAITING|THE HEART|COMFORT|THE OWNER|ON CHAIRS|LULLABIES|LETTERS TO MOTHER|SEVEN CLOCKS|THE ROOM BELOW|MASKS|RAIN|ROADS|THE SWING|SMALL SHOES|THE FRAME|FIRE|MIRRORS|THE WELL|WOLVES|STARS|THE LONG HALL|TEETH|LANTERNS|NO ONE CAME|TWO KNOCKS|HE WAITED|THE LAST GUEST|DO NOT SIT|THE THIRD CALL|WINTER|SALT|BONES|THE CRADLE|HOW TO LEAVE|ATLAS|HERBAL|LAW|SERMONS|PSALMS|TRAVELS|POEMS|THE SEA|PLAGUE|BIRDS|MOTHS|IRON|WOOL|THE DEEP|WAKE UP|NAMES|THE OTHER BOY|FEVER|ORCHARD|ANATOMY I|ANATOMY II|ANATOMY III""".split("|")
@@ -112,7 +112,7 @@ def crypt():
 
 
 FT = os.environ.get("FONTS", "/tmp/claude-0/s/544605272764/scratchpad/fonts/")                # OFL fonts from npm @fontsource/*
-def ft(n, size): return ImageFont.truetype(FT + dict(lime="limelight-400-normal", fell="im-fell-english-400-normal", felli="im-fell-english-400-italic", type="special-elite-400-normal", cin="cinzel-700-normal", play="playfair-display-900-normal", playi="playfair-display-700-italic", rye="rye-400-normal")[n] + ".ttf", int(size))
+def ft(n, size): return ImageFont.truetype(FT + dict(lime="limelight-400-normal", fell="im-fell-english-400-normal", felli="im-fell-english-400-italic", type="special-elite-400-normal", cin="cinzel-700-normal", play="playfair-display-900-normal", playi="playfair-display-700-italic", rye="rye-400-normal", playb="playfair-display-700-normal")[n] + ".ttf", int(size))
 
 
 def meat():

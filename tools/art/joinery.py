@@ -157,10 +157,10 @@ def shelf_lamp(seed=0):
     return merge([lathe([[.030, 0], [.030, .006], [.018, .012], [.010, .016], [.008, .020]], 14, "brass"), tube(catmull([[0, 0, .018], [0, .02, .10], [0, .10, .20], [0, .125, .28], [0, .10, .30]], 5), .0062, 7, "brass"), lathe([[.012, .118], [.022, .112], [.040, .080], [.052, .062], [.050, .061], [.038, .078], [.020, .108], [0, .110]], 16, "brass").rot("x", -90).mv(0, 0, .30), lathe([[0, .066], [.012, .070], [.016, .084], [.010, .100], [0, .102]], 10, "bulb0").rot("x", -90).mv(0, 0, .30)])
 
 
-def stringer(n, run, rise, z0=0., mat="mahog", foot=0.):
+def stringer(n, run, rise, z0=0., mat="mahog", foot=0., sheet=True):
     """closed side of a flight on a Wall: X along the run, Y up, Z out"""
     g = [];
-    for i in range(n - 1): a, b, t = i * run, (i + 1) * run, z0 + (i + 1) * rise; g.append(quad([a, foot, 0], [b, foot, 0], [b, t, 0], [a, t, 0], mat, 1, max(1, int((t - foot) / .35))))
+    for i in range(n - 1 if sheet else 0): a, b, t = i * run, (i + 1) * run, z0 + (i + 1) * rise; g.append(quad([a, foot, 0], [b, foot, 0], [b, t, 0], [a, t, 0], mat, 1, max(1, int((t - foot) / .35))))
     p = [[-.02, z0 + rise * .55 - .10, 0], [(n - 1) * run, z0 + rise * (n - .45) - .10, 0]]; q = [[a, b, 0] for a, b in zip(np.linspace(p[0][0], p[1][0], 8), np.linspace(p[0][1], p[1][1], 8))]
     g.append(sweep(np.array([[0, -.115], [.014, -.110], [.018, -.095], [.018, .070], [.028, .080], [.030, .095], [.020, .105], [0, .108]]), q, mat, up=(0, 1, 0))); return merge(g)
 

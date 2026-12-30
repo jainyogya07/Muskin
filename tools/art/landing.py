@@ -9,7 +9,7 @@ import numpy as np
 from kit import *
 import kit, room as RM
 from room import *
-import house as H, props as P, props_hall as PH, props_bedroom as PB, smalls as SM, furnish as FU, paintings as PT, lux as X, joinery as J, story as ST
+import house as H, props as P, props_hall as PH, props_bedroom as PB, smalls as SM, furnish as FU, paintings as PT, lux as X, joinery as J, story as ST, playground as PG
 from scan import Set, gain, tint
 kit.TILE.update(paint_l=1.6, paint_w=1.6, tile_oct=1.2, marble=1.5, brass_p=1.0, lacquer=1.0, drape=.9, leather_t=1.0, black=1.0, quilt_r=.5, enamel_g=1.0, oak_floor=2.0)
 RM.ALB.update(paint_l=.16, brass_p=.35, lacquer=.02, drape=.06, black=.02, bulb0=.6, bulb1=.6, bulb2=.6, glass=.05, s_land=.12, s_land_leaf=.06, runner=.07, quilt_r=.03, enamel_g=.12)
@@ -30,6 +30,17 @@ def panel(L, h=.98, mat=PL, slope=0., seed=0, w=.60, lo=0., d=.022, skirt=True):
     g.append(sweep(DADO + [d - .004, h], [[x, 0, 0] for x in np.linspace(0, L, m)], mat, up=(0, 1, 0)))
     g += [raised_panel(a, b, c, t, mat, d + .001) for a, c in ok]
     g = merge(g); g.V[:, 1] += slope * g.V[:, 0]; return g
+
+
+def boards(w, h, rects, mat=None, cuts=()):
+    """a boarded wall 0..w with openings for raised panels and doors: a sheet that ran on behind them would show through as dark patches. h may be a function of x (steps; then their edges in cuts)"""
+    H_ = h if callable(h) else lambda x: h; xs = sorted({0., float(w), *map(float, cuts), *[float(r[i]) for r in rects for i in (0, 2)]}); q = []
+    for a, b in zip(xs, xs[1:]):
+        if b - a < 1e-4: continue
+        m = (a + b) / 2; t = float(H_(m)); ys = sorted({0., t, *[float(r[i]) for r in rects for i in (1, 3) if r[i] < t]})
+        for c, d in zip(ys, ys[1:]):
+            if d - c > 1e-4 and not any(r[0] < m < r[2] and r[1] < (c + d) / 2 < r[3] for r in rects): q.append(quad([a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0], mat or PW, 1, 1))
+    g = merge(q); g.UV = (g.V[:, :2] / TILE[mat or PW]).astype(np.float32); return g
 
 
 def field(pts, mat="wp_landing", nu=4, nv=4):
@@ -83,16 +94,19 @@ def make(name):
     n = 41; w = .75; ys = np.linspace(YA + .30, YB - .42, n); c = Geo(np.stack([np.stack([np.full(n, x), ys, np.full(n, ZT + .008)], -1) for x in np.linspace(XC - w, XC + w, 5)]), grid_faces(5, n), np.stack([np.stack([np.full(n, x), ys / 1.5], -1) for x in np.linspace(0, 1, 5)]), "runner", 50); v(c, "runner"); v(merge([quad([XC - w, a, ZT + .001], [XC + w, a, ZT + .001], [XC + w, a, ZT + .008], [XC - w, a, ZT + .008], "runner", 6, 1) for a in (ys[0],)]), "runner")
     # ---- flights
     s1, c1, b1 = J.flight(NR, 2.0, RUN, RISE, "marble", 1.3); s2, c2, b2 = J.flight(NR, 2.0, RUN, RISE, "marble", 1.3, z0=ZM); t1 = lambda g: g.rot("z", 90).mv(XB, 8.1, 0); t2 = lambda g: g.rot("z", -90).mv(XA, 4.7, 0); v(fine(merge([t1(s1), t2(s2)]), .30), "steps"); v(merge([t1(c1), t2(c2)]), "steps"); v(merge([t1(b1), t2(b2)]), "steps")
-    F1 = Wall([XB, Y2, 0], [-1, 0, 0], [0, -1, 0]); F2 = Wall([XA, Y1, 0], [1, 0, 0], [0, 1, 0]); v(fine(F1(J.stringer(NR + 1, RUN, RISE, 0., PW)).flip(), .4)); v(fine(F2(J.stringer(NR + 1, RUN, RISE, ZM, PW, foot=0.)).flip(), .4))
-    U2 = Wall([XP, Y1, 0], [-1, 0, 0], [0, 1, 0]); v(U2(quad([0, 0, 0], [XP - XB, 0, 0], [XP - XB, ZT - .3, 0], [0, ZT - .3, 0], PW, 2, 8)))                          # under the second flight: boards and panels, a small door
+    F1 = Wall([XB, Y2, 0], [-1, 0, 0], [0, -1, 0]); F2 = Wall([XA, Y1, 0], [1, 0, 0], [0, 1, 0]); v(fine(F1(J.stringer(NR + 1, RUN, RISE, 0., PW)).flip(), .4)); v(fine(F2(J.stringer(NR + 1, RUN, RISE, ZM, PW, sheet=False)).flip(), .4))
+    U2 = Wall([XP, Y1, 0], [-1, 0, 0], [0, 1, 0]); rc = []                          # under the second flight: boards and panels, a small door
     pn = []
     for k in range(5):
         a, b = .12 + k * .84, .12 + k * .84 + .74; top = ZM + SL * (XP - b - XA) - .10; y0 = .34
         if k == 1: continue
-        while y0 < top - .30: y1 = min(top, y0 + 1.05); y1 = top if top - y1 < .45 else y1; pn.append(raised_panel(a, y0, b, y1, PW, .001)); y0 = y1 + .10
-    a, b = 1.00, 1.66; top = ZM + SL * (XP - b - XA) - .10; pn += [raised_panel(a - .04, 2.10, b + .04, top, PW, .001), sweep(CASING * [.45, .7], [[b, 0, 0], [b, 1.92, 0], [a, 1.92, 0], [a, 0, 0]], PW, up=(0, 0, 1)).flip()]; v(fine(U2(merge(pn)), .4)); v(U2(sweep(SKIRT, [[0, 0, 0], [a - .07, 0, 0]], PW, up=(0, 1, 0)))); v(U2(sweep(SKIRT, [[b + .07, 0, 0], [2.4, 0, 0], [XP - XA, 0, 0]], PW, up=(0, 1, 0))))
+        while y0 < top - .30: y1 = min(top, y0 + 1.05); y1 = top if top - y1 < .45 else y1; rc.append((a, y0, b, y1)); y0 = y1 + .10
+    a, b = 1.00, 1.66; top = ZM + SL * (XP - b - XA) - .10; rc.append((a - .04, 2.10, b + .04, top)); pn += [raised_panel(*r, PW, .0) for r in rc] + [boards(XP - XA, lambda q: ZT - .3 if q < XP - XA - NR * RUN else ZM + (np.floor((XP - XA - q) / RUN) + 1) * RISE, rc + [(a, 0, b, 1.92)], cuts=[XP - XA - k * RUN for k in range(NR + 1)]), sweep(CASING * [.45, .7], [[b, 0, 0], [b, 1.92, 0], [a, 1.92, 0], [a, 0, 0]], PW, up=(0, 0, 1)).flip()]; v(fine(U2(merge(pn)), .4)); v(U2(sweep(SKIRT, [[0, 0, 0], [a - .07, 0, 0]], PW, up=(0, 1, 0)))); v(U2(sweep(SKIRT, [[b + .07, 0, 0], [2.4, 0, 0], [XP - XA, 0, 0]], PW, up=(0, 1, 0))))
     lf = P.door_leaf(b - a - .006, 1.912, [(.09, .20, b - a - .096, .86), (.09, 1.00, b - a - .096, 1.80)], .03, PW, handle="right", hz=.98); v(fine(U2(lf.mv(a + .003, .004, .004)), .3), "stair_cup", at(U2, a + .003, .004, .004))
-    U1 = Wall([XA, Y1, 0], [0, 1, 0], [1, 0, 0]); v(fine(U1(merge([quad([0, 0, 0], [1.4, 0, 0], [1.4, ZM, 0], [0, ZM, 0], PW, 2, 4), raised_panel(.08, .34, .66, 1.30, PW, .001), raised_panel(.74, .34, 1.32, 1.30, PW, .001), raised_panel(.08, 1.40, .66, 2.36, PW, .001), raised_panel(.74, 1.40, 1.32, 2.36, PW, .001), sweep(SKIRT, [[0, 0, 0], [1.4, 0, 0]], PW, up=(0, 1, 0)), sweep(DADO * [1.4, 1.4] + [0, ZM - .02], [[0, 0, 0], [.7, 0, 0], [1.4, 0, 0]], PW, up=(0, 1, 0))])), .4))
+    dq = .62; x0_, x1_ = a - .10, b + .10; q = [quad([x0_, 0, -dq], [x1_, 0, -dq], [x1_, 2.02, -dq], [x0_, 2.02, -dq], "plaster_o", 4, 6), quad([x0_, 0, -.012], [x0_, 0, -dq], [x0_, 2.02, -dq], [x0_, 2.02, -.012], "plaster_o", 3, 6), quad([x1_, 0, -dq], [x1_, 0, -.012], [x1_, 2.02, -.012], [x1_, 2.02, -dq], "plaster_o", 3, 6), quad([a, 0, 0], [b, 0, 0], [b, 0, -.012], [a, 0, -.012], "planks_d", 2, 1), quad([x0_, 0, -.012], [x1_, 0, -.012], [x1_, 0, -dq], [x0_, 0, -dq], "planks_d", 4, 3), quad([x0_, 2.02, -dq], [x1_, 2.02, -dq], [x1_, 2.02, -.012], [x0_, 2.02, -.012], "planks_d", 4, 3)]                # the broom cupboard
+    q += [quad([x0_, 0, -.012], [x0_, 2.02, -.012], [a, 2.02, -.012], [a, 0, -.012], "plaster_o", 4, 1), quad([b, 0, -.012], [b, 2.02, -.012], [x1_, 2.02, -.012], [x1_, 0, -.012], "plaster_o", 4, 1), quad([a, 1.92, -.012], [a, 2.02, -.012], [b, 2.02, -.012], [b, 1.92, -.012], "plaster_o", 1, 2)]; v(U2(merge(q)))
+    v(U2(merge([rbox(x1_ - x0_ - .01, .024, .26, .004, "oak_dark").mv((x0_ + x1_) / 2, 1.50, -dq + .14), *[SM.jar(.12 + .03 * (k % 2), .042, ("porc_w", "en_c", "porc_b", "en_g")[k]).rot("x", -90).mv(x0_ + .14 + .13 * k, 1.512, -dq + .13) for k in range(4)], SM.broom().rot("x", -90).rot("x", -6).rot("z", 5).mv(x0_ + .20, .0, -.30), SM.bucket("en_w").rot("x", -90).mv(x1_ - .24, .0, -.34), PG.teddy().sc(.8).rot("x", -90).rot("y", -20).mv(x0_ + .46, .0, -dq + .17)])), "cupthings")
+    U1 = Wall([XA, Y1, 0], [0, 1, 0], [1, 0, 0]); v(fine(U1(merge([boards(1.4, ZM, r1 := [(.08, .34, .66, 1.30), (.74, .34, 1.32, 1.30), (.08, 1.40, .66, 2.36), (.74, 1.40, 1.32, 2.36)]), *[raised_panel(*r, PW, .0) for r in r1], sweep(SKIRT, [[0, 0, 0], [1.4, 0, 0]], PW, up=(0, 1, 0)), sweep(DADO * [1.4, 1.4] + [0, ZM - .02], [[0, 0, 0], [.7, 0, 0], [1.4, 0, 0]], PW, up=(0, 1, 0))])), .4))
     # ---- walls of the well
     q0 = ZM + .92; R.lmap(Nl(field([[0, q0], [XA - XW, q0], [XA - XW, HC], [0, HC]], nu=2, nv=6).chart(3, lambda V: V[:, :2]))); R.lmap(Nl(field([[XA - XW, q0], [XB - XW, ln(XB) + .92], [XB - XW, HC], [XA - XW, HC]], nu=4, nv=8).chart(4, lambda V: V[:, :2]))); R.lmap(Nl(field([[XB - XW, 0], [XP - XW, 0], [XP - XW, 4.95], [XB - XW, 4.95]], nu=1, nv=5).chart(5, lambda V: V[:, :2])))
     R.lmap(Sl(field([[XP - XB, ZT + .92], [XP - XA, q0], [XP - XA, HC], [XP - XB, HC]], nu=4, nv=6).chart(6, lambda V: V[:, :2]))); R.lmap(Sl(field([[XP - XA, q0], [XP - XW, q0], [XP - XW, HC], [XP - XA, HC]], nu=2, nv=6).chart(7, lambda V: V[:, :2])))
