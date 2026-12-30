@@ -1,5 +1,7 @@
 # 2:15 AM — Handoff: agla session yahan se shuru kare
 
+**Naya (30 Dec shaam): `docs/KYA_KYA_HAI.md`** — abhi tak ki poori list, naye models ke tools aur agla kadam. Wo is file ke section 5D ki jagah hai.
+
 Is file ko padh ke tum bina purani chat ke kaam aage badha sakte ho. Pehle section 0 se 5 poore padho. Baaki zaroorat pe.
 
 ## Index
@@ -21,7 +23,7 @@ bash tools/setup.sh <tumhara scratchpad folder>
 
 # 3. Game chalao
 (setsid nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &)
-npm test          # 150 passed, 0 failed hona chahiye (Vite chalna zaroori hai)
+npm test          # aakhir mein "# pass 1" aur "# fail 0" hona chahiye (Vite chalna zaroori hai; ~30 s)
 ```
 
 Phir: chat mein 2 line (Hinglish) mein batao ki kya shuru kar rahe ho, aur **section 5** se kaam uthao.
@@ -71,9 +73,9 @@ design PDFs `01`–`07` (repo root; Read tool `pages` se, ya `pdftotext`).
 | Loop 5–8, endings | nahi likhe (script `docs/SCRIPT.md`) |
 | Kamre (final bake) | hall a/b, bedroom a/b, baithak a/b, kitchen, hidden corridor, studio, suite, sunroom, library, chapel, landing + seedhi, cinema, dining |
 | Bahar | facade, grounds (gate, fountain, jhoole), yard, maze, highway, maidan (playground) |
-| Kirdaar (rigged) | Frame-head, Furnace-head, Owner, Dadi, purana mehmaan (+ hamshakl, aaina-Muskin), Carousel, haath |
+| Kirdaar (rigged) | Frame-head, Furnace-head, Owner (naya coat, seene mein ghar), Dadi, purana mehmaan, naya hamshakl + aaina-Muskin, Carousel, bada Carousel, ghode, haath, 14 log + 3 aag wale chehre, Nurse, khidki wali aurat, boodha Muskin, ghar jitna Owner, teeno ek mein, badi aankh |
 | Cheezein | weapons (axe, kaanta, cross, Garaj, sword Saans), loop4/relics props (forms, joote, topi, ghanti, chaabi…) |
-| Gudiya ghar (doll house) | **adhoora** — section 5A |
+| Gudiya ghar (doll house) | ban gaya — section 5A |
 | Engine | culling, lightmaps + vertex light, thermal governor, post (haze, reflections, focus, grade), mirrors |
 | Game link (artifact) | **purana** — naya car interior, Loop 4 aur naye assets usme nahi (section 16) |
 
@@ -155,7 +157,10 @@ Tasveerein: `docs/pictures/bada_carousel.jpg`, `carousel_ke_andar.jpg`, `bijli_k
 - Dev pages: `dev/carousel.html?big=1&…`, `dev/ghoda.html?web=.45&bolt=1`, `dev/ride.html?volt=&flash=1&horses=2`.
 - `meta.air` (0..1) = jagah ki hawa mein kitni dhool chamakti hai (film.js).
 
-### 5D. Kirdaar
+### 5D. Kirdaar — ZYADATAR HO GAYA
+**Kya bana, kaise bana aur kya bacha: `docs/KYA_KYA_HAI.md` (Hissa A section 7, poora Hissa B).** Bacha hai: Owner jo Muskin ka chehra
+pehenta hai, chhota cycle par, gudiya ghar ka chhota parivaar. Neeche ki lines shuru ka plan hain:
+
 Bina chehre wali Nurse; Maa / khidki wali aurat; Boodha Muskin (kitaab ke saath); Papa; bachchon ka group + sau haath;
 "Chalne wala" (sirf joote — `boot_l/r` ban chuke); Farida + Furnace-head ke liye 2 chehre; mehmaan variants (palang ke neeche
 haath wala); bada Owner (body = ghar: khidkiyan aankhein, seedhi reedh, darwaze haath) + khula coat jisme roshan chhota ghar

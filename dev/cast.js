@@ -1,6 +1,13 @@
 // contact sheet of what the people do: ?who=nurse&v=act:k=1:sec=1.2@camx,camy,camz,tox,toy,toz,fov;…  camera relative to the feet (x = his left, y = forward, z = up). &place=corridor|hall_b… &at=x,y,yawdeg &key=power of a lamp in front &cols=
-import { stage } from './stage.js'; import { v3, yawTo, rad } from '../src/core/space.js'; import { createSmall } from '../src/fx/small.js';
-const U = new URLSearchParams(location.search), PL = U.get('place') ?? 'corridor', ctx = await stage({ place: PL }); window.__ready = false; ctx.pauseStage(); ctx.small ??= createSmall(ctx);
+import { stage, asked } from './stage.js'; import { v3, yawTo, rad } from '../src/core/space.js'; import { createSmall } from '../src/fx/small.js';
+const LOOK = { // where from, if nobody says so
+  nurse: { key: 3, v: 'stand@0,2.5,1.2,0,0,0.95,45;tilt:sec=1.2@0,0.9,1.6,0,0,1.52,40;stand@0.16,0.52,1.42,0.11,0.12,1.33,30' },
+  maa: { key: 3, v: 'stand@0.5,2.2,1.4,0,0,1.0,46;glass@0.0,1.5,1.5,0,0,1.45,46;glass:sec=0.6@0.0,0.95,1.6,0,0.2,1.5,50' },
+  boodha: { key: 3, v: 'point:sec=1.6@0.0,0.75,1.45,-0.15,0.1,1.35,36;stand@-0.35,0.9,1.4,-0.1,0.1,1.2,36;laugh:sec=0.5@0.0,0.9,1.3,0,0,1.15,46' },
+  boots: { key: 2, v: 'walk:sec=1.0@0.35,0.4,0.9,0,-0.9,0.1,50;meet:sec=2.2@0.2,1.0,1.0,0,-0.1,0.1,50;run:sec=0.9@0.3,1.6,1.5,0.1,-1.5,0.7,70' },
+  reach: { place: 'hall_b', at: '0,6.0,180', cols: 3, key: 5, v: 'out:sec=2.0@0.2,1.7,1.5,0,0,1.0,60;out:sec=2.5@0.9,1.2,1.5,0,0.2,1.0,55;out:sec=3.0@0.1,0.95,1.35,0,0,1.1,55' },
+};
+const U = asked(((who) => ({ who, ...LOOK[who] }))(new URLSearchParams(location.search).get('who') ?? 'nurse')), PL = U.get('place') ?? 'corridor', ctx = await stage({ place: PL }); window.__ready = false; ctx.pauseStage(); ctx.small ??= createSmall(ctx);
 const [ax, ay, yd] = (U.get('at') ?? (PL === 'corridor' ? '-6,10.65,90' : '0,8.4,180')).split(',').map(Number), yaw = rad(yd), at = v3(ax, ay, +(U.get('z') ?? 0)), who = U.get('who');
 /** his left, forward, up -> world */ const w = (l, f, u) => v3(ax - Math.cos(yaw) * l + Math.sin(yaw) * f, ay + Math.sin(yaw) * l + Math.cos(yaw) * f, u + at.y);
 const MAKE = { nurse: async () => { const { createNurse } = await import('../src/actors/nurse.js'), N = await createNurse(ctx, null); return { o: N, start() { N.take(); N.rest(); }, act: { stand() {}, tilt() { N.tilt(); }, strike(o, eye) { N.strike(eye); }, drop() { N.drop(); } } }; },

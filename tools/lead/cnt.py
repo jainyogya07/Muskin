@@ -1,9 +1,6 @@
-import sys, time, importlib; sys.path.insert(0,'/home/user/Muskin/tools/art')
-import os; os.environ.setdefault("TEXDIR","/tmp/claude-0/s/544605272764/scratchpad/tex")
-t=time.time(); m=importlib.import_module(sys.argv[1]); R=m.make(sys.argv[2]) if hasattr(m,'make') else None
-if len(sys.argv)>3:
-    import dressing as DM; R=getattr(DM,sys.argv[3])(R)
-T={}
-for d in (R.L,R.V):
-    for n,l in d.items(): T[n]=T.get(n,0)+sum(g.tris for g in l)
-print('built',round(time.time()-t,1),'tris',sum(T.values()),'minus alt',sum(T[n] for n,k in R.alt.items() if k)); print(sorted(T.items(),key=lambda q:-q[1])[:30])
+import sys; sys.path.insert(0,'/home/user/Muskin/tools/art'); sys.argv=['x','/tmp']
+import collections, numpy as np, bigcar as G
+for f in (G.crown,G.face,G.drum,G.pole,G.deck,G.horses,G.tyre,G.limbs,G.dangling):
+    k=len(G.PART); f(); n=[len(p[0].F) for p in G.PART[k:]]; h=collections.Counter()
+    for q in n: h[q]+=q
+    print(f.__name__, sum(n), len(n), [(a,b//a) for a,b in h.most_common(9)])

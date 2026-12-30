@@ -1,0 +1,14 @@
+"""quick clay-and-paint look at a list of (P, F, rgb per vertex): render(list, views, out). views: (cam, to, fov)"""
+import bpy, numpy as np, math
+from mathutils import Vector
+def render(parts, views, out, size=(640, 560), spp=14, cols=3, sun=3.0, smooth=True, bg=.35):
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.render.threads_mode = "FIXED"; sc.render.threads = 4; sc.view_settings.view_transform = "Standard"
+    w = sc.world = bpy.data.worlds.new("w"); w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (bg, bg, bg * 1.08, 1)
+    m = bpy.data.materials.new("m"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .45; a = nt.nodes.new("ShaderNodeVertexColor"); a.layer_name = "c"; nt.links.new(a.outputs[0], b.inputs["Base Color"])
+    n = np.cumsum([0] + [len(p[0]) for p in parts]); P = np.concatenate([p[0] for p in parts]); F = np.concatenate([p[1] + k for p, k in zip(parts, n)]); C = np.concatenate([np.broadcast_to(p[2], (len(p[0]), 3)) for p in parts]); me = bpy.data.meshes.new("x"); me.from_pydata(P.tolist(), [], F.tolist()); me.update(); q = me.color_attributes.new("c", "FLOAT_COLOR", "POINT"); q.data.foreach_set("color", np.c_[C, np.ones(len(C))].astype(np.float32).ravel()); me.materials.append(m)
+    if smooth: me.shade_smooth()
+    ob = bpy.data.objects.new("x", me); sc.collection.objects.link(ob); z = float(P[:, 2].min()); g = bpy.data.meshes.new("g"); g.from_pydata([(-60, -60, z), (60, -60, z), (60, 60, z), (-60, 60, z)], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new("g", g))
+    l = bpy.data.lights.new("s", "SUN"); l.energy = sun; l.angle = .1; o = bpy.data.objects.new("s", l); sc.collection.objects.link(o); cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co; sc.render.resolution_x, sc.render.resolution_y = size; from PIL import Image; import os; ims = []
+    for i, (c, t, f) in enumerate(views):
+        co.location = c; d = Vector(t) - Vector(c); co.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.angle = math.radians(f); s = Vector((d.x, d.y, 0)).normalized(); o.rotation_euler = (d.normalized() + Vector((-s.y, s.x, 0)) * -.7 + Vector((0, 0, -.9))).to_track_quat("-Z", "Y").to_euler(); sc.render.filepath = f"{out}_{i}.png"; bpy.ops.render.render(write_still=True); ims.append(Image.open(f"{out}_{i}.png").convert("RGB")); os.remove(f"{out}_{i}.png")
+    r = -(-len(ims) // cols); sh = Image.new("RGB", (size[0] * cols, size[1] * r)); [sh.paste(im, (size[0] * (i % cols), size[1] * (i // cols))) for i, im in enumerate(ims)]; sh.save(out + ".jpg", quality=90)

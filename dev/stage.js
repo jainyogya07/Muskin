@@ -4,6 +4,9 @@ import { createCtx, quality } from '../src/core/ctx.js';
 import { v3, yawTo, rad } from '../src/core/space.js';
 
 window.__ready = false; // tools/shot.mjs waits for true
+/** what the address asks for. A page opened by its bare name (no v=) takes the rest from d, so that everybody can look at it */
+export function asked(d = {}) { const U = new URLSearchParams(location.search); if (!U.has('v')) for (const k in d) if (!U.has(k) && d[k] != null) U.set(k, d[k]); return U; }
+
 export async function stage(o = {}) {
   const U = new URLSearchParams(location.search), num = (k, d) => (U.has(k) ? U.get(k).split(',').map(Number) : d); document.documentElement.style.cssText = document.body.style.cssText = 'margin:0;height:100%;background:#000;overflow:hidden'; const st = document.createElement('style'); st.textContent = 'canvas.game{position:fixed;inset:0;width:100%;height:100%;display:block}'; document.head.append(st);
   const phone = U.has('phone'), ctx = await createCtx({ q: quality({ phone, auto: false, keep: true, ...(phone ? { shadow: false, tier: 1 } : { shadow: true, tier: 2 }), ...o.q, pixelRatio: devicePixelRatio }), modules: o.modules ?? [] });
