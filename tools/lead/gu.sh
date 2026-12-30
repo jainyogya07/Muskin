@@ -1,0 +1,1 @@
+cd /home/user/Muskin; L=/tmp/claude-0/s/544605272764/scratchpad/work/lead; timeout 110 node tools/shot.mjs "dev/guest.html?lights=0:1,1:.6,3:.3&ev=17&$2&v=${1}" $L/gu.png --size=1920x1080 2>&1 | tail -14 | cut -c1-300; python3 -c "from PIL import Image; Image.open('$L/gu.png').convert('RGB').save('$L/gu.jpg',quality=88)"

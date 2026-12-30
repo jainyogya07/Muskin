@@ -1,0 +1,1 @@
+L=/tmp/claude-0/s/544605272764/scratchpad/work/lead; C=4 $L/p.sh s11 "scene=s11" ${1:-92} ${2:-8,12,15,18,20,22,24,26,28,30,33,36,40,44,48,52,56,60,64,70} 'bot.strict=true; bot.auto=["Chhed se dekho"]; bot.reach=0.9; bot.when=()=>ctx.player.locked==="none"; bot.path=[[0,11.6],[0.6,12.2,1.5,15.9,2.2,7],[-0.6,6.2],[-1.2,4.45],[-2.55,4.45],[-2.55,6.4],[-2.55,7.2],[-2.55,9.2]]'

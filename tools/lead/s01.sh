@@ -1,0 +1,1 @@
+L=/tmp/claude-0/s/544605272764/scratchpad/work/lead; C=${C:-4} $L/p.sh s01 "scene=s01${3}" ${1:-30} ${2:-1,4,6,8,12,16,18,20,22,24,26,28} 'bot.auto=["Phone uthao","Chaabi ghumao","Sheesha theek karo"]; bot.reach=9;'

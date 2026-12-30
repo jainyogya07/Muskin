@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/544605272764/scratchpad; L=$S/work/lead; . $S/venv/bin/activate; cd /home/user/Muskin/tools/art; (THREADS=4 timeout 118 python facade.py facade $S/raw --quick) 2>&1 | tail -3; cd ../..; SIZE=${SIZE:-1920x1080} EV=17 tools/look.sh ${P:-facade} $L/fa.jpg "${1}" "${2:-lights=0:1,1:1,2:.5,3:0}&cols=${C:-2}"
