@@ -1,6 +1,7 @@
-// ?place=&at=x,y&yaw=&pose=&walk=&open=0..1&fig=&sec=
+// ?place=&at=x,y&yaw=&pose=&walk=&open=0..1&fig=&sec=   coat=0..1 (hold=1: his hands on it), act=1 (unlocks; sec= says how far), tap=i, smash=i (look=1: the eye), lit=i (only this one), grow=, lamp=1; v=pose,camx,camy,camz,tox,toy,toz,fov;... &cols= several pictures
 import { stage } from './stage.js'; import { createOwner } from '../src/actors/owner.js'; import { v3 } from '../src/core/space.js';
 const U = new URLSearchParams(location.search), ctx = await stage({ place: 'hall_b', cam: [0, 5, 1.65], to: [0, 9, 1.7] }); ctx.pauseStage(); window.__ready = false;
-const o = window.own = await createOwner(ctx); const at = (U.get('at') ?? '0,8.4').split(',').map(Number); o.place(v3(at[0], at[1], 0), +(U.get('yaw') ?? 180) * Math.PI / 180); o.show();
+const o = window.own = await createOwner(ctx, { lamp: U.has('lamp') }); const at = (U.get('at') ?? '0,8.4').split(',').map(Number); o.place(v3(at[0], at[1], 0), +(U.get('yaw') ?? 180) * Math.PI / 180); o.show();
 if (U.has('pose')) { o.pose = U.get('pose'); o.bt = o.bT; } if (U.has('open')) { o.open(+U.get('open')); o.leaf[0] = o.leaf[1] = +U.get('open'); } if (U.has('fig')) o.fig = o.figTo = +U.get('fig'); if (U.has('walk')) { const w = U.get('walk').split(',').map(Number); o.walkTo(v3(w[0], w[1], 0), w[2] ?? 1); }
-if (U.has('nolook')) o.look = false; ctx.tick((dt) => o.update(dt, ctx.camera.position)); ctx.advance(+(U.get('sec') ?? 0.5)); window.__ready = true;
+if (U.has('nolook')) o.look = false;
+if (U.has('coat')) { o.coat(+U.get('coat'), 0.7, U.has('hold')); o.fronts[0] = o.fronts[1] = +U.get('coat'); if (U.has('hold')) { o.pose = 'ownOpen'; o.bt = o.bT; o.hold = 1; } } if (U.has('act')) o.unlock(); if (U.has('lit')) { o.lights(0.02, +U.get('lit'), 1.6); } if (U.has('smash')) for (const i of U.get('smash').split(',')) o.smash(+i, U.has('look')); if (U.has('tap')) o.touch(+U.get('tap')); if (U.has('grow')) o.U.uGrow.value = +U.get('grow'); ctx.tick((dt) => o.update(dt, ctx.camera.position)); ctx.advance(+(U.get('sec') ?? 0.5)); window.__ready = true;

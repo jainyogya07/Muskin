@@ -10,9 +10,9 @@ export const NOISE = 'float fH( vec3 p ){ p = fract( p * 0.1031 ); p += dot( p, 
 export function hang(rig, a, dt) { const h = a.hang, o = rig.object; a.pos.copy(h.p); a.yaw = h.yaw; o.position.copy(h.p); o.rotation.set(-(h.pitch ?? 0), -h.yaw, h.roll ?? 0, 'YXZ'); rig.settle(); rig.tick(dt); }
 export function hold(rig, a) { const h = a.hang; if (h.L) rig.ik('armL', 'foreL', 'handL', h.L, null, h.kL ?? 1); if (h.R) rig.ik('armR', 'foreR', 'handR', h.R, null, h.kR ?? 1); }
 
-/** o: { scale, stand, walk (pose names), patches: {material: patch}, own: {material: (mesh) => THREE.Material}, shadow: [materials], radius, width, lift, skirt, look, extra(rig, a) } */
+/** o: { file (glb, if it is not called like him), scale, stand, walk (pose names), patches: {material: patch}, own: {material: (mesh) => THREE.Material}, shadow: [materials], radius, width, lift, skirt, look, extra(rig, a) } */
 export async function createWalker(ctx, name, o) {
-  const { assets, mats, scene, world } = ctx, g = await assets.glb(name), root = new THREE.Group(), holder = g.scene, meshes = [], jobs = []; root.name = name; root.visible = false; holder.scale.setScalar(o.scale ?? 1); root.add(holder); scene.add(root);
+  const { assets, mats, scene, world } = ctx, g = await assets.glb(o.file ?? name), root = new THREE.Group(), holder = g.scene, meshes = [], jobs = []; root.name = name; root.visible = false; holder.scale.setScalar(o.scale ?? 1); root.add(holder); scene.add(root);
   const set = mats.lightSet(root, { h: o.h ?? 1.7, wrap: 0.12 }); holder.traverse((m) => { if (m.isMesh) meshes.push(m); });
   for (const m of meshes) { const n = m.material.name, old = m.material; m.name = n; if (o.own?.[n]) { m.material = o.own[n](m); m.frustumCulled = false; } else { m.material = mats.actor(n, set, { patch: o.patches?.[n] ?? null, key: `${name}_${n}` }); jobs.push(m.material.userData.ready); m.castShadow = o.shadow.includes(n); m.receiveShadow = true; } old.dispose(); }
   await Promise.all(jobs);
@@ -27,7 +27,7 @@ export async function createWalker(ctx, name, o) {
     hit(dir, power = 1, where = 'chest') { rig.hit(where, dir, power); }, hand(s, out) { return rig.world(`mid${s}3`, out); },
     /** one frame of the body */
     move(dt, player) { const own = dt * a.k, n = Math.max(1, Math.ceil(own / 0.04)); for (let i = 0; i < n; i++) sim(own / n, player); rig.world('hips', v); rig.world('neck', w); mats.capsule(0, v, w, 0.2, 0.5); rig.world('footL', w); mats.capsule(1, w, v, 0.13, 0.5); rig.world('footR', w); mats.capsule(2, w, v, 0.13, 0.5); },
-    free() { scene.remove(root); set.dispose(); for (let i = 0; i < 3; i++) mats.noCapsule(i); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } assets.cache.delete(`g:${name}`); },
+    free() { scene.remove(root); set.dispose(); for (let i = 0; i < 3; i++) mats.noCapsule(i); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } assets.cache.delete(`g:${o.file ?? name}`); },
   };
   const LOOK = o.look ?? { head: 0.5, neck: 0.2, chest: 0.12, eyes: 0, max: 70 };
   function sim(dt, player) {

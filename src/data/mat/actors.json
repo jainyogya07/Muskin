@@ -116,5 +116,16 @@
  },
  "aaina": {
   "repeat": false
+ },
+ "ownerc": {
+  "repeat": false,
+  "side": 2
+ },
+ "own_house": {
+  "repeat": false
+ },
+ "own_chest": {
+  "color": "#3a0a0a",
+  "rough": 0.42
  }
 }
