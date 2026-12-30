@@ -209,3 +209,5 @@ Yaad rakho:
 3. Chhota cycle par (`tales.glb` ke `cyc_*`, Papa peeche), chhota parivaar (`mini.pose`), phir HANDOFF 5E → 5F → 5G.
 4. Bacha hua chhota check: `boy6`, `chhota` nazdeek se, Farida ke chashme ki unchai (`heads.js`), `maidan` + bada Carousel ke draws,
    `dev/ghoda.html?web=.45&bolt=1` chaudi screen par: bijli ki chamak ka chaukor kinara dikhta hai (`fx/bolt.js`).
+
+**Naya naksha (v2):** `docs/naksha/` dekho (scripts `tools/naksha/`). Left/right wing, bathrooms aur tehkhane ke naye kamre abhi sirf naksha mein hain, 3D baaki. User ke pasand/badlav pooch kar hi 3D shuru karo. Dhyan: bahar ka bana hua facade 36 m chauda hai, naksha mein ghar ~72 m hai, aur Muskin ke bedroom mein bathroom ka naya darwaza chahiye.

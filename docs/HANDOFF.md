@@ -460,3 +460,5 @@ Kehna "artifact update kiya" — "publish" nahi. Dusre account se ye artifact up
 - Commit message seedha English; sirf session ke diye attribution lines.
 - `.gitignore`: node_modules, dist, site, __pycache__. 100 MB se badi file GitHub nahi leta.
 - Kaam ke chhote-chhote commits karo aur push karte raho (container kabhi bhi ja sakta hai).
+
+**Naya naksha (v2):** `docs/naksha/` dekho (scripts `tools/naksha/`). Left/right wing, bathrooms aur tehkhane ke naye kamre abhi sirf naksha mein hain, 3D baaki. User ke pasand/badlav pooch kar hi 3D shuru karo. Dhyan: bahar ka bana hua facade 36 m chauda hai, naksha mein ghar ~72 m hai, aur Muskin ke bedroom mein bathroom ka naya darwaza chahiye.
