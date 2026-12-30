@@ -68,7 +68,7 @@ const HUNG = (uSw) => ({ uniforms: { uSw }, vpars: 'attribute vec2 _swy; uniform
 export const PLY = 'diffuseColor.rgb *= 0.55 + 0.75 * smoothstep( 0.1, 0.9, abs( fract( vWp.y * 190.0 + vWp.x * 120.0 + vWp.z * 120.0 ) - 0.5 ) * 2.0 );';
 /** name 'guest', 'double' (Muskin's own face under the hood: he walks upright, his hands hang, he does not click), 'aaina' (the same man, who does not cry) or 'dadi' */
 export async function createGuest(ctx, name = 'guest', { knit = false } = {}) {
-  const { assets, mats, scene, world } = ctx, kind = KIND[name], STAND = kind.stand, WALK = kind.walk, gl = await assets.glb(name), root = new THREE.Group(); root.name = name; root.visible = false; const holder = gl.scene; root.add(holder); scene.add(root);
+  const { assets, mats, scene, world } = ctx, kind = KIND[name], STAND = kind.stand, WALK = kind.walk, file = name + (ctx.q.phone && kind.person ? '_lo' : ''), gl = await assets.glb(file), root = new THREE.Group(); root.name = name; root.visible = false; const holder = gl.scene; root.add(holder); scene.add(root);
   const set = mats.lightSet(root, { h: 1.2, wrap: 0.10 }), uF = { value: new THREE.Vector4() }, uL = { value: new THREE.Vector3() }, uMelt = { value: new THREE.Vector4(-9, 0, 0, 0) }, uSw = { value: new THREE.Vector4() }, hung = HUNG(uSw), uQ = { value: new THREE.Vector4(0, 0, 0, 1) } /* packed numbers -> metres of the resting body */, meshes = [], jobs = []; let swings = false;
   // the chair grows into him: from below everything takes on wood and runs together like wax
   const MELT = { uniforms: { uMelt }, fpars: `uniform vec4 uMelt; float mN( vec2 p ) { return sin( p.x * 3.1 + 1.7 * sin( p.y * 2.3 ) ) * sin( p.y * 2.9 + 1.3 * sin( p.x * 1.9 ) ); }`, code: `{ float n = mN( vWp.xz * 9.0 + vWp.y * 5.0 ) * 0.09 + mN( vWp.zy * 23.0 ) * 0.04, k = smoothstep( 0.05, - 0.05, vWp.y - uMelt.x + n ); float g = 0.5 + 0.5 * sin( vWp.y * 150.0 + 9.0 * mN( vWp.xz * 4.0 + vWp.yy * 2.0 ) ); vec3 wd = mix( vec3( 0.030, 0.011, 0.005 ), vec3( 0.085, 0.033, 0.013 ), g ); diffuseColor.rgb = mix( diffuseColor.rgb, wd, k ); diffuseColor.rgb *= 1.0 - 0.5 * smoothstep( 0.05, 0.0, abs( vWp.y - uMelt.x + n ) ); }` };
@@ -101,7 +101,7 @@ export async function createGuest(ctx, name = 'guest', { knit = false } = {}) {
     },
     /** the axe in his right hand, its head low */
     async armed(on = true) { if (!g.axe) { const W = await assets.glb('weapons'), a = W.nodes.get('axe').clone(true), jb = []; a.traverse((o) => { if (o.isMesh) { o.material = mats.actor(o.material.name, set, { key: 'g_axe_' + o.material.name }); jb.push(o.material.userData.ready); o.visible = true; o.frustumCulled = false; o.castShadow = true; } }); await Promise.all(jb); a.visible = true; a.position.set(0, 0.02, 0); a.rotation.set(0, 0, 0); const h = new THREE.Group(); h.rotation.set(0, 0, 0); h.add(a); rig.palm('R').add(h); g.axe = h; } g.axe.visible = on; return g; },
-    dispose() { g.axe?.traverse((o) => { if (o.isMesh) o.material.dispose(); }); scene.remove(root); set.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } assets.cache.delete('g:' + name); },
+    dispose() { g.axe?.traverse((o) => { if (o.isMesh) o.material.dispose(); }); scene.remove(root); set.dispose(); for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } assets.cache.delete('g:' + file); },
   };
   const LOOK = { head: 0.60, neck: 0.25, chest: 0.10, eyes: 0, max: 70 }; return g;
 }
