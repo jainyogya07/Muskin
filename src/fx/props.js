@@ -26,7 +26,8 @@ const FILMEYE = { ...OCC, vpars: OCC.vpars + 'varying vec2 vQ;', vbegin: OCC.vbe
 const LENS = { fout: 'float hi = max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ); diffuseColor.a = clamp( 0.05 + hi, 0.0, 1.0 ); outgoingLight /= diffuseColor.a;' };
 
 export async function createThings(ctx, s, file = 'loop4', looks = {}) {
-  const { assets, mats, scene } = ctx, g = await assets.glb(file), jobs = [], all = [], shadow = !ctx.q.phone, shine = { value: 0.02 }, glow = { value: 0 }, beat = { value: -1 }, lit = { value: 0 }, blink = { value: 0 }, far = { value: 0 }, baked = g.meta.baked ? OCC : null; looks = { lens_e: LENS, film5: { ...FILM, uniforms: { uLit: lit } }, filmeye: { ...FILMEYE, uniforms: { uLit: lit, uBlink: blink, uFar: far } }, relic: { ...RELIC, uniforms: { uGlow: glow, uBeat: beat } }, aparajita: { ...PEA, uniforms: { uShine: shine }, fpars: PEA.fpars + 'uniform float uShine;' }, ...looks };
+  const { assets, mats, scene } = ctx, g = await assets.glb(file), jobs = [], all = [], shadow = !ctx.q.phone, shine = { value: 0.02 }, glow = { value: 0 }, beat = { value: -1 }, lit = { value: 0 }, blink = { value: 0 }, far = { value: 0 }, baked = looks.base ?? (g.meta.baked ? OCC : null);                       // looks.base: this patch for everything in the pack that has no look of its own
+  looks = { lens_e: LENS, film5: { ...FILM, uniforms: { uLit: lit } }, filmeye: { ...FILMEYE, uniforms: { uLit: lit, uBlink: blink, uFar: far } }, relic: { ...RELIC, uniforms: { uGlow: glow, uBeat: beat } }, aparajita: { ...PEA, uniforms: { uShine: shine }, fpars: PEA.fpars + 'uniform float uShine;' }, ...looks };
   const O = {
     meta: g.meta, shine, glow, beat, lit, blink, far, ready: () => Promise.all(jobs), all,
     /** names of the pack's nodes -> { root, nodes, set, place(p, yaw), show(on), pos, dispose() } */
