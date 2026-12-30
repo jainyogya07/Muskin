@@ -127,5 +127,15 @@
  "own_chest": {
   "color": "#3a0a0a",
   "rough": 0.42
+ },
+ "bigeye": {
+  "repeat": false
+ },
+ "bigball": {
+  "repeat": false
+ },
+ "biglash": {
+  "color": "#0b0807",
+  "rough": 0.45
  }
 }
