@@ -3,7 +3,7 @@ Built in house metres (as if it were 36 m wide); the game puts it on the landing
 Rooms (floor by floor): bedroom, kitchen, studio | hall, landing with the door of the suite | the dining room that is nowhere in the real house, library, cinema.
 Groups: 0 the lamps of the real landing outside, 1 lamps in the rooms, 2 fires and candles, 3 the dining room, 4 the screen of the little cinema, 5 red light behind the door of the suite.
 Nodes: house, front_l / front_r (hinges), wardrobe (lies in front of the door), door_su_l / door_su_r, me (he bends over a model), me_up (he looks up), mini, owner, panes, glow, table."""
-import sys, os, pickle, time
+import sys, os, pickle, subprocess, time
 os.environ.setdefault("TEXDIR", "/tmp/claude-0/s/544605272764/scratchpad/tex")
 import numpy as np
 from kit import *
@@ -31,9 +31,16 @@ NEAR = dict(kitchen=.62, library=1.38, dining=.50)                          # wh
 COARSE = dict(mahog=1.7, iron_i=1.5, runner=1., smalls=1.2)
 
 
+def actor(name, *cmd):
+    """the unpacked model of an actor (mini.pose reads the plain GLB): made by its own script if it is not there"""
+    p = f"{RAW}/{name}.glb"
+    if not os.path.exists(p): os.makedirs(RAW, exist_ok=True); subprocess.run([sys.executable, *cmd], cwd=os.path.dirname(os.path.abspath(__file__)), check=True)
+    return p
+
+
 def cached(name, fn):
     p = f"{RAW}/dh/{name}.pkl"
-    if os.path.exists(p) and "--fresh" not in sys.argv: return pickle.load(open(p, "rb"))
+    if os.path.exists(p) and ("--fresh" not in sys.argv or fn is None): return pickle.load(open(p, "rb"))   # fn None: made earlier in this run
     o = fn(); os.makedirs(os.path.dirname(p), exist_ok=True); pickle.dump(o, open(p, "wb")); return o
 
 
@@ -139,7 +146,7 @@ def small_man(up=False):
     D, Z = (0, 0, 0), {}
     t = dict(hips=(-34, 0, 0), spine1=(-10, 0, 0), spine2=(-9, 0, 0), chest=(-6, 0, 0), neck=(6, 0, 0), head=(16, 0, 4), thighL=(38, 0, 3), thighR=(30, 0, -3), shinL=(-6, 0, 0), shinR=(-2, 0, 0), footL=(2, 0, 4), footR=(6, 0, -4), armL=(.4, 1.7, -18.2), foreL=(40.3, 0, -24.), handL=(-40, 0, 0), armR=(.4, -1.7, 18.2), foreR=(40.3, 0, 24.), handR=(-40, 0, 0))
     if up: t = dict(hips=(2, 0, 0), spine1=(5, 0, 0), spine2=(6, 0, 0), chest=(6, 0, 0), neck=(20, 0, 0), head=(26, 0, -6), thighL=(-2, 0, 3), thighR=(2, 0, -3), shinL=(-3, 0, 0), shinR=(-6, 0, 0), armL=(14, 8, 0), armR=(18, -8, 0), foreL=(22, 0, 0), foreR=(26, 0, 0))
-    g, _ = MI.pose(RAW + "/double.glb", t); g = MI.shrink(g, .006); z = min(q.V[:, 2].min() for q in g); return [q.mv(0, 0, -z) for q in g]
+    g, _ = MI.pose(actor("double", "guest.py", RAW, "double"), t); g = MI.shrink(g, .006); z = min(q.V[:, 2].min() for q in g); return [q.mv(0, 0, -z) for q in g]
 
 
 def owner():
@@ -147,7 +154,7 @@ def owner():
     import suite as SU
     t, _ = SU.throne(); T = MI.shrink([t], .032); hz = SU.HS + .30
     q = dict(hips=(4, 0, 0), spine1=(0, 0, 0), chest=(-2, 0, 0), neck=(-12, 0, 0), head=(0, 0, 9), thighL=(80, 0, 9), thighR=(80, 0, -9), shinL=(-78, 0, 0), shinR=(-78, 0, 0), armL=(24, 14, 0), foreL=(62, 0, 0), armR=(46, -16, 0), foreR=(96, 0, 14), handR=(18, 0, 0))
-    g, J = MI.pose(RAW + "/owner.glb", q, mats={"own_hall": None, "own_in": None, "own_eye": None}); g = MI.shrink(g, .014); h = J["hips"]
+    g, J = MI.pose(actor("owner", "owner.py", RAW), q, mats={"own_hall": None, "own_in": None, "own_eye": None}); g = MI.shrink(g, .014); h = J["hips"]
     for a in g: a.mv(-h[0], -h[1], hz - h[2]); a.rot("z", 180); a.mv(0, .02, 0)
     return T + g
 

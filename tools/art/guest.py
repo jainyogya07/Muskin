@@ -112,7 +112,7 @@ def streetwear(gc, J):
 
 def hood_prim():
     """the hood of the film: a real piece of cloth that fell on this head once; every second thread of it. It goes with the head, its hem stays on the shoulders"""
-    q = np.load(os.environ.get("HOOD", "/tmp/claude-0/s/544605272764/scratchpad/film/hood.npz")); uw = q["uvw"]; n, k = 63, 151; a, b = np.round(uw[:, 0] * (n - 1)).astype(int), np.round(uw[:, 1] * (k - 1)).astype(int); G = -np.ones((n, k), int); G[a, b] = np.arange(len(uw)); G = np.where(G < 0, G[:, ::-1], G)          # the last row is folded and sewn: its second half is its first half
+    q = np.load(os.environ.get("HOOD", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hood.npz"))); uw = q["uvw"]; n, k = 63, 151; a, b = np.round(uw[:, 0] * (n - 1)).astype(int), np.round(uw[:, 1] * (k - 1)).astype(int); G = -np.ones((n, k), int); G[a, b] = np.arange(len(uw)); G = np.where(G < 0, G[:, ::-1], G)          # the last row is folded and sewn: its second half is its first half
     i, j = (np.unique(np.r_[np.arange(0, m, 2), m - 1]) for m in (n, k)); V = q["V"][G[np.ix_(i, j)]].astype(float); U = np.stack(np.meshgrid(i / (n - 1), j / (k - 1), indexing="ij"), -1); return Geo(V, grid_faces(len(i), len(j)), np.stack([U[..., 1] * .62, U[..., 0] * .36], -1), "hood", 80)
 
 
