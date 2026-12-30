@@ -7,12 +7,15 @@ import { hang, hold } from './walker.js';
 
 const NFACE = 13, WINKER = 5, v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion();
 
-/** jaw, lids, smile and gaze of up to 16 faces in one draw call (attributes from tools/art/framehead.py) */
-export const fleshPatch = (uFace, uLook) => ({ uniforms: { uFace, uLook }, vpars: 'attribute vec3 _jaw; attribute vec3 _blk; attribute vec3 _sml; attribute vec2 _fid; uniform vec4 uFace[ 16 ]; uniform vec3 uLook[ 16 ]; varying float vIn;',
-      vbegin: `{ int f = int( _fid.x * 16.0 + 0.5 ); vec4 s = uFace[ f ]; vec3 l = uLook[ f ]; vIn = f < 13 ? clamp( ( - 0.045 - transformed.z ) * 9.0, 0.0, 1.0 ) : 1.0;
-        if ( _fid.y < 0.5 ) transformed += ( _jaw * s.x + _blk * s.y + _sml * s.z ) * 0.05;
-        else { vec3 c = _jaw * 0.05, p = c; float a = cos( l.x ), b = sin( l.x ); p = vec3( a * p.x + b * p.z, p.y, a * p.z - b * p.x ); a = cos( l.y ); b = sin( l.y ); p = vec3( p.x, a * p.y - b * p.z, b * p.y + a * p.z ); transformed += p - c; }
-        if ( f < 13 ) { transformed.z -= s.w * 0.05 + min( l.z, 1.0 ) * 0.10; transformed.y -= l.z; } }`,
+const K05 = (s) => (0.05 * s).toFixed(5);
+/** he comes close: a torch in his face must not turn him white */
+export const nearTorch = (a, L0, b) => `{ float cl = dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( dot( diffuseColor.rgb, vec3( 0.33 ) ), 0.02 ); outgoingLight -= reflectedLight.directDiffuse * ( 1.0 - ${a} / ( 1.0 + cl / ${L0} ) ) + reflectedLight.directSpecular * ${b}; }`;
+/** own: the model was moved and grown (s times), _own remembers where every point was. jaw, lids, smile and gaze of up to 16 faces in one draw call (attributes from tools/art/framehead.py) */
+export const fleshPatch = (uFace, uLook, { own = false, s = 1 } = {}) => ({ uniforms: { uFace, uLook }, vpars: 'attribute vec3 _jaw; attribute vec3 _blk; attribute vec3 _sml; attribute vec2 _fid; uniform vec4 uFace[ 16 ]; uniform vec3 uLook[ 16 ]; varying float vIn;' + (own ? 'attribute vec3 _own;' : ''),
+      vbegin: `{ int f = int( _fid.x * 16.0 + 0.5 ); vec4 s = uFace[ f ]; vec3 l = uLook[ f ]; vIn = f < 13 ? clamp( ( - 0.045 - ${own ? '_own.z * 3.0' : 'transformed.z'} ) * 9.0, 0.0, 1.0 ) : 1.0;
+        if ( _fid.y < 0.5 ) transformed += ( _jaw * s.x + _blk * s.y + _sml * s.z ) * ${K05(s)};
+        else { vec3 c = _jaw * ${K05(s)}, p = c; float a = cos( l.x ), b = sin( l.x ); p = vec3( a * p.x + b * p.z, p.y, a * p.z - b * p.x ); a = cos( l.y ); b = sin( l.y ); p = vec3( p.x, a * p.y - b * p.z, b * p.y + a * p.z ); transformed += p - c; }
+        if ( f < 13 ) { transformed.z -= ( s.w * 0.05 + min( l.z, 1.0 ) * 0.10 ) * ${s.toFixed(3)}; transformed.y -= l.z * ${s.toFixed(3)}; } }`,
       fpars: 'varying float vIn;', fcolor: 'diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.45 ) ) * 1.35; diffuseColor.rgb *= mix( vec3( 0.06, 0.025, 0.02 ), vec3( 1.0 ), vIn * vIn );' });
 
 export async function createFrameHead(ctx) {
@@ -25,7 +28,7 @@ export async function createFrameHead(ctx) {
     fh_paint: { uniforms: { uCoat, uEyes: { value: EYES }, tPaint2: { value: null } }, fpars: PARS + 'uniform vec4 uCoat;',
       fcolor: `{ vec2 g = vUv0 * vec2( 4.0, 5.0 ); vec2 id = floor( g ); float c = id.y * 4.0 + id.x; vec3 e = pEyes( g - id, c, uCoat.xy ); vec2 u = pCell( c, e.xy ); vec3 a = texture2D( map, u ).rgb; a = mix( a, texture2D( tPaint2, pCell( c, g - id ) ).rgb, uCoat.z ); diffuseColor.rgb = a * 1.25; }`, frough: 'metalnessFactor = 0.0;' },
   };
-  const close = (a, L0, b) => `{ float cl = dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( dot( diffuseColor.rgb, vec3( 0.33 ) ), 0.02 ); outgoingLight -= reflectedLight.directDiffuse * ( 1.0 - ${a} / ( 1.0 + cl / ${L0} ) ) + reflectedLight.directSpecular * ${b}; }`; patches.fh_flesh.fout = close('0.62', '0.055', '0.80'); patches.coat = { fout: close('0.50', '0.12', '0.90') }; patches.suit = { fout: close('0.50', '0.12', '0.90') }; patches.linen = { fout: close('0.22', '0.025', '0.92') }; patches.canvas = { fcolor: 'diffuseColor.rgb *= vec3( 0.20, 0.13, 0.10 );', fout: close('0.45', '0.06', '0.92') }; patches.fh_paint.fout = close('0.60', '0.12', '0.85'); patches.cart_gold = patches.trim_gold = { fout: close('0.65', '0.16', '0.55') }; // he comes close: a torch in his face must not turn him white
+  const close = nearTorch; patches.fh_flesh.fout = close('0.62', '0.055', '0.80'); patches.coat = { fout: close('0.50', '0.12', '0.90') }; patches.suit = { fout: close('0.50', '0.12', '0.90') }; patches.linen = { fout: close('0.22', '0.025', '0.92') }; patches.canvas = { fcolor: 'diffuseColor.rgb *= vec3( 0.20, 0.13, 0.10 );', fout: close('0.45', '0.06', '0.92') }; patches.fh_paint.fout = close('0.60', '0.12', '0.85'); patches.cart_gold = patches.trim_gold = { fout: close('0.65', '0.16', '0.55') }; // he comes close: a torch in his face must not turn him white
   const meshes = []; holder.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const m of meshes) { const n = m.material.name, old = m.material; m.material = mats.actor(n, set, { patch: patches[n] ?? null, key: n }); jobs.push(m.material.userData.ready); old.dispose(); m.castShadow = n !== 'linen'; m.receiveShadow = true; m.name = n; if (n === 'coat') { m.material.color.setRGB(2.9, 2.55, 2.3); jobs.push(m.material.userData.ready.then(() => { m.material.roughness = 0.72; })); } if (n === 'suit') m.material.color.setRGB(1.1, 1.08, 1.05); if (n === 'fh_flesh') m.material.normalScale.set(1.35, 1.35); }
   await Promise.all(jobs); const p2 = await paint2; for (const m of meshes) if (m.name === 'fh_paint') { m.material.userData.u.tPaint2.value = p2 ?? m.material.map; }
