@@ -216,7 +216,7 @@ def make(name):
         for z in (.35, 5.3, 10.2): add(rbox(6.2, .10, .34, .03, "oak_h", "x").mv(s * 4.42, y + .05, z), node, .7, "dollx")
         for x in (s * 1.35, s * 7.45): add(rbox(.34, .10, 10.2, .03, "oak_h", "z").mv(x, y + .05, 5.27), node, .7, "dollx")
         for z in (1.6, 5.3, 9.0): add(lathe([[0, 0], [.13, 0], [.15, .05], [.13, .1], [.13, .9], [.15, .95], [.13, 1.], [0, 1.]], 10, "brass").mv(s * 7.70, YF - .02, z - .5), "house"); add(rbox(.70, .05, .5, .02, "brass", "x").mv(s * 7.36, y + .12, z), node)
-        R.origin[node] = [s * 7.70, YF, 0.]; R.alt[node] = 3; R.alt["glow" + node[5:]] = 3
+        R.origin[node] = R.origin["glow" + node[5:]] = [s * 7.70, YF, 0.]; R.alt[node] = R.alt["glow" + node[5:]] = 3          # the lit windows turn with their half
     add(lathe([[0, 0], [.10, .0], [.11, .10], [.05, .16], [.05, .28], [.14, .38], [.14, .46], [0, .52]], 12, "brass").rot("x", 90).mv(-.42, YF - .55, 5.3), "front_l"); add(rbox(.9, .10, .22, .03, "brass", "x").mv(.30, YF - .60, 5.0), "front_r")
     # ---- the board with the openings: the rooms sit behind it like drawers
     xs = sorted({-7.62, 7.62, *[q for a in hol for q in (a[0], a[2])]}); zs = sorted({-.02, EAV, *[q for a in hol for q in (a[1], a[3])]}); y = -.18

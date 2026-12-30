@@ -1,11 +1,15 @@
 // contact sheet of one or more places: ?place=a+b&v=x,y,z,tx,ty,tz[,fov];…&cols=3&lights=…&torch=1&ev=17
 import { stage } from './stage.js'; import { v3, yawTo } from '../src/core/space.js'; import { createSky } from '../src/fx/sky.js';
 const U = new URLSearchParams(location.search), ctx = await stage({}); window.__ready = false; ctx.pauseStage(); const V = U.get('v').split(';').map((s) => s.split(',').map(Number)), cols = +(U.get('cols') ?? 3), W = Math.floor(innerWidth / cols), H = Math.floor(W * 9 / 16), sheet = document.createElement('canvas'); sheet.width = innerWidth; sheet.height = innerHeight; sheet.style.cssText = 'position:fixed;inset:0;z-index:99'; const g = sheet.getContext('2d');
-if (U.has('hide')) for (const P of ctx.places.all.values()) for (const n of U.get('hide').split(',')) { const o = P.node?.(n); if (o) o.visible = false; }
+if (U.has('hide')) for (const P of ctx.places.all.values()) for (const q of U.get('hide').split(',')) { const [w, k] = q.includes('.') ? q.split('.') : [null, q], n = !w || w === P.name ? k : ''; const o = n && P.node?.(n); if (o) o.visible = false; }
 // &move=dollhouse,-.4,8.65,6.06,0,.027778,landing: a place somewhere else (x, y, z, quarter turns, scale, the place it stands in); several with ;
 for (const m of (U.get('move') ?? '').split(';').filter(Boolean)) { const [n, x, y, z, turn, scale, host] = m.split(','); ctx.places.get(n).move({ x: +x, y: +y, z: +z, turn: +(turn || 0), scale: +(scale || 1), host: host || null }); }
+// &turn=dollhouse.front_l,z,-100;…: a node round its own hinge (axis x|y|z of the game, degrees)
+for (const m of (U.get('turn') ?? '').split(';').filter(Boolean)) { const [n, ax, d] = m.split(','), [P, k] = n.split('.'); ctx.places.get(P).node(k).rotation[ax] = (+d * Math.PI) / 180; }
 // &sky=0.7: storm sky, held at that strength of lightning (group 3); &wet=0 &rain=0: dry ground
 for (const P of ctx.places.all.values()) { if (U.has('wet')) P.wet.value = +U.get('wet'); if (U.has('rain')) P.rain.value = +U.get('rain'); }
 if (U.has('sky')) { const f = +U.get('sky') || 0, k = createSky(ctx, { places: [], thunder: false }); k.auto = false; k.u.uT.value = 40; k.u.uF.value = f; const c = [0.0016, 0.0021, 0.0032].map((x) => x * (1 + f * 7)); ctx.scene.fog?.color.setRGB(...c); }
+// &finger=x,y,z,yaw,b1,b2,b3[,press]: the large finger, its tip there
+if (U.has('finger')) { const { createFinger } = await import('../src/actors/finger.js'), [x, y, z, yaw, b1, b2, b3, pr] = U.get('finger').split(',').map(Number), F = await createFinger(ctx); F.show().at(v3(x, y, z), (yaw * Math.PI) / 180).bend(b1, b2, b3); F.pressTo = pr || 0; ctx.tick((dt) => F.update(dt)); }
 for (let i = 0; i < V.length; i++) { const [x, y, z, a, b, c, f] = V[i], p = v3(x, y, z), q = v3(a, b, c); ctx.player.teleport(v3(x, y, z - 1.65), 0); ctx.player.yaw = yawTo(p, q); ctx.player.pitch = Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)); ctx.player.fov = f || 62; ctx.advance(0.3); const cv = ctx.renderer.domElement, sw = Math.min(cv.width, cv.height * 16 / 9), sh = sw * 9 / 16; g.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, (i % cols) * W, Math.floor(i / cols) * H, W, H); }
 document.body.appendChild(sheet); const r = ctx.renderer.info.render; console.log('calls', r.calls, 'tris', r.triangles); window.__ready = true;

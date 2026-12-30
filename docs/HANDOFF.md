@@ -122,28 +122,21 @@ Har cheez ke liye "pass" ka matlab: high-poly ya height map se detail, gol kinar
 sharp, peeche/neeche bhi bana, saaf/kharab/gothic teeno mein chale, phone ke liye sasta, budget ke andar. **Har cheez ko render
 karke khud dekho** (saamne se, 30 cm se, torch light mein); pehla render kabhi final nahi.
 
-### 5A. Gudiya ghar poora karo (yahin ruka tha)
-Script: `tools/art/dollhouse.py` (ghar ke asli kamre `mini.py` se chhote; 1:36; `public/m/dollhouse.*` abhi **quick** bake ka hai;
-final bake beech mein mar gaya tha, aur script us bake se aage hai — table ka kinara aur `far` density badli).
-1. `python dollhouse.py dollhouse OUT --dry` se geometry check (~2-3 min); kamron ka code badalne ke baad `--fresh`
-   (cache `$S/raw/dh/*.pkl`). Owner aur hamshakl ki unpacked `.glb` na ho to script khud bana leti hai. Abhi dry run
-   184k tris deta hai (committed bake 169k — script aage hai).
-2. Darwaze khulne par roshni (`glow_l`, `glow_r`) ko hinge origin chahiye: `R.origin["glow_l"] = R.origin["front_l"]` (aur `_r`).
-3. Final bake (lamba — `T=4 $L/bk.sh dollhouse dollhouse "" $S/raw/q` setsid nohup se, phir poll), textures:
-   `bash tools/textures.sh $S/tex public/tex doll:4096:2048 dollx:4096:2048` (purani ktx2 pehle delete karo).
-4. Engine mein dekho: view section 12. Phir landing mein rakho aur test karo:
-   `ctx.places.get('dollhouse').move({x:-.4, y:8.647, z:6.06, scale:1/36, host:'landing'})`, landing ki table aur
-   `flowers_dead` chhupa ke.
+### 5A. Gudiya ghar — HO GAYA
+Final bake `public/m/dollhouse.*` (183k tris). Dono hisse (`front_l/r` + `glow_l/r`) apni hinge par ghoomte hain. Landing mein rakhna:
+`ctx.places.get('dollhouse').move({x:-.4, y:8.647, z:6.06, scale:1/36, host:'landing'})`, landing ka `table` aur `flowers_dead` chhupao;
+nodes `me_up` (upar dekhta chhota Muskin), `wardrobe` (chhoti almirah) scene chhupata/dikhata hai.
 Script (`docs/SCRIPT.md` 393–399): throne ke raaste mein model; suite ke bahar chhota Muskin jhuka hua; asli darwaze par
 giri almirah; ungli se chhoti almirah dhakelo to asli khiske, upar ceiling se vishaal ungli aati hai (uski apni); phir
 Owner coat kholta hai, seene mein chhota ghar, har khidki roshan, andar chhota Muskin haath hilata hai; khidki jitni aankh.
 
-### 5B. Ungli aur chhoti cheezein
-- **Dev jaisi ungli** (shuru hi ki thi): MakeHuman ka right index finger — `human.py` `part(h,"handR")`, bones `indexR1..3`
-  (joints [.517,.309,1.024] / [.521,.332,1.008] / [.520,.351,.991]; poron ki lambai 25.8 / 23.1 / 27.0 mm), subdivide, apni
-  2K skin (fingerprint, nakhoon). Landing ceiling coffer (x −.4, y≈11.7; `ceil_ok` / `ceil_broken` / `rubble`) se aayegi.
-- Farida ka chashma; nurse ka clipboard + fob watch; film strip ka 5th frame (kaala, safed dot jo palak jhapakti aankh
-  banta hai); cycle, chaabi, party topi, teddy apne-apne GLB.
+### 5B. Ungli aur chhoti cheezein — HO GAYA
+- **Dev jaisi ungli**: `tools/art/finger.py` → `public/m/finger.glb`, `src/actors/finger.js` (`createFinger(ctx)`; `.at(tip,yaw).bend(a,b,c)`,
+  `.to(tip,sec,{bend,yaw})`, `.pressTo`). Tip jahan rakho wahin rehti hai. Chhed ke beech se nikalne ke liye: nakhoon player ki taraf
+  `at(-.4,12.15,5.9; yaw 0).bend(4,8,6)`, pad (fingerprint) player ki taraf `at(-.4,10.95,6.35; yaw 180).bend(6,14,10)`; landing `ceil_ok` chhupao.
+- **`tales.glb`** (`tools/art/tales.py`, `createThings(ctx,s,'tales')`): glasses, clipboard, fob + fob_h/m/s, strip5 + strip_eye + strip_open
+  (`T.lit` roshni ke saamne, `T.blink`, `T.far` = aankh), cyc_* (5 hisse, pivot ke saath), doorkey, hat_0..2, teddy, env_0..8, env_heap,
+  note215, truth (do taraf), band, framebit. Kaagaz: `textures14.py notes film5`.
 
 ### 5C. Bada Carousel (boss)
 Slide = reedh, jhoole = pasliyan; beech mein pole wala platform; 4 khule ghode; pet mein cheezein (chhote joote, birthday

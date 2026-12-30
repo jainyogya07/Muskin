@@ -1442,5 +1442,32 @@
  "mahog_d": {
   "tex": "mahog",
   "normalK": 0.3
+ },
+ "notes": {
+  "repeat": false,
+  "tint": [
+   0.82,
+   0.79,
+   0.74
+  ]
+ },
+ "enamel_w": {
+  "color": "#d9d6cc",
+  "rough": 0.25
+ },
+ "acetate": {
+  "color": "#1a0d08",
+  "rough": 0.16
+ },
+ "lens_e": {
+  "kind": "glass"
+ },
+ "film5": {
+  "side": 2,
+  "repeat": false
+ },
+ "filmeye": {
+  "color": "#050505",
+  "rough": 0.35
  }
 }
